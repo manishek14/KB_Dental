@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>Banafsheh.Web</RootNamespace>
+    <Description>Orchard Core host application for Banafsheh Dental Clinic.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.Application.Cms.Targets" Version="$(OrchardCoreVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Banafsheh.Shared\Banafsheh.Shared.csproj" />
+    <ProjectReference Include="..\Modules\Banafsheh.Identity\Banafsheh.Identity.csproj" />
+    <ProjectReference Include="..\Modules\Banafsheh.Clinic\Banafsheh.Clinic.csproj" />
+    <ProjectReference Include="..\Modules\Banafsheh.Appointment\Banafsheh.Appointment.csproj" />
+    <ProjectReference Include="..\Modules\Banafsheh.Support\Banafsheh.Support.csproj" />
+    <ProjectReference Include="..\Modules\Banafsheh.Payment\Banafsheh.Payment.csproj" />
+  </ItemGroup>
+
+</Project>

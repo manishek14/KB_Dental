@@ -1,0 +1,57 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.8.34330.188
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Web", "src\Banafsheh.Web\Banafsheh.Web.csproj", "{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Shared", "src\Banafsheh.Shared\Banafsheh.Shared.csproj", "{B93C5F77-A0F1-47C4-9493-A6E508217D50}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Identity", "src\Modules\Banafsheh.Identity\Banafsheh.Identity.csproj", "{ADE256F8-CF80-4288-869C-8571E5E4960D}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Clinic", "src\Modules\Banafsheh.Clinic\Banafsheh.Clinic.csproj", "{4261CAA7-DE45-45EB-AF0F-973E7207093E}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Appointment", "src\Modules\Banafsheh.Appointment\Banafsheh.Appointment.csproj", "{37FC15A1-D199-4E16-A0FB-FCB66FF74EF0}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Support", "src\Modules\Banafsheh.Support\Banafsheh.Support.csproj", "{5CCCB0A1-926E-486B-BF4E-EF1F73659FF5}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Payment", "src\Modules\Banafsheh.Payment\Banafsheh.Payment.csproj", "{8590DF99-8B6D-4C04-AC36-A6212F0932AC}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B93C5F77-A0F1-47C4-9493-A6E508217D50}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B93C5F77-A0F1-47C4-9493-A6E508217D50}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B93C5F77-A0F1-47C4-9493-A6E508217D50}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B93C5F77-A0F1-47C4-9493-A6E508217D50}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ADE256F8-CF80-4288-869C-8571E5E4960D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ADE256F8-CF80-4288-869C-8571E5E4960D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ADE256F8-CF80-4288-869C-8571E5E4960D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ADE256F8-CF80-4288-869C-8571E5E4960D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4261CAA7-DE45-45EB-AF0F-973E7207093E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4261CAA7-DE45-45EB-AF0F-973E7207093E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4261CAA7-DE45-45EB-AF0F-973E7207093E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4261CAA7-DE45-45EB-AF0F-973E7207093E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{37FC15A1-D199-4E16-A0FB-FCB66FF74EF0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{37FC15A1-D199-4E16-A0FB-FCB66FF74EF0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{37FC15A1-D199-4E16-A0FB-FCB66FF74EF0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{37FC15A1-D199-4E16-A0FB-FCB66FF74EF0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5CCCB0A1-926E-486B-BF4E-EF1F73659FF5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5CCCB0A1-926E-486B-BF4E-EF1F73659FF5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5CCCB0A1-926E-486B-BF4E-EF1F73659FF5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5CCCB0A1-926E-486B-BF4E-EF1F73659FF5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8590DF99-8B6D-4C04-AC36-A6212F0932AC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8590DF99-8B6D-4C04-AC36-A6212F0932AC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8590DF99-8B6D-4C04-AC36-A6212F0932AC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8590DF99-8B6D-4C04-AC36-A6212F0932AC}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

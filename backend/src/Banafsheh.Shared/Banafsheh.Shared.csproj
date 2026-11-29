@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>Banafsheh.Shared</RootNamespace>
+    <Description>Shared constants, enums and DTOs for Banafsheh Dental Clinic modules.</Description>
+  </PropertyGroup>
+
+</Project>

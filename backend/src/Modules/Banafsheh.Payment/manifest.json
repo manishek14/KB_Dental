@@ -1,0 +1,15 @@
+{
+  "name": "Banafsheh Payments",
+  "author": "Banafsheh Dental Clinic",
+  "website": "https://banafshehdentalclinic.ir",
+  "version": "1.0.0",
+  "description": "Invoices, online payments and transaction tracking.",
+  "category": "Payments",
+  "features": [
+    {
+      "name": "Banafsheh.Payment",
+      "description": "Invoices, online payments and transaction tracking.",
+      "category": "Payments"
+    }
+  ]
+}

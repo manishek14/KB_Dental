@@ -1,0 +1,142 @@
+{
+  "meta": {
+    "title": "Banafsheh Dental Clinic",
+    "description": "Book dental appointments online. Advanced implants, orthodontics and smile design at Banafsheh Dental Clinic."
+  },
+  "common": {
+    "appName": "Banafsheh Clinic",
+    "brandSuffix": "Dental",
+    "loading": "Loading...",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "save": "Save",
+    "search": "Search",
+    "backHome": "Back to home",
+    "comingSoon": "Coming soon",
+    "learnMore": "Learn more"
+  },
+  "nav": {
+    "home": "Home",
+    "services": "Services",
+    "doctors": "Doctors",
+    "about": "About",
+    "contact": "Contact",
+    "book": "Book appointment",
+    "login": "Sign in",
+    "register": "Sign up",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu"
+  },
+  "theme": {
+    "toggle": "Toggle light and dark theme"
+  },
+  "localeSwitcher": {
+    "label": "Switch language"
+  },
+  "home": {
+    "badge": "Specialized Dental Clinic",
+    "heroTitleStart": "Your beautiful smile",
+    "heroTitleHighlight": "starts here",
+    "heroSubtitle": "At Banafsheh Clinic we restore the health and beauty of your teeth with state-of-the-art equipment, premium materials and experienced specialists. Book your appointment in seconds.",
+    "heroImageAlt": "Interior view of Banafsheh Dental Clinic",
+    "ctaPrimary": "Book online",
+    "ctaSecondary": "Explore services",
+    "stats": {
+      "patients": { "value": "12,000+", "label": "Happy patients" },
+      "experience": { "value": "15+", "label": "Years of experience" },
+      "specialists": { "value": "8", "label": "Specialists" },
+      "satisfaction": { "value": "98%", "label": "Satisfaction rate" }
+    },
+    "servicesTitle": "Our specialized services",
+    "servicesSubtitle": "A full range of dental services, from prevention to advanced treatments, under one roof",
+    "whyTitle": "Why Banafsheh?",
+    "whySubtitle": "We craft a calm and confident dental experience for you",
+    "appointmentTitle": "Book an appointment",
+    "appointmentSubtitle": "Fill in the form below and our team will contact you shortly to confirm your visit."
+  },
+  "services": {
+    "implant": { "name": "Dental implants", "description": "A permanent and natural replacement for missing teeth using world-leading implant brands." },
+    "orthodontics": { "name": "Orthodontics", "description": "Correcting jaw irregularities and aligning teeth with modern fixed and removable methods." },
+    "endodontics": { "name": "Root canal therapy", "description": "Painless root treatment with rotary devices and up-to-date protocols." },
+    "cosmetic": { "name": "Cosmetics & whitening", "description": "Veneers, composite bonding and teeth whitening to make your smile shine." },
+    "pediatric": { "name": "Pediatric dentistry", "description": "A friendly, fear-free environment for your child's dental health." },
+    "preventive": { "name": "Scaling & prevention", "description": "Scaling, fluoride therapy and periodic check-ups for lasting oral health." }
+  },
+  "why": {
+    "experts": { "title": "Experienced specialists", "description": "Our team consists of specialists with years of experience across dental fields." },
+    "equipment": { "title": "Modern equipment", "description": "We use the latest diagnostic and treatment technology for higher precision and quality." },
+    "booking": { "title": "Easy online booking", "description": "Book your appointment online in seconds, no phone calls required." },
+    "aftercare": { "title": "After-treatment care", "description": "We follow up on your treatment and answer your questions even after the session." }
+  },
+  "appointment": {
+    "name": "Full name",
+    "namePlaceholder": "e.g. Sara Mohammadi",
+    "phone": "Phone number",
+    "phonePlaceholder": "09123456789",
+    "service": "Service",
+    "servicePlaceholder": "Select a service",
+    "preferredDate": "Preferred date",
+    "notes": "Notes (optional)",
+    "notesPlaceholder": "Tell us anything about your teeth...",
+    "submit": "Request appointment",
+    "submitting": "Submitting...",
+    "successTitle": "Your request has been received",
+    "successMessage": "Our team will contact you soon to confirm the final appointment time.",
+    "reference": "Tracking code",
+    "another": "Book another appointment",
+    "errorTitle": "Submission failed",
+    "errorMessage": "Please try again or contact our support team.",
+    "validation": {
+      "nameRequired": "Please enter your full name (at least 3 characters).",
+      "phoneInvalid": "Enter a valid mobile number (e.g. 09123456789).",
+      "serviceRequired": "Please select a service.",
+      "notesTooLong": "Notes must be 500 characters or less."
+    }
+  },
+  "contact": {
+    "title": "Contact information",
+    "phone": "Clinic phone",
+    "phoneValue": "+98 21 9100 8877",
+    "address": "Address",
+    "addressValue": "No. 120, Valiasr St., above Parkway, Tehran",
+    "hours": "Working hours",
+    "hoursValue": "Sat – Thu | 9 AM – 9 PM"
+  },
+  "patient": {
+    "area": "Patient area",
+    "dashboardTitle": "Patient panel",
+    "dashboardDescription": "This area for managing your appointments, treatment records and messages is under development.",
+    "features": {
+      "appointments": "My appointments",
+      "records": "Treatment records",
+      "invoices": "Invoices & payments",
+      "messages": "Messages & support"
+    }
+  },
+  "admin": {
+    "area": "Admin area",
+    "dashboardTitle": "Admin panel",
+    "dashboardDescription": "The clinic administration area for reception, doctors, appointments and reports is under development.",
+    "features": {
+      "appointments": "Appointment management",
+      "doctors": "Doctors & shifts",
+      "services": "Services & pricing",
+      "reports": "Reports & analytics"
+    }
+  },
+  "footer": {
+    "aboutTitle": "About Banafsheh",
+    "aboutText": "Banafsheh Dental Clinic opens a new window to oral health with safe, high-quality and pleasant services.",
+    "quickLinks": "Quick links",
+    "contactTitle": "Contact",
+    "hoursTitle": "Working hours",
+    "hoursValue": "Sat – Thu | 9 AM – 9 PM",
+    "patientPanel": "Patient panel",
+    "adminPanel": "Admin panel",
+    "rights": "All rights reserved for Banafsheh Dental Clinic."
+  },
+  "errors": {
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "Sorry! The address you entered does not exist or has moved."
+  }
+}

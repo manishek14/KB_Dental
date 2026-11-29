@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- Central build configuration for all projects of the Banafsheh solution. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <Version>1.0.0</Version>
+
+    <!-- Orchard Core version used by every project; bump here to upgrade. -->
+    <OrchardCoreVersion>2.1.0</OrchardCoreVersion>
+  </PropertyGroup>
+
+</Project>

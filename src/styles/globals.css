@@ -1,0 +1,278 @@
+@import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+/*
+ * ---------------------------------------------------------------------------
+ * Banafsheh Dental Clinic — Design System
+ * Brand palette: deep green (#0B3D2E) + gold (#D4AF37)
+ * Dark theme is the DEFAULT; light theme is enabled via [data-theme='light'].
+ * Radius scale: inputs/buttons 12px, cards 20px, modals 24px.
+ * Motion: cubic-bezier(0.4, 0, 0.2, 1)
+ * ---------------------------------------------------------------------------
+ */
+
+@custom-variant dark (&:is([data-theme='dark'] *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-light: var(--primary-light);
+  --color-primary-dark: var(--primary-dark);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gold: var(--gold);
+  --color-gold-soft: var(--gold-soft);
+  --color-gold-contrast: var(--gold-contrast);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--bs-font-sans);
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-input: var(--bs-radius-input);
+  --radius-card: var(--bs-radius-card);
+  --radius-modal: var(--bs-radius-modal);
+
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --shadow-soft: var(--bs-shadow-soft);
+  --shadow-card: var(--bs-shadow-card);
+  --shadow-gold: var(--bs-shadow-gold);
+}
+
+:root {
+  --radius: 12px;
+
+  /* --- Dark (default) --- */
+  --background: #071e17;
+  --foreground: #f5f5f0;
+  --card: #0a2b21;
+  --card-foreground: #f5f5f0;
+  --popover: #0c3025;
+  --popover-foreground: #f5f5f0;
+  --primary: #0b3d2e;
+  --primary-foreground: #f5f5f0;
+  --primary-light: #0f4f3c;
+  --primary-dark: #07261d;
+  --secondary: #1a2e26;
+  --secondary-foreground: #f5f5f0;
+  --muted: #0e2f24;
+  --muted-foreground: #b8c4b8;
+  --accent: #14392c;
+  --accent-foreground: #f5f5f0;
+  --gold: #d4af37;
+  --gold-soft: #e8d48b;
+  --gold-contrast: #1a2e26;
+  --destructive: #e5484d;
+  --destructive-foreground: #fafafa;
+  --border: #1c3a2e;
+  --input: #16382b;
+  --ring: #d4af37;
+  --chart-1: #0f4f3c;
+  --chart-2: #d4af37;
+  --chart-3: #e8d48b;
+  --chart-4: #1a2e26;
+  --chart-5: #b8c4b8;
+  --sidebar: #0a2b21;
+  --sidebar-foreground: #f5f5f0;
+  --sidebar-primary: #0f4f3c;
+  --sidebar-primary-foreground: #f5f5f0;
+  --sidebar-accent: #14392c;
+  --sidebar-accent-foreground: #f5f5f0;
+  --sidebar-border: #1c3a2e;
+  --sidebar-ring: #d4af37;
+
+  /* --- Banafsheh design tokens --- */
+  --bs-radius-input: 12px;
+  --bs-radius-card: 20px;
+  --bs-radius-modal: 24px;
+  --bs-font-sans: 'Dana', 'Vazirmatn', ui-sans-serif, system-ui, 'Segoe UI', Tahoma, Arial, sans-serif;
+  --bs-shadow-soft: 0 4px 24px rgba(2, 12, 9, 0.35);
+  --bs-shadow-card: 0 16px 48px -20px rgba(2, 12, 9, 0.5);
+  --bs-shadow-gold: 0 8px 32px -8px rgba(212, 175, 55, 0.35);
+}
+
+[data-theme='light'] {
+  --background: #f6f7f2;
+  --foreground: #14251e;
+  --card: #ffffff;
+  --card-foreground: #14251e;
+  --popover: #ffffff;
+  --popover-foreground: #14251e;
+  --primary: #0b3d2e;
+  --primary-foreground: #f5f5f0;
+  --primary-light: #0f4f3c;
+  --primary-dark: #07261d;
+  --secondary: #e7ede4;
+  --secondary-foreground: #14251e;
+  --muted: #edf1e9;
+  --muted-foreground: #5a6b5f;
+  --accent: #e3ecdf;
+  --accent-foreground: #14251e;
+  --gold: #b8962e;
+  --gold-soft: #e8d48b;
+  --gold-contrast: #1a2e26;
+  --destructive: #d93a3f;
+  --destructive-foreground: #fafafa;
+  --border: #d9e2d3;
+  --input: #e4ebe0;
+  --ring: #0b3d2e;
+  --chart-1: #0f4f3c;
+  --chart-2: #b8962e;
+  --chart-3: #e8d48b;
+  --chart-4: #1a2e26;
+  --chart-5: #5a6b5f;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #14251e;
+  --sidebar-primary: #0b3d2e;
+  --sidebar-primary-foreground: #f5f5f0;
+  --sidebar-accent: #e3ecdf;
+  --sidebar-accent-foreground: #14251e;
+  --sidebar-border: #d9e2d3;
+  --sidebar-ring: #0b3d2e;
+
+  --bs-shadow-soft: 0 4px 24px rgba(11, 61, 46, 0.08);
+  --bs-shadow-card: 0 16px 48px -24px rgba(11, 61, 46, 0.18);
+  --bs-shadow-gold: 0 8px 32px -10px rgba(184, 150, 46, 0.35);
+}
+
+/*
+ * Dana font (commercial): place licensed Dana woff2 files in /public/fonts and
+ * uncomment the blocks below. Until then the stack falls back to Vazirmatn.
+ *
+ * @font-face {
+ *   font-family: 'Dana';
+ *   src: url('/fonts/Dana-Regular.woff2') format('woff2');
+ *   font-weight: 400;
+ *   font-display: swap;
+ * }
+ */
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    color-scheme: dark;
+  }
+
+  html[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--gold) 30%, transparent);
+  }
+}
+
+@layer components {
+  /* Design-system radii applied to shadcn/ui component slots */
+  [data-slot='card'] {
+    border-radius: var(--bs-radius-card);
+    box-shadow: var(--bs-shadow-card);
+  }
+
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'] {
+    border-radius: var(--bs-radius-modal);
+  }
+
+  [data-slot='dropdown-menu-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='command'] {
+    border-radius: var(--bs-radius-input);
+  }
+
+  [data-slot='input'],
+  [data-slot='textarea'],
+  [data-slot='select-trigger'],
+  [data-slot='button'] {
+    border-radius: var(--bs-radius-input);
+  }
+
+  [data-slot='badge'] {
+    border-radius: 999px;
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer utilities {
+  /* Thin, gold-tinted scrollbars for long lists */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklab, var(--gold) 45%, transparent) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: color-mix(in oklab, var(--gold) 40%, transparent);
+    border-radius: 9999px;
+  }
+
+  /* Subtle entrance animations */
+  .animate-fade-up {
+    animation: fade-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+  }
+  .animate-fade-up-delay-1 {
+    animation: fade-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.12s both;
+  }
+  .animate-fade-up-delay-2 {
+    animation: fade-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.24s both;
+  }
+  .animate-fade-up-delay-3 {
+    animation: fade-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) 0.36s both;
+  }
+}
