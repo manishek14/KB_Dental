@@ -47,7 +47,7 @@ export function Header() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 w-full transition-all duration-500 ease-smooth",
+        "fixed inset-x-0 top-0 z-50 w-full transition-[background-color,border-color,box-shadow,backdrop-filter] duration-700 ease-smooth",
         scrolled
           ? "border-b border-border/60 bg-background/85 shadow-soft backdrop-blur-xl"
           : "border-b border-transparent bg-transparent"
@@ -55,7 +55,7 @@ export function Header() {
     >
       <div
         className={cn(
-          "mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 transition-all duration-500 ease-smooth sm:px-6",
+          "mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 transition-[height] duration-700 ease-smooth sm:px-6",
           overlay ? "h-20" : "h-16"
         )}
       >
@@ -150,7 +150,11 @@ export function Header() {
               </SheetContent>
             </Sheet>
           </div>
-          <Button asChild variant="gold" className="hidden sm:inline-flex">
+          <Button
+            asChild
+            variant="gold"
+            className="hidden font-bold shadow-gold transition-all duration-500 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg sm:inline-flex"
+          >
             <Link href="/#appointment">
               <CalendarPlus className="me-2 size-4" aria-hidden="true" />
               {t("book")}

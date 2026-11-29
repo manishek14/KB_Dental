@@ -69,6 +69,7 @@
   --shadow-soft: var(--bs-shadow-soft);
   --shadow-card: var(--bs-shadow-card);
   --shadow-gold: var(--bs-shadow-gold);
+  --shadow-gold-lg: var(--bs-shadow-gold-lg);
 }
 
 :root {
@@ -121,6 +122,7 @@
   --bs-shadow-soft: 0 4px 24px rgba(2, 12, 9, 0.35);
   --bs-shadow-card: 0 16px 48px -20px rgba(2, 12, 9, 0.5);
   --bs-shadow-gold: 0 8px 32px -8px rgba(212, 175, 55, 0.35);
+  --bs-shadow-gold-lg: 0 20px 56px -12px rgba(212, 175, 55, 0.5);
 }
 
 [data-theme='light'] {
@@ -165,6 +167,7 @@
   --bs-shadow-soft: 0 4px 24px rgba(11, 61, 46, 0.08);
   --bs-shadow-card: 0 16px 48px -24px rgba(11, 61, 46, 0.18);
   --bs-shadow-gold: 0 8px 32px -10px rgba(184, 150, 46, 0.35);
+  --bs-shadow-gold-lg: 0 20px 56px -14px rgba(184, 150, 46, 0.45);
 }
 
 /*

@@ -16,7 +16,7 @@ export function SectionHeading({
   return (
     <div
       className={cn(
-        "mb-12 flex flex-col gap-3 sm:mb-16",
+        "mb-14 flex flex-col gap-4 sm:mb-20",
         align === "center"
           ? "mx-auto max-w-2xl items-center text-center"
           : "items-start",
@@ -28,15 +28,17 @@ export function SectionHeading({
           {eyebrow}
         </span>
       ) : null}
-      <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl lg:text-[2.75rem] lg:leading-[1.25]">
+      <h2 className="text-4xl font-black tracking-tight sm:text-5xl lg:text-[3.25rem] lg:leading-[1.22]">
         {title}
       </h2>
       <span
-        className="h-1 w-14 rounded-full bg-linear-to-r from-gold to-gold-soft"
+        className="h-1 w-16 rounded-full bg-linear-to-r from-gold to-gold-soft shadow-[0_0_14px_rgba(212,175,55,0.45)]"
         aria-hidden="true"
       />
       {subtitle ? (
-        <p className="leading-relaxed text-muted-foreground">{subtitle}</p>
+        <p className="leading-relaxed text-muted-foreground sm:text-lg">
+          {subtitle}
+        </p>
       ) : null}
     </div>
   );

@@ -89,10 +89,15 @@ export function HeroSlider({
         </div>
       ))}
 
-      {/* Elegant dark overlay + blend into page background */}
+      {/* Elegant dark overlay (kept lighter so imagery shows through) + blend into page background */}
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-linear-to-b from-black/60 via-primary-dark/45 to-primary-dark/80"
+        className="absolute inset-0 bg-linear-to-b from-black/45 via-primary-dark/30 to-primary-dark/65"
+      />
+      {/* Soft radial vignette behind the copy: keeps text crisp while the image stays visible */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_62%_58%_at_center,rgba(4,20,15,0.52),transparent_72%)]"
       />
       <div
         aria-hidden="true"
@@ -105,24 +110,24 @@ export function HeroSlider({
 
       {/* Slide content */}
       <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center justify-center px-4 text-center sm:px-6">
-        <div key={index} className="flex flex-col items-center gap-6">
+        <div key={index} className="flex flex-col items-center gap-7 sm:gap-8">
           <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-5 py-2 text-xs font-semibold tracking-wide text-gold backdrop-blur-sm sm:text-sm">
             <Sparkles className="size-4" aria-hidden="true" />
             {active.eyebrow}
           </span>
-          <h1 className="animate-fade-up-delay-1 max-w-4xl text-balance text-4xl font-extrabold leading-[1.2] tracking-tight text-white sm:text-6xl lg:text-7xl">
+          <h1 className="animate-fade-up-delay-1 max-w-4xl text-balance text-[2.5rem] font-black leading-[1.18] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)] sm:text-6xl sm:leading-[1.15] lg:text-[4.75rem] lg:leading-[1.1]">
             {active.titleStart}{" "}
             <span className="text-gradient-gold">{active.titleHighlight}</span>
           </h1>
-          <p className="animate-fade-up-delay-2 max-w-2xl text-pretty text-sm leading-relaxed text-white/80 sm:text-lg sm:leading-relaxed">
+          <p className="animate-fade-up-delay-2 max-w-2xl text-pretty text-base font-medium leading-relaxed text-white/85 drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)] sm:text-lg sm:leading-relaxed">
             {active.subtitle}
           </p>
-          <div className="animate-fade-up-delay-3 mt-2 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
+          <div className="animate-fade-up-delay-3 mt-2 flex flex-wrap items-center justify-center gap-3 sm:mt-4 sm:gap-4">
             <Button
               asChild
               size="lg"
               variant="gold"
-              className="h-12 px-8 text-base transition-transform duration-300 ease-smooth hover:scale-[1.03] sm:h-14 sm:px-10"
+              className="h-12 px-8 text-base font-bold transition-all duration-300 ease-smooth hover:scale-[1.03] hover:shadow-gold-lg sm:h-14 sm:px-10 sm:text-lg"
             >
               <Link href="/#appointment">
                 <CalendarPlus className="me-2 size-5" aria-hidden="true" />

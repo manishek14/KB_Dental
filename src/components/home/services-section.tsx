@@ -36,7 +36,7 @@ export async function ServicesSection() {
   return (
     <section
       id="services"
-      className="relative scroll-mt-24 py-20 sm:py-28"
+      className="relative scroll-mt-24 py-24 sm:py-32"
     >
       <div
         aria-hidden="true"
@@ -51,24 +51,30 @@ export async function ServicesSection() {
           />
         </Reveal>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
           {serviceOptions.map((key, i) => {
             const Icon = serviceIcons[key];
             return (
               <Reveal key={key} delay={(i % 3) * 120}>
-                <Card className="group relative h-full overflow-hidden border-border/70 transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/40 hover:shadow-gold">
+                <Card className="group relative h-full overflow-hidden border-border/70 transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/50 hover:shadow-gold-lg">
                   <span
                     aria-hidden="true"
-                    className="absolute -end-10 -top-10 size-28 rounded-full bg-gold/10 opacity-0 blur-2xl transition-opacity duration-500 ease-smooth group-hover:opacity-100"
+                    className="absolute -end-12 -top-12 size-36 rounded-full bg-gold/15 opacity-0 blur-2xl transition-opacity duration-500 ease-smooth group-hover:opacity-100"
                   />
-                  <CardContent className="relative flex h-full flex-col gap-4 p-6 sm:p-7">
-                    <span className="flex size-14 items-center justify-center rounded-input bg-gold/10 ring-1 ring-gold/30 transition-all duration-500 ease-smooth group-hover:bg-gold group-hover:shadow-gold">
+                  {/* Faint gold hairline on top edge revealed on hover */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-0 top-0 h-px origin-center scale-x-0 bg-linear-to-r from-transparent via-gold to-transparent transition-transform duration-500 ease-smooth group-hover:scale-x-100"
+                  />
+                  <CardContent className="relative flex h-full flex-col gap-5 p-7 sm:p-8">
+                    <span className="flex size-16 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-all duration-500 ease-smooth group-hover:scale-105 group-hover:bg-gold group-hover:shadow-gold">
                       <Icon
-                        className="size-7 text-gold transition-colors duration-500 ease-smooth group-hover:text-gold-contrast"
+                        strokeWidth={1.5}
+                        className="size-7 text-gold transition-colors duration-500 ease-smooth group-hover:text-gold-contrast sm:size-8"
                         aria-hidden="true"
                       />
                     </span>
-                    <h3 className="text-xl font-bold transition-colors duration-300 ease-smooth group-hover:text-gold">
+                    <h3 className="text-xl font-extrabold transition-colors duration-300 ease-smooth group-hover:text-gold">
                       {ts(`${key}.name`)}
                     </h3>
                     <p className="text-sm leading-relaxed text-muted-foreground">

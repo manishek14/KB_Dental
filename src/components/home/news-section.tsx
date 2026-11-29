@@ -25,7 +25,7 @@ export async function NewsSection() {
   return (
     <section
       id="news"
-      className="relative scroll-mt-24 bg-card/30 py-20 sm:py-28"
+      className="relative scroll-mt-24 bg-card/30 py-24 sm:py-32"
     >
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal>

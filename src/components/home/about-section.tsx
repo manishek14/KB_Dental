@@ -31,7 +31,7 @@ export async function AboutSection() {
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   return (
-    <section id="about" className="relative scroll-mt-24 overflow-hidden bg-card/30 py-20 sm:py-28">
+    <section id="about" className="relative scroll-mt-24 overflow-hidden bg-card/30 py-24 sm:py-32">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -end-32 top-1/3 size-96 rounded-full bg-primary-light/25 blur-3xl"
@@ -131,7 +131,7 @@ export async function AboutSection() {
         </div>
 
         {/* Animated statistics */}
-        <Reveal delay={100} className="mt-16 sm:mt-20">
+        <Reveal delay={100} className="mt-20 sm:mt-24">
           <StatsBand />
         </Reveal>
       </div>

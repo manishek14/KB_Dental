@@ -25,7 +25,7 @@ export async function FinalCtaSection() {
   return (
     <section
       id="appointment"
-      className="relative scroll-mt-24 overflow-hidden py-20 sm:py-28"
+      className="relative scroll-mt-24 overflow-hidden py-24 sm:py-32"
     >
       {/* Premium dark band */}
       <div
