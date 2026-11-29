@@ -1,0 +1,568 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { Loader2, Save } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+} from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import {
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { ServiceIcon } from "@/components/shared/service-icon";
+import {
+  galleryCategoryKeys,
+  mediaLibrary,
+  newsCategoryKeys,
+  serviceIconOptions,
+} from "@/lib/utils/constants";
+
+export type EditorEntity = "services" | "doctors" | "news" | "gallery";
+
+type LocalizedField = {
+  base: string;
+  label: string;
+  input: "input" | "textarea";
+  rows?: number;
+};
+
+type EntityConfig = {
+  slug?: boolean;
+  slugSource?: "title" | "name";
+  order?: boolean;
+  duration?: boolean;
+  icon?: boolean;
+  image?: boolean;
+  category?: readonly string[];
+  publishedAt?: boolean;
+  localized: LocalizedField[];
+};
+
+const entityConfigs: Record<EditorEntity, EntityConfig> = {
+  services: {
+    slug: true,
+    slugSource: "title",
+    order: true,
+    duration: true,
+    icon: true,
+    localized: [
+      { base: "title", label: "title", input: "input" },
+      { base: "desc", label: "description", input: "textarea", rows: 4 },
+    ],
+  },
+  doctors: {
+    slug: true,
+    slugSource: "name",
+    order: true,
+    image: true,
+    localized: [
+      { base: "name", label: "title", input: "input" },
+      { base: "specialty", label: "specialty", input: "input" },
+      { base: "bio", label: "bio", input: "textarea", rows: 4 },
+    ],
+  },
+  news: {
+    slug: true,
+    slugSource: "title",
+    image: true,
+    category: newsCategoryKeys,
+    publishedAt: true,
+    localized: [
+      { base: "title", label: "title", input: "input" },
+      { base: "excerpt", label: "excerpt", input: "textarea", rows: 3 },
+      { base: "body", label: "body", input: "textarea", rows: 8 },
+    ],
+  },
+  gallery: {
+    order: true,
+    image: true,
+    category: galleryCategoryKeys,
+    localized: [
+      { base: "title", label: "title", input: "input" },
+      { base: "desc", label: "description", input: "textarea", rows: 4 },
+    ],
+  },
+};
+
+const langCaps = { fa: "Fa", en: "En", ar: "Ar" } as const;
+
+function slugify(value: string): string {
+  return value
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]/g, "")
+    .replace(/[\s_]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 80);
+}
+
+const createDefaults: Record<EditorEntity, Record<string, unknown>> = {
+  services: {
+    slug: "",
+    titleFa: "",
+    titleEn: "",
+    titleAr: "",
+    descFa: "",
+    descEn: "",
+    descAr: "",
+    icon: "Sparkles",
+    durationMin: "",
+    order: 0,
+    published: true,
+  },
+  doctors: {
+    slug: "",
+    nameFa: "",
+    nameEn: "",
+    nameAr: "",
+    specialtyFa: "",
+    specialtyEn: "",
+    specialtyAr: "",
+    bioFa: "",
+    bioEn: "",
+    bioAr: "",
+    image: "/images/doctor-1.png",
+    order: 0,
+    published: true,
+  },
+  news: {
+    slug: "",
+    titleFa: "",
+    titleEn: "",
+    titleAr: "",
+    excerptFa: "",
+    excerptEn: "",
+    excerptAr: "",
+    bodyFa: "",
+    bodyEn: "",
+    bodyAr: "",
+    categoryKey: "events",
+    image: "/images/news-1.png",
+    publishedAt: "",
+    published: true,
+  },
+  gallery: {
+    titleFa: "",
+    titleEn: "",
+    titleAr: "",
+    descFa: "",
+    descEn: "",
+    descAr: "",
+    categoryKey: "cosmetic",
+    image: "/images/case-after-1.png",
+    order: 0,
+    published: true,
+  },
+};
+
+type Values = Record<string, string | number | boolean | null>;
+
+function normalizeInitial(
+  entity: EditorEntity,
+  initial: Record<string, unknown>
+): Values {
+  const values: Record<string, unknown> = { ...createDefaults[entity] };
+  for (const [key, value] of Object.entries(initial)) {
+    if (
+      key === "id" ||
+      key === "createdAt" ||
+      key === "updatedAt" ||
+      value === undefined
+    ) {
+      continue;
+    }
+    if (key === "publishedAt" && value) {
+      values[key] = new Date(value as string).toISOString().slice(0, 16);
+      continue;
+    }
+    if (value === null) {
+      values[key] = key === "durationMin" ? "" : "";
+      continue;
+    }
+    if (typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+      values[key] = value;
+    }
+  }
+  return values as Values;
+}
+
+/**
+ * Orchard-style trilingual content editor used by all four content types.
+ * "General" fields live in the first card; localized content switches
+ * between fa / en / ar tabs.
+ */
+export function ContentEditor({
+  entity,
+  mode,
+  id,
+  initial,
+}: {
+  entity: EditorEntity;
+  mode: "create" | "edit";
+  id?: string;
+  initial?: Record<string, unknown>;
+}) {
+  const t = useTranslations("admin.editor");
+  const categoryT = useTranslations("pages.gallery.categories");
+  const newsCategoryT = useTranslations("pages.news.categories");
+  const router = useRouter();
+  const locale = useLocale();
+
+  const config = entityConfigs[entity];
+  const [values, setValues] = useState<Values>(() =>
+    normalizeInitial(entity, initial ?? {})
+  );
+  const [saving, setSaving] = useState(false);
+  const slugTouched = useRef(mode === "edit");
+
+  const setValue = (key: string, value: string | number | boolean | null) => {
+    setValues((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const setLocalized = (
+    base: string,
+    lang: keyof typeof langCaps,
+    value: string
+  ) => {
+    setValue(`${base}${langCaps[lang]}`, value);
+    // Auto-suggest the slug from the English title/name while creating.
+    if (
+      config.slug &&
+      lang === "en" &&
+      config.slugSource === base &&
+      mode === "create" &&
+      !slugTouched.current
+    ) {
+      setValue("slug", slugify(value));
+    }
+  };
+
+  const missing = useMemo(() => {
+    const required: string[] = [];
+    for (const field of config.localized) {
+      for (const lang of ["fa", "en", "ar"] as const) {
+        required.push(`${field.base}${langCaps[lang]}`);
+      }
+    }
+    if (config.slug) required.push("slug");
+    if (config.image) required.push("image");
+    return required.some(
+      (key) =>
+        typeof values[key] !== "string" ||
+        (values[key] as string).trim().length === 0
+    );
+  }, [config, values]);
+
+  async function onSave() {
+    if (missing) {
+      toast.error(t("saveFailed"));
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload: Record<string, unknown> = { ...values };
+      delete payload.id;
+      delete payload.createdAt;
+      delete payload.updatedAt;
+      if (entity === "news") {
+        payload.publishedAt = values.publishedAt
+          ? new Date(values.publishedAt as string).toISOString()
+          : undefined;
+      }
+      const response = await fetch(
+        mode === "create" ? `/api/admin/${entity}` : `/api/admin/${entity}/${id}`,
+        {
+          method: mode === "create" ? "POST" : "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+      if (!response.ok) throw new Error(`Status ${response.status}`);
+      toast.success(t("savedToast"));
+      router.push(`/${locale}/admin/${entity}`);
+      router.refresh();
+    } catch {
+      toast.error(t("saveFailed"));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      {/* General fields */}
+      <Card>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-extrabold">
+            {t("generalTitle")}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="grid gap-5 sm:grid-cols-2">
+          {config.slug ? (
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Label htmlFor="editor-slug">{t("slug")}</Label>
+              <Input
+                id="editor-slug"
+                dir="ltr"
+                value={String(values.slug ?? "")}
+                onChange={(e) => {
+                  slugTouched.current = true;
+                  setValue("slug", e.target.value);
+                }}
+              />
+              <p className="text-xs text-muted-foreground">{t("slugHint")}</p>
+            </div>
+          ) : null}
+
+          {config.icon ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-icon">{t("icon")}</Label>
+              <Select
+                value={String(values.icon ?? "Sparkles")}
+                onValueChange={(v) => setValue("icon", v)}
+              >
+                <SelectTrigger id="editor-icon" className="w-full">
+                  <span className="flex items-center gap-2">
+                    <ServiceIcon
+                      name={String(values.icon ?? "Sparkles")}
+                      className="size-4 text-gold"
+                    />
+                    {String(values.icon)}
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  {serviceIconOptions.map((name) => (
+                    <SelectItem key={name} value={name}>
+                      <span className="flex items-center gap-2">
+                        <ServiceIcon name={name} className="size-4 text-gold" />
+                        {name}
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          {config.category ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-category">{t("category")}</Label>
+              <Select
+                value={String(values.categoryKey ?? config.category[0])}
+                onValueChange={(v) => setValue("categoryKey", v)}
+              >
+                <SelectTrigger id="editor-category" className="w-full">
+                  {entity === "news"
+                    ? newsCategoryT(String(values.categoryKey))
+                    : categoryT(String(values.categoryKey))}
+                </SelectTrigger>
+                <SelectContent>
+                  {config.category.map((key) => (
+                    <SelectItem key={key} value={key}>
+                      {entity === "news"
+                        ? newsCategoryT(key)
+                        : categoryT(key)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          ) : null}
+
+          {config.duration ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-duration">{t("duration")}</Label>
+              <Input
+                id="editor-duration"
+                type="number"
+                dir="ltr"
+                min={15}
+                max={600}
+                value={String(values.durationMin ?? "")}
+                onChange={(e) => setValue("durationMin", e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          {config.order ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-order">{t("order")}</Label>
+              <Input
+                id="editor-order"
+                type="number"
+                dir="ltr"
+                min={0}
+                max={999}
+                value={String(values.order ?? 0)}
+                onChange={(e) => setValue("order", e.target.value || 0)}
+              />
+            </div>
+          ) : null}
+
+          {config.publishedAt ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-publishedAt">{t("publishedAt")}</Label>
+              <Input
+                id="editor-publishedAt"
+                type="datetime-local"
+                dir="ltr"
+                value={String(values.publishedAt ?? "")}
+                onChange={(e) => setValue("publishedAt", e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          {config.image ? (
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Label htmlFor="editor-image">{t("image")}</Label>
+              <div className="flex items-center gap-4">
+                <Select
+                  value={String(values.image ?? mediaLibrary[0])}
+                  onValueChange={(v) => setValue("image", v)}
+                >
+                  <SelectTrigger id="editor-image" className="w-full sm:w-80">
+                    {String(values.image)}
+                  </SelectTrigger>
+                  <SelectContent>
+                    {mediaLibrary.map((path) => (
+                      <SelectItem key={path} value={path}>
+                        {path}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <div className="relative size-16 shrink-0 overflow-hidden rounded-input border border-border">
+                  <Image
+                    src={String(values.image ?? mediaLibrary[0])}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">{t("imageHint")}</p>
+            </div>
+          ) : null}
+
+          <div className="flex items-center gap-3 rounded-input border border-border bg-muted/40 p-4 sm:col-span-2">
+            <Switch
+              id="editor-published"
+              checked={Boolean(values.published)}
+              onCheckedChange={(v) => setValue("published", v)}
+            />
+            <div className="flex flex-col gap-0.5">
+              <Label htmlFor="editor-published">{t("published")}</Label>
+              <p className="text-xs text-muted-foreground">
+                {t("publishedHint")}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Localized fields */}
+      <Card>
+        <CardHeader className="pb-4">
+          <CardTitle className="text-lg font-extrabold">
+            {t("localizedTitle")}
+          </CardTitle>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            {t("subtitle")}
+          </p>
+        </CardHeader>
+        <CardContent>
+          <Tabs defaultValue="fa" className="w-full">
+            <TabsList className="grid w-full max-w-md grid-cols-3">
+              <TabsTrigger value="fa">{t("tabFa")}</TabsTrigger>
+              <TabsTrigger value="en">{t("tabEn")}</TabsTrigger>
+              <TabsTrigger value="ar">{t("tabAr")}</TabsTrigger>
+            </TabsList>
+            {(["fa", "en", "ar"] as const).map((lang) => (
+              <TabsContent
+                key={lang}
+                value={lang}
+                className="mt-5 flex flex-col gap-5"
+              >
+                {config.localized.map((field) => {
+                  const key = `${field.base}${langCaps[lang]}`;
+                  const value = String(values[key] ?? "");
+                  const id = `editor-${field.base}-${lang}`;
+                  return (
+                    <div key={field.base} className="flex flex-col gap-2">
+                      <Label htmlFor={id}>{t(field.label)}</Label>
+                      {field.input === "input" ? (
+                        <Input
+                          id={id}
+                          dir={lang === "en" ? "ltr" : "rtl"}
+                          value={value}
+                          onChange={(e) => setLocalized(field.base, lang, e.target.value)}
+                        />
+                      ) : (
+                        <Textarea
+                          id={id}
+                          dir={lang === "en" ? "ltr" : "rtl"}
+                          rows={field.rows ?? 4}
+                          value={value}
+                          onChange={(e) => setLocalized(field.base, lang, e.target.value)}
+                        />
+                      )}
+                    </div>
+                  );
+                })}
+              </TabsContent>
+            ))}
+          </Tabs>
+        </CardContent>
+      </Card>
+
+      {/* Actions */}
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="gold"
+          onClick={onSave}
+          disabled={saving}
+          className="font-bold shadow-gold"
+        >
+          {saving ? (
+            <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />
+          ) : (
+            <Save className="me-2 size-4" aria-hidden="true" />
+          )}
+          {saving ? t("saving") : t("save")}
+        </Button>
+        <Button asChild variant="outline">
+          <Link href={`/admin/${entity}`}>{t("cancel")}</Link>
+        </Button>
+        <Link
+          href={`/admin/${entity}`}
+          className="ms-auto inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-gold"
+        >
+          {t("backToList")}
+        </Link>
+      </div>
+    </div>
+  );
+}

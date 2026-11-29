@@ -110,6 +110,98 @@ model PanelTreatmentSession {
   @@index([patientId, number])
 }
 
+// ---------------------------------------------------------------------------
+// Orchard-style content items (Banafsheh.Clinic module types)
+// Managed from the Orchard-based admin panel; rendered by the public pages.
+// Trilingual fields follow the site locales: fa / en / ar.
+// ---------------------------------------------------------------------------
+
+model ContentService {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleFa     String
+  titleEn     String
+  titleAr     String
+  descFa      String
+  descEn      String
+  descAr      String
+  icon        String   @default("Sparkles") // lucide icon name (whitelisted)
+  durationMin Int? // typical session duration in minutes
+  order       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContentDoctor {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  nameFa      String
+  nameEn      String
+  nameAr      String
+  specialtyFa String
+  specialtyEn String
+  specialtyAr String
+  bioFa       String
+  bioEn       String
+  bioAr       String
+  image       String   @default("/images/doctor-1.png")
+  order       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContentArticle {
+  id          String   @id @default(cuid())
+  slug        String   @unique
+  titleFa     String
+  titleEn     String
+  titleAr     String
+  excerptFa   String
+  excerptEn   String
+  excerptAr   String
+  bodyFa      String
+  bodyEn      String
+  bodyAr      String
+  categoryKey String   @default("events") // events | equipment | health | tips
+  image       String   @default("/images/news-1.png")
+  publishedAt DateTime @default(now())
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ContentGallery {
+  id          String   @id @default(cuid())
+  titleFa     String
+  titleEn     String
+  titleAr     String
+  descFa      String
+  descEn      String
+  descAr      String
+  categoryKey String   @default("cosmetic") // cosmetic | orthodontics | implant | restorative
+  image       String   @default("/images/case-after-1.png")
+  order       Int      @default(0)
+  published   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// Submissions of the public contact form — admin inbox
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  phone     String
+  email     String?
+  subject   String
+  body      String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([isRead, createdAt])
+}
+
 model PanelSettings {
   id           String @id @default(cuid())
   patientId    String @unique

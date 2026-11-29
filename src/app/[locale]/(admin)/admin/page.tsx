@@ -1,25 +1,30 @@
 import {
   ArrowLeft,
   ArrowRight,
-  BarChart3,
-  CalendarDays,
-  ClipboardList,
+  Images,
+  Inbox,
+  Newspaper,
+  Plus,
+  Sparkles,
   Stethoscope,
 } from "lucide-react";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { LucideIcon } from "lucide-react";
+import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
+import { db } from "@/lib/db";
+import { formatDate } from "@/lib/utils/format-date";
+import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { adminFeatureKeys } from "@/lib/utils/constants";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 
-const adminIcons = {
-  appointments: CalendarDays,
-  doctors: Stethoscope,
-  services: ClipboardList,
-  reports: BarChart3,
-} as const;
+export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage({
   params,
@@ -29,49 +34,264 @@ export default async function AdminDashboardPage({
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const t = await getTranslations({ locale, namespace: "admin" });
-  const tc = await getTranslations({ locale, namespace: "common" });
+  const t = await getTranslations({ locale, namespace: "admin.dashboard" });
+  const ts = await getTranslations({ locale, namespace: "admin.system" });
   const dir = getDirection(locale);
-  const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
+  const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
+  const numberFormat = new Intl.NumberFormat(locale);
+
+  const [
+    servicesCount,
+    doctorsCount,
+    newsCount,
+    galleryCount,
+    messagesCount,
+    unreadCount,
+    servicesPublished,
+    doctorsPublished,
+    newsPublished,
+    galleryPublished,
+    recentMessages,
+  ] = await Promise.all([
+    db.contentService.count(),
+    db.contentDoctor.count(),
+    db.contentArticle.count(),
+    db.contentGallery.count(),
+    db.contactMessage.count(),
+    db.contactMessage.count({ where: { isRead: false } }),
+    db.contentService.count({ where: { published: true } }),
+    db.contentDoctor.count({ where: { published: true } }),
+    db.contentArticle.count({ where: { published: true } }),
+    db.contentGallery.count({ where: { published: true } }),
+    db.contactMessage.findMany({
+      orderBy: { createdAt: "desc" },
+      take: 4,
+    }),
+  ]);
+
+  const totalContent =
+    servicesCount + doctorsCount + newsCount + galleryCount;
+
+  const stats: {
+    key: string;
+    href: string;
+    icon: LucideIcon;
+    count: number;
+    hint: string;
+  }[] = [
+    {
+      key: "services",
+      href: "/admin/services",
+      icon: Sparkles,
+      count: servicesCount,
+      hint: t("publishedHint", { count: numberFormat.format(servicesPublished) }),
+    },
+    {
+      key: "doctors",
+      href: "/admin/doctors",
+      icon: Stethoscope,
+      count: doctorsCount,
+      hint: t("publishedHint", { count: numberFormat.format(doctorsPublished) }),
+    },
+    {
+      key: "news",
+      href: "/admin/news",
+      icon: Newspaper,
+      count: newsCount,
+      hint: t("publishedHint", { count: numberFormat.format(newsPublished) }),
+    },
+    {
+      key: "gallery",
+      href: "/admin/gallery",
+      icon: Images,
+      count: galleryCount,
+      hint: t("publishedHint", { count: numberFormat.format(galleryPublished) }),
+    },
+    {
+      key: "messages",
+      href: "/admin/messages",
+      icon: Inbox,
+      count: unreadCount,
+      hint: t("itemsHint", { count: numberFormat.format(messagesCount) }),
+    },
+  ];
+
+  const quickActions = [
+    { href: "/admin/services/new", label: t("quick.newService"), icon: Sparkles },
+    { href: "/admin/doctors/new", label: t("quick.newDoctor"), icon: Stethoscope },
+    { href: "/admin/news/new", label: t("quick.newArticle"), icon: Newspaper },
+    { href: "/admin/gallery/new", label: t("quick.newGallery"), icon: Images },
+  ];
 
   return (
-    <div className="mx-auto flex max-w-5xl flex-col gap-8 px-4 py-12 sm:px-6">
-      <div className="flex flex-col gap-3">
-        <h1 className="text-3xl font-extrabold">{t("dashboardTitle")}</h1>
-        <p className="max-w-2xl leading-relaxed text-muted-foreground">
-          {t("dashboardDescription")}
-        </p>
-      </div>
+    <>
+      <PageHeader title={t("title")} subtitle={t("subtitle")} />
 
-      <div className="grid gap-6 sm:grid-cols-2">
-        {adminFeatureKeys.map((key) => {
-          const Icon = adminIcons[key];
+      {/* Stat cards */}
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-5">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
           return (
-            <Card key={key}>
-              <CardContent className="flex items-center justify-between gap-4 p-6">
-                <div className="flex items-center gap-4">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-input bg-gold/10 ring-1 ring-gold/30">
-                    <Icon className="size-6 text-gold" aria-hidden="true" />
-                  </span>
-                  <h2 className="font-bold">{t(`features.${key}`)}</h2>
-                </div>
-                <Badge variant="secondary" className="shrink-0 text-gold">
-                  {tc("comingSoon")}
-                </Badge>
-              </CardContent>
-            </Card>
+            <Link
+              key={stat.key}
+              href={stat.href}
+              className="group flex flex-col gap-3 rounded-card border border-border/70 bg-card p-6 shadow-card transition-all duration-500 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg"
+            >
+              <span className="flex size-11 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-all duration-500 ease-smooth group-hover:bg-gold">
+                <Icon
+                  strokeWidth={1.5}
+                  className="size-5 text-gold transition-colors duration-500 ease-smooth group-hover:text-gold-contrast"
+                  aria-hidden="true"
+                />
+              </span>
+              <p className="text-3xl font-black tracking-tight text-gold">
+                {numberFormat.format(stat.count)}
+              </p>
+              <div className="flex flex-col gap-0.5">
+                <p className="font-bold">{t(`stats.${stat.key}`)}</p>
+                <p className="text-xs text-muted-foreground">{stat.hint}</p>
+              </div>
+            </Link>
           );
         })}
       </div>
 
-      <div>
-        <Button asChild variant="outline">
-          <Link href="/">
-            <BackIcon className="me-2 size-4" aria-hidden="true" />
-            {tc("backHome")}
-          </Link>
-        </Button>
+      {/* Quick actions + system status */}
+      <div className="mt-8 grid gap-6 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg font-extrabold">
+              {t("quick.title")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid gap-4 sm:grid-cols-2">
+            {quickActions.map((action) => {
+              const Icon = action.icon;
+              return (
+                <Button
+                  key={action.href}
+                  asChild
+                  variant="outline"
+                  className="h-auto justify-start py-3.5 font-bold hover:border-gold/50 hover:text-gold"
+                >
+                  <Link href={action.href}>
+                    <span className="flex size-8 items-center justify-center rounded-input bg-gold/10 ring-1 ring-gold/30">
+                      <Icon className="size-4 text-gold" aria-hidden="true" />
+                    </span>
+                    <span className="ms-1">{action.label}</span>
+                    <ForwardIcon className="ms-auto size-4 text-muted-foreground" aria-hidden="true" />
+                  </Link>
+                </Button>
+              );
+            })}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-4">
+            <CardTitle className="text-lg font-extrabold">
+              {ts("title")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3 text-sm">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{ts("cms")}</span>
+              <span dir="ltr" className="font-bold text-gold">
+                Orchard Core
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{ts("version")}</span>
+              <span dir="ltr" className="font-bold">
+                {ts("versionValue")}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{ts("status")}</span>
+              <span className="flex items-center gap-2 font-bold">
+                <span
+                  aria-hidden="true"
+                  className="relative flex size-2"
+                >
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
+                  <span className="relative inline-flex size-2 rounded-full bg-gold" />
+                </span>
+                {ts("statusValue")}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{ts("contentItems")}</span>
+              <span className="font-bold">
+                {numberFormat.format(totalContent)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{ts("unreadMessages")}</span>
+              {unreadCount > 0 ? (
+                <Badge className="bg-gold text-gold-contrast hover:bg-gold">
+                  {numberFormat.format(unreadCount)}
+                </Badge>
+              ) : (
+                <span className="font-bold">{numberFormat.format(0)}</span>
+              )}
+            </div>
+          </CardContent>
+        </Card>
       </div>
-    </div>
+
+      {/* Recent messages */}
+      <Card className="mt-8">
+        <CardHeader className="flex-row items-center justify-between pb-4">
+          <CardTitle className="text-lg font-extrabold">
+            {t("recent.title")}
+          </CardTitle>
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 font-bold text-gold hover:text-gold-soft"
+          >
+            <Link href="/admin/messages">
+              {t("recent.viewAll")}
+              <ForwardIcon className="size-4" aria-hidden="true" />
+            </Link>
+          </Button>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {recentMessages.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              {t("recent.empty")}
+            </p>
+          ) : (
+            recentMessages.map((message) => (
+              <Link
+                key={message.id}
+                href="/admin/messages"
+                className="flex items-center gap-3 rounded-input border border-border/60 bg-muted/30 px-4 py-3 transition-all duration-300 ease-smooth hover:border-gold/40 hover:bg-muted/60"
+              >
+                <span
+                  aria-hidden="true"
+                  className={
+                    message.isRead
+                      ? "size-2 shrink-0 rounded-full bg-border"
+                      : "size-2 shrink-0 rounded-full bg-gold shadow-gold"
+                  }
+                />
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  <span className="font-bold">{message.name}</span>
+                  <span className="text-muted-foreground">
+                    {" — "}
+                    {message.subject}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {formatDate(message.createdAt, locale)}
+                </span>
+              </Link>
+            ))
+          )}
+        </CardContent>
+      </Card>
+    </>
   );
 }

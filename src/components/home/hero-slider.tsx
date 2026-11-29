@@ -156,7 +156,7 @@ export function HeroSlider({
               variant="outline"
               className="h-12 border-white/40 bg-white/10 px-8 text-base text-white backdrop-blur-sm transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:h-14 sm:px-10"
             >
-              <Link href="/#services">{t("ctaSecondary")}</Link>
+              <Link href="/services">{t("ctaSecondary")}</Link>
             </Button>
           </div>
         </div>

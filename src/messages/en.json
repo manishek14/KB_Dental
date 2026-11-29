@@ -300,6 +300,205 @@
     "hours": "Working hours",
     "hoursValue": "Sat – Thu | 9 AM – 9 PM"
   },
+  "pages": {
+    "common": {
+      "breadcrumbHome": "Home",
+      "bookCta": {
+        "eyebrow": "Get started today",
+        "title": "Your new smile is just one call away",
+        "subtitle": "To book an appointment or a free initial consultation, get in touch with Banafsheh today.",
+        "button": "Book appointment",
+        "call": "Call the clinic"
+      }
+    },
+    "services": {
+      "title": "Specialized services",
+      "subtitle": "The full spectrum of Banafsheh dental services — from prevention and conservative care to cosmetics and implants — with the highest standards and state-of-the-art equipment",
+      "duration": "About {n} minutes",
+      "book": "Book this service",
+      "empty": "No services have been published yet — we'll be back soon.",
+      "process": {
+        "eyebrow": "Your treatment journey",
+        "title": "What does your journey at Banafsheh look like?",
+        "subtitle": "Four transparent steps to the smile you want",
+        "steps": [
+          {
+            "title": "Consultation & examination",
+            "description": "During your first visit, your oral and dental health is examined in detail, with imaging where needed."
+          },
+          {
+            "title": "A transparent treatment plan",
+            "description": "Treatment options, timeline and costs are laid out clearly and completely, so you can choose with confidence."
+          },
+          {
+            "title": "Treatment with modern equipment",
+            "description": "Your treatment is delivered in carefully planned sessions with a minimally invasive approach, by a specialist in the relevant field."
+          },
+          {
+            "title": "Follow-up & aftercare",
+            "description": "After treatment we monitor your progress and provide a personalized care guide."
+          }
+        ]
+      }
+    },
+    "about": {
+      "title": "About Banafsheh Clinic",
+      "subtitle": "A story of fifteen years of excellence in Tehran dentistry",
+      "introEyebrow": "Our story",
+      "introTitle": "Where health and beauty meet",
+      "p1": "Banafsheh Dental Clinic was founded in 1388 with one clear goal: a different kind of dental experience — one where treatment quality, patient comfort and transparent communication come together. Today, with a team of specialists across every field of dentistry, a luxurious space and state-of-the-art equipment, we welcome thousands of loyal patients.",
+      "p2": "We believe a beautiful smile begins with an informed decision; that is why everything at Banafsheh starts with a precise examination and a transparent treatment plan, and at every stage you make decisions alongside your dentist.",
+      "values": {
+        "eyebrow": "Our values",
+        "title": "What sets Banafsheh apart?",
+        "items": [
+          {
+            "title": "Quality without compromise",
+            "description": "From materials to equipment, we always choose reputable, standard-grade options."
+          },
+          {
+            "title": "Complete transparency",
+            "description": "Your treatment plan and costs are clear from day one — no hidden fees, no surprises."
+          },
+          {
+            "title": "Patient comfort",
+            "description": "A soothing environment, a patient team and low-discomfort protocols are part of who we are."
+          },
+          {
+            "title": "After-treatment follow-up",
+            "description": "Our relationship does not end when the session does; we keep looking after your smile."
+          }
+        ]
+      },
+      "timeline": {
+        "eyebrow": "Our journey",
+        "title": "From founding to today",
+        "items": [
+          {
+            "year": "1388",
+            "title": "Banafsheh Clinic is founded",
+            "description": "The clinic opens with three treatment units and a small, energetic team."
+          },
+          {
+            "year": "1392",
+            "title": "The orthodontics department launches",
+            "description": "Services expand with the arrival of orthodontic specialists and new equipment."
+          },
+          {
+            "year": "1396",
+            "title": "Implant & surgery department",
+            "description": "A fully equipped surgical room opens and implant treatment begins with leading global brands."
+          },
+          {
+            "year": "1400",
+            "title": "Digital smile design",
+            "description": "Introduction of a 3D scanner and smile-simulation software."
+          },
+          {
+            "year": "1403",
+            "title": "Full redesign & patient panel",
+            "description": "A brand-new luxurious clinic space, along with online booking and a patient portal."
+          }
+        ]
+      },
+      "teamCtaTitle": "Meet the Banafsheh specialists",
+      "teamCtaSub": "Behind every successful treatment stands a skilled, experienced team.",
+      "teamCtaButton": "View our doctors"
+    },
+    "doctors": {
+      "title": "Banafsheh doctors",
+      "subtitle": "Our specialists across the many fields of dentistry, each bringing years of experience and hundreds of successful treatments to their name",
+      "book": "Book appointment",
+      "empty": "No profiles have been published yet."
+    },
+    "gallery": {
+      "title": "Smile gallery",
+      "subtitle": "Real results from Banafsheh treatments; filter by category to explore the cases that interest you",
+      "filterAll": "All",
+      "categories": {
+        "cosmetic": "Veneers & cosmetics",
+        "orthodontics": "Orthodontics",
+        "implant": "Implants",
+        "restorative": "Restorative & prosthetics"
+      },
+      "empty": "No cases have been published in this category.",
+      "note": "To protect our patients' privacy, images are published only with written consent and without any identifying details."
+    },
+    "news": {
+      "title": "News & articles",
+      "subtitle": "The latest events, equipment and oral-health tips from Banafsheh Clinic",
+      "filterAll": "All",
+      "categories": {
+        "events": "Event",
+        "equipment": "Technology",
+        "health": "Health",
+        "tips": "Guides & tips"
+      },
+      "featured": "Featured article",
+      "readMore": "Read more",
+      "back": "Back to news",
+      "related": "Related articles",
+      "empty": "No articles have been published yet.",
+      "notFound": "The article you are looking for could not be found.",
+      "dateLabel": "Published on"
+    },
+    "contact": {
+      "title": "Contact us",
+      "subtitle": "For appointments, consultations or any question, the Banafsheh team is here for you",
+      "infoTitle": "Contact information",
+      "form": {
+        "eyebrow": "Contact form",
+        "title": "Your message goes straight to the Banafsheh team",
+        "subtitle": "Fill in the form below and we will get back to you as soon as possible — usually within one business day.",
+        "name": "Full name",
+        "namePlaceholder": "e.g. Maryam Ahmadi",
+        "phone": "Phone number",
+        "phonePlaceholder": "09123456789",
+        "email": "Email (optional)",
+        "emailPlaceholder": "you@example.com",
+        "subject": "Message subject",
+        "subjectPlaceholder": "e.g. Implant consultation",
+        "message": "Your message",
+        "messagePlaceholder": "Write your message...",
+        "submit": "Send message",
+        "submitting": "Sending...",
+        "success": "Your message has been sent successfully. Thank you for reaching out!",
+        "error": "Failed to send your message; please try again.",
+        "validation": {
+          "name": "Please enter your name (at least 3 characters).",
+          "phone": "Enter a valid phone number (e.g. 09123456789).",
+          "subject": "Please write a subject for your message.",
+          "message": "Your message must be at least 10 characters."
+        }
+      },
+      "map": {
+        "title": "Directions to the clinic",
+        "button": "View on map"
+      },
+      "faq": {
+        "eyebrow": "Frequently asked questions",
+        "title": "The answer to your question may already be here",
+        "items": [
+          {
+            "q": "How do I book an appointment?",
+            "a": "Use the online booking form on our home page or call reception during clinic hours; our coordinators will confirm the final appointment time with you."
+          },
+          {
+            "q": "How long does the first visit take?",
+            "a": "The initial examination and consultation takes about 30 to 45 minutes and includes imaging where needed."
+          },
+          {
+            "q": "Is installment payment available?",
+            "a": "Yes — interest-free installment plans are available for major treatments such as implants and orthodontics."
+          },
+          {
+            "q": "How are dental emergencies handled?",
+            "a": "For acute pain or trauma, call the clinic's priority line; an emergency appointment will be scheduled at the earliest opportunity."
+          }
+        ]
+      }
+    }
+  },
   "patient": {
     "area": "Patient area",
     "dashboardTitle": "Patient panel",
@@ -313,13 +512,146 @@
   },
   "admin": {
     "area": "Admin area",
-    "dashboardTitle": "Admin panel",
-    "dashboardDescription": "The clinic administration area for reception, doctors, appointments and reports is under development.",
-    "features": {
-      "appointments": "Appointment management",
-      "doctors": "Doctors & shifts",
-      "services": "Services & pricing",
-      "reports": "Reports & analytics"
+    "openMenu": "Open admin menu",
+    "closeMenu": "Close admin menu",
+    "viewSite": "View site",
+    "orchardBadge": "Built on Orchard Core",
+    "nav": {
+      "sectionMain": "Main",
+      "sectionContent": "Content",
+      "sectionInbox": "Communications",
+      "dashboard": "Dashboard",
+      "services": "Services",
+      "doctors": "Doctors",
+      "news": "News",
+      "gallery": "Smile gallery",
+      "messages": "Contact messages"
+    },
+    "system": {
+      "title": "System status",
+      "cms": "Content management system",
+      "version": "Module version",
+      "versionValue": "1.0.0",
+      "status": "Status",
+      "statusValue": "Online",
+      "contentItems": "Content items",
+      "unreadMessages": "Unread messages"
+    },
+    "dashboard": {
+      "title": "Admin dashboard",
+      "subtitle": "An overview of clinic content, contact messages and system status",
+      "stats": {
+        "services": "Services",
+        "doctors": "Doctors",
+        "news": "News & articles",
+        "gallery": "Smile gallery",
+        "messages": "Unread messages"
+      },
+      "publishedHint": "{count} published",
+      "itemsHint": "{count} content items",
+      "quick": {
+        "title": "Quick actions",
+        "newService": "New service",
+        "newDoctor": "Doctor profile",
+        "newArticle": "New article",
+        "newGallery": "New case"
+      },
+      "recent": {
+        "title": "Latest contact messages",
+        "empty": "No messages have been received.",
+        "viewAll": "Open message inbox"
+      }
+    },
+    "list": {
+      "servicesTitle": "Manage services",
+      "servicesSub": "Create, edit and order the clinic services shown on the website services page.",
+      "doctorsTitle": "Manage doctors",
+      "doctorsSub": "Doctor profiles and how they are ordered on the website doctors page.",
+      "newsTitle": "Manage news & articles",
+      "newsSub": "The clinic blog; published articles appear on the news page.",
+      "galleryTitle": "Manage smile gallery",
+      "gallerySub": "Treatment cases with categories, shown on the smile gallery page.",
+      "newService": "New service",
+      "newDoctor": "New doctor",
+      "newArticle": "New article",
+      "newGallery": "New case",
+      "edit": "Edit",
+      "delete": "Delete",
+      "published": "Publish",
+      "publishedYes": "Published",
+      "publishedNo": "Draft",
+      "order": "Order",
+      "slug": "Slug",
+      "title": "Title",
+      "category": "Category",
+      "date": "Date",
+      "status": "Status",
+      "actions": "Actions",
+      "empty": "Nothing has been created yet; create your first content item.",
+      "emptyCta": "Create the first item",
+      "deleteConfirmTitle": "Delete this item?",
+      "deleteConfirmBody": "This action cannot be undone; the selected content item will be permanently deleted.",
+      "deletedToast": "The item was deleted successfully.",
+      "deleteFailed": "Deletion failed; please try again.",
+      "publishFailed": "Changing the publish status failed."
+    },
+    "editor": {
+      "newServiceTitle": "Create a new service",
+      "editServiceTitle": "Edit service",
+      "newDoctorTitle": "Create a doctor profile",
+      "editDoctorTitle": "Edit doctor profile",
+      "newArticleTitle": "Create a new article",
+      "editArticleTitle": "Edit article",
+      "newGalleryTitle": "Create a new case",
+      "editGalleryTitle": "Edit case",
+      "generalTitle": "General information",
+      "localizedTitle": "Localized content",
+      "subtitle": "Complete the content in all three languages; it is displayed directly on the website pages.",
+      "tabFa": "Persian",
+      "tabEn": "English",
+      "tabAr": "Arabic",
+      "slug": "Slug",
+      "slugHint": "A unique English URL, e.g. dental-implant",
+      "order": "Display order",
+      "published": "Published",
+      "publishedHint": "Published items are displayed on the website pages.",
+      "icon": "Service icon",
+      "duration": "Session length (minutes)",
+      "image": "Image",
+      "imageHint": "Choose from the clinic media library",
+      "category": "Category",
+      "publishedAt": "Publish date",
+      "title": "Title",
+      "specialty": "Specialty",
+      "description": "Short description",
+      "excerpt": "Excerpt",
+      "body": "Full text (separate paragraphs with a blank line)",
+      "bio": "Short bio",
+      "save": "Save",
+      "saving": "Saving...",
+      "savedToast": "Your changes have been saved successfully.",
+      "saveFailed": "Saving failed; please check the required fields.",
+      "cancel": "Cancel",
+      "backToList": "Back to list"
+    },
+    "messages": {
+      "title": "Contact messages",
+      "subtitle": "Messages sent from the website contact form are collected here.",
+      "cols": {
+        "name": "Sender",
+        "subject": "Subject",
+        "date": "Date",
+        "status": "Status",
+        "actions": "Actions"
+      },
+      "new": "New",
+      "read": "Read",
+      "view": "View",
+      "dialogTitle": "View message",
+      "phone": "Phone number",
+      "markRead": "Mark as read",
+      "deletedToast": "The message was deleted successfully.",
+      "empty": "The message inbox is empty."
     }
   },
   "footer": {

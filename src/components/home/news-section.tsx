@@ -68,7 +68,7 @@ export async function NewsSection() {
                     {item.excerpt}
                   </p>
                   <Link
-                    href="/#news"
+                    href="/news"
                     className="mt-auto inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
                   >
                     {t("readMore")}

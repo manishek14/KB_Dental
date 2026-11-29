@@ -109,7 +109,7 @@ export async function FinalCtaSection() {
                     </div>
                   </div>
                   <Link
-                    href="/#services"
+                    href="/services"
                     className="inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
                   >
                     {t("eyebrow")}

@@ -12,7 +12,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/shared/logo";
@@ -21,18 +21,19 @@ import { ThemeToggle } from "./theme-toggle";
 
 const navItems = [
   { href: "/", label: "home" },
-  { href: "/#services", label: "services" },
-  { href: "/#about", label: "about" },
-  { href: "/#doctors", label: "doctors" },
-  { href: "/#gallery", label: "gallery" },
-  { href: "/#news", label: "news" },
-  { href: "/#contact", label: "contact" },
+  { href: "/services", label: "services" },
+  { href: "/about", label: "about" },
+  { href: "/doctors", label: "doctors" },
+  { href: "/gallery", label: "gallery" },
+  { href: "/news", label: "news" },
+  { href: "/contact", label: "contact" },
 ] as const;
 
 export function Header() {
   const t = useTranslations("nav");
   const tc = useTranslations("contact");
   const locale = useLocale();
+  const pathname = usePathname();
   const dir = getDirection(locale);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,6 +47,8 @@ export function Header() {
   }, []);
 
   const overlay = !scrolled;
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname === href;
 
   return (
     <header
@@ -70,24 +73,35 @@ export function Header() {
           aria-label="Main navigation"
           className="hidden items-center gap-0.5 lg:flex"
         >
-          {navItems.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={cn(
-                "group relative rounded-input px-3 py-2 text-sm font-medium transition-colors duration-300 ease-smooth",
-                overlay
-                  ? "text-white/85 hover:text-white"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              {t(item.label)}
-              <span
-                aria-hidden="true"
-                className="absolute inset-x-3 bottom-1 h-0.5 origin-center scale-x-0 rounded-full bg-gold transition-transform duration-300 ease-smooth group-hover:scale-x-100"
-              />
-            </Link>
-          ))}
+          {navItems.map((item) => {
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.label}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={cn(
+                  "group relative rounded-input px-3 py-2 text-sm font-medium transition-colors duration-300 ease-smooth",
+                  overlay
+                    ? active
+                      ? "text-gold"
+                      : "text-white/85 hover:text-white"
+                    : active
+                      ? "text-gold"
+                      : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                {t(item.label)}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute inset-x-3 bottom-1 h-0.5 origin-center rounded-full bg-gold transition-transform duration-300 ease-smooth",
+                    active ? "scale-x-100" : "scale-x-0 group-hover:scale-x-100"
+                  )}
+                />
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="flex items-center gap-1.5">
@@ -144,15 +158,24 @@ export function Header() {
                   aria-label="Mobile navigation"
                   className="flex flex-col gap-1 px-4"
                 >
-                  {navItems.map((item) => (
-                    <Link
-                      key={item.label}
-                      href={item.href}
-                      className="rounded-input px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-gold"
-                    >
-                      {t(item.label)}
-                    </Link>
-                  ))}
+                  {navItems.map((item) => {
+                    const active = isActive(item.href);
+                    return (
+                      <Link
+                        key={item.label}
+                        href={item.href}
+                        aria-current={active ? "page" : undefined}
+                        className={cn(
+                          "rounded-input px-3 py-2.5 text-sm font-medium transition-colors",
+                          active
+                            ? "bg-accent text-gold"
+                            : "text-foreground hover:bg-accent hover:text-gold"
+                        )}
+                      >
+                        {t(item.label)}
+                      </Link>
+                    );
+                  })}
                   <Button
                     variant="outline"
                     className="mt-3 w-full font-bold"

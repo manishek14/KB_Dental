@@ -1,0 +1,167 @@
+import Image from "next/image";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { Link } from "@/i18n/navigation";
+import { getDirection } from "@/i18n/routing";
+import { db } from "@/lib/db";
+import { formatDate } from "@/lib/utils/format-date";
+import { pickLocalized } from "@/lib/utils/localize";
+import { CtaBand } from "@/components/pages/cta-band";
+import { Reveal } from "@/components/home/reveal";
+
+export const dynamic = "force-dynamic";
+
+export default async function NewsDetailPage({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>;
+}) {
+  const { locale, slug } = await params;
+  setRequestLocale(locale);
+
+  const t = await getTranslations({ locale, namespace: "pages.news" });
+  const dir = getDirection(locale);
+  const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
+  const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
+
+  const article = await db.contentArticle.findUnique({
+    where: { slug },
+  });
+
+  if (!article || !article.published) {
+    notFound();
+  }
+
+  const title = pickLocalized(article, "title", locale);
+  const excerpt = pickLocalized(article, "excerpt", locale);
+  const body = pickLocalized(article, "body", locale);
+  const paragraphs = body.split(/\n\s*\n/).filter((p) => p.trim().length > 0);
+
+  const related = (
+    await db.contentArticle.findMany({
+      where: { published: true, id: { not: article.id } },
+      orderBy: { publishedAt: "desc" },
+      take: 3,
+    })
+  ).map((item) => ({
+    id: item.id,
+    slug: item.slug,
+    title: pickLocalized(item, "title", locale),
+    image: item.image,
+    dateLabel: formatDate(item.publishedAt, locale),
+  }));
+
+  return (
+    <>
+      {/* Article header */}
+      <section className="relative overflow-hidden bg-primary-dark pb-16 pt-32 sm:pb-20 sm:pt-40">
+        <div
+          aria-hidden="true"
+          className="pattern-dots absolute inset-0 opacity-20"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 start-1/3 size-96 rounded-full bg-gold/10 blur-3xl"
+        />
+        <div className="relative mx-auto max-w-3xl px-4 sm:px-6">
+          <Link
+            href="/news"
+            className="animate-fade-up mb-8 inline-flex items-center gap-2 text-sm font-semibold text-white/70 transition-colors duration-300 ease-smooth hover:text-gold"
+          >
+            <BackIcon className="size-4" aria-hidden="true" />
+            {t("back")}
+          </Link>
+          <div className="animate-fade-up-delay-1 flex flex-wrap items-center gap-3">
+            <span className="rounded-full border border-gold/40 bg-gold/10 px-3.5 py-1 text-[11px] font-semibold text-gold">
+              {t(`categories.${article.categoryKey}`)}
+            </span>
+            <span className="text-xs text-white/60">
+              {t("dateLabel")}: {formatDate(article.publishedAt, locale)}
+            </span>
+          </div>
+          <h1 className="animate-fade-up-delay-1 mt-5 text-3xl font-black leading-snug text-white sm:text-4xl">
+            {title}
+          </h1>
+          <p className="animate-fade-up-delay-2 mt-5 text-base leading-relaxed text-white/70 sm:text-lg">
+            {excerpt}
+          </p>
+        </div>
+      </section>
+
+      {/* Body */}
+      <section className="py-16 sm:py-20">
+        <div className="mx-auto max-w-3xl px-4 sm:px-6">
+          <Reveal>
+            <div className="relative aspect-[16/8] overflow-hidden rounded-card shadow-card">
+              <Image
+                src={article.image}
+                alt={title}
+                fill
+                sizes="(max-width: 768px) 100vw, 48rem"
+                className="object-cover"
+                priority
+              />
+            </div>
+          </Reveal>
+          <Reveal delay={120}>
+            <div className="mt-10 flex flex-col gap-6">
+              {paragraphs.map((paragraph, i) => (
+                <p
+                  key={i}
+                  className="leading-8 text-foreground/85 sm:text-[1.05rem]"
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Related posts */}
+      {related.length > 0 ? (
+        <section className="bg-card/30 py-16 sm:py-20">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6">
+            <h2 className="mb-10 text-2xl font-black sm:text-3xl">
+              {t("related")}
+            </h2>
+            <div className="grid gap-6 sm:grid-cols-3">
+              {related.map((item) => (
+                <Link
+                  key={item.id}
+                  href={`/news/${item.slug}`}
+                  className="group overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-all duration-500 ease-smooth hover:-translate-y-1.5 hover:border-gold/50 hover:shadow-gold"
+                >
+                  <div className="relative aspect-[16/10] overflow-hidden">
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 33vw"
+                      className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                    />
+                  </div>
+                  <div className="flex flex-col gap-2 p-5">
+                    <span className="text-xs text-muted-foreground">
+                      {item.dateLabel}
+                    </span>
+                    <h3 className="line-clamp-2 font-bold leading-snug transition-colors duration-300 ease-smooth group-hover:text-gold">
+                      {item.title}
+                    </h3>
+                    <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-gold transition-all duration-300 ease-smooth group-hover:gap-2.5">
+                      {t("readMore")}
+                      <ForwardIcon className="size-3.5" aria-hidden="true" />
+                    </span>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <CtaBand />
+    </>
+  );
+}

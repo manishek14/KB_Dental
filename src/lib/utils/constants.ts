@@ -32,6 +32,55 @@ export const adminFeatureKeys = [
   "reports",
 ] as const;
 
+/** Orchard-style content type categories (labels live in messages: pages.gallery.categories). */
+export const galleryCategoryKeys = [
+  "cosmetic",
+  "orthodontics",
+  "implant",
+  "restorative",
+] as const;
+
+/** News categories (labels live in messages: pages.news.categories). */
+export const newsCategoryKeys = [
+  "events",
+  "equipment",
+  "health",
+  "tips",
+] as const;
+
+/** Whitelisted lucide icon names for services (mirrors shared/service-icon.tsx). */
+export const serviceIconOptions = [
+  "Activity",
+  "Baby",
+  "Gem",
+  "HeartPulse",
+  "ScanLine",
+  "ShieldCheck",
+  "Smile",
+  "Sparkles",
+  "Stethoscope",
+  "Syringe",
+] as const;
+
+/** Static clinic media library available to the admin content editors. */
+export const mediaLibrary = [
+  "/images/hero-1.png",
+  "/images/hero-2.png",
+  "/images/hero-3.png",
+  "/images/hero-clinic.png",
+  "/images/doctor-1.png",
+  "/images/doctor-2.png",
+  "/images/doctor-3.png",
+  "/images/doctor-4.png",
+  "/images/news-1.png",
+  "/images/news-2.png",
+  "/images/news-3.png",
+  "/images/case-before-1.png",
+  "/images/case-before-2.png",
+  "/images/case-after-1.png",
+  "/images/case-after-2.png",
+] as const;
+
 export const brand = {
   name: "Banafsheh Dental Clinic",
   domain: "banafshehdentalclinic.ir",

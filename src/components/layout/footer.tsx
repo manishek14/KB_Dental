@@ -14,10 +14,12 @@ import { serviceOptions } from "@/lib/utils/constants";
 
 const quickLinks = [
   { href: "/", label: "home" },
-  { href: "/#services", label: "services" },
-  { href: "/#doctors", label: "doctors" },
-  { href: "/#gallery", label: "gallery" },
-  { href: "/#news", label: "news" },
+  { href: "/services", label: "services" },
+  { href: "/about", label: "about" },
+  { href: "/doctors", label: "doctors" },
+  { href: "/gallery", label: "gallery" },
+  { href: "/news", label: "news" },
+  { href: "/contact", label: "contact" },
   { href: "/#appointment", label: "book" },
 ] as const;
 
@@ -111,7 +113,7 @@ export function Footer() {
               {serviceOptions.map((service) => (
                 <li key={service}>
                   <Link
-                    href="/#services"
+                    href="/services"
                     className="inline-flex items-center text-muted-foreground transition-all duration-300 ease-smooth hover:ps-1 hover:text-gold"
                   >
                     {ts(`${service}.name`)}

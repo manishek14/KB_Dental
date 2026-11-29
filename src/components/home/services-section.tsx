@@ -81,7 +81,7 @@ export async function ServicesSection() {
                       {ts(`${key}.description`)}
                     </p>
                     <Link
-                      href="/#appointment"
+                      href="/services"
                       className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
                     >
                       {tc("learnMore")}

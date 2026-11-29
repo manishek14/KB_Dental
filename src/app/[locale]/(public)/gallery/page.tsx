@@ -1,0 +1,49 @@
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { db } from "@/lib/db";
+import { pickLocalized } from "@/lib/utils/localize";
+import { CtaBand } from "@/components/pages/cta-band";
+import { PageHero } from "@/components/pages/page-hero";
+import { Reveal } from "@/components/home/reveal";
+import { GalleryGrid, type GalleryItemView } from "@/components/pages/gallery-grid";
+
+export const dynamic = "force-dynamic";
+
+export default async function GalleryPage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+
+  const t = await getTranslations({ locale, namespace: "pages.gallery" });
+
+  const rows = await db.contentGallery.findMany({
+    where: { published: true },
+    orderBy: { order: "asc" },
+  });
+
+  const items: GalleryItemView[] = rows.map((row) => ({
+    id: row.id,
+    title: pickLocalized(row, "title", locale),
+    description: pickLocalized(row, "desc", locale),
+    categoryKey: row.categoryKey,
+    image: row.image,
+  }));
+
+  return (
+    <>
+      <PageHero title={t("title")} subtitle={t("subtitle")} />
+
+      <section className="py-20 sm:py-24">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
+          <Reveal>
+            <GalleryGrid items={items} />
+          </Reveal>
+        </div>
+      </section>
+
+      <CtaBand />
+    </>
+  );
+}
