@@ -30,3 +30,91 @@ model Post {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// ---------------------------------------------------------------------------
+// Patient panel (Banafsheh) — demo seeded data
+// ---------------------------------------------------------------------------
+
+model PanelPatient {
+  id            String   @id @default(cuid())
+  fullName      String
+  phone         String
+  email         String
+  nationalId    String
+  birthDate     String
+  loyaltyPoints Int      @default(0)
+  createdAt     DateTime @default(now())
+
+  appointments PanelAppointment[]
+  invoices     PanelInvoice[]
+  messages     PanelMessage[]
+  sessions     PanelTreatmentSession[]
+  settings     PanelSettings?
+}
+
+model PanelAppointment {
+  id          String   @id @default(cuid())
+  patientId   String
+  patient     PanelPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  code        String   @unique
+  service     String
+  doctor      String
+  startAt     DateTime
+  durationMin Int      @default(30)
+  price       Int?
+  status      String // confirmed | pending_payment | completed | cancelled
+  createdAt   DateTime @default(now())
+
+  @@index([patientId, startAt])
+}
+
+model PanelInvoice {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   PanelPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  code      String
+  title     String
+  amount    Int
+  dueAt     DateTime?
+  paidAt    DateTime?
+  status    String // unpaid | paid
+  createdAt DateTime @default(now())
+
+  @@index([patientId, status])
+}
+
+model PanelMessage {
+  id        String   @id @default(cuid())
+  patientId String
+  patient   PanelPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  subject   String
+  body      String
+  sender    String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([patientId, isRead])
+}
+
+model PanelTreatmentSession {
+  id        String    @id @default(cuid())
+  patientId String
+  patient   PanelPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  planTitle String
+  number    Int
+  title     String
+  status    String // done | upcoming | planned
+  startAt   DateTime?
+  note      String?
+
+  @@index([patientId, number])
+}
+
+model PanelSettings {
+  id           String @id @default(cuid())
+  patientId    String @unique
+  patient      PanelPatient @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  smsReminder  Boolean @default(true)
+  emailNotices Boolean @default(false)
+  darkMode     Boolean @default(true)
+}

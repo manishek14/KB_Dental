@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { CalendarPlus, Menu, Phone } from "lucide-react";
+import { CalendarPlus, Menu, Phone, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { usePanelStore } from "@/lib/panel-store";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -34,6 +35,8 @@ export function Header() {
   const locale = useLocale();
   const dir = getDirection(locale);
   const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const openPanel = usePanelStore((s) => s.openPanel);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40);
@@ -107,7 +110,17 @@ export function Header() {
           >
             <LocaleSwitcher />
             <ThemeToggle />
-            <Sheet>
+            <Button
+              variant="outline"
+              size="sm"
+              className="hidden font-bold md:inline-flex"
+              onClick={() => openPanel()}
+              aria-label={t("panel")}
+            >
+              <UserRound className="me-2 size-4" aria-hidden="true" />
+              {t("panel")}
+            </Button>
+            <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>
                 <Button
                   variant="ghost"
@@ -140,7 +153,18 @@ export function Header() {
                       {t(item.label)}
                     </Link>
                   ))}
-                  <Button asChild variant="gold" className="mt-3 w-full">
+                  <Button
+                    variant="outline"
+                    className="mt-3 w-full font-bold"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      openPanel();
+                    }}
+                  >
+                    <UserRound className="me-2 size-4" aria-hidden="true" />
+                    {t("panel")}
+                  </Button>
+                  <Button asChild variant="gold" className="mt-1 w-full">
                     <Link href="/#appointment">
                       <CalendarPlus className="me-2 size-4" aria-hidden="true" />
                       {t("book")}

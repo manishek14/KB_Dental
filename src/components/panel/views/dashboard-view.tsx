@@ -1,0 +1,401 @@
+"use client";
+
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarCheck,
+  CalendarClock,
+  CalendarPlus,
+  History,
+  ListChecks,
+  MapPin,
+  MessageCircle,
+  MessageSquarePlus,
+  PhoneCall,
+  Stethoscope,
+  Timer,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AppointmentsTable } from "@/components/panel/appointments-table";
+import {
+  PanelEmpty,
+  PanelPageHeader,
+  PanelStatCard,
+  StatusBadge,
+  appointmentStatusTone,
+  filterAppointments,
+  isUpcomingAppointment,
+} from "@/components/panel/panel-ui";
+import type { PanelOverview } from "@/lib/panel-types";
+import type { PanelView } from "@/lib/panel-store";
+import { getDirection } from "@/i18n/routing";
+import {
+  panelCountdown,
+  panelCurrency,
+  panelDate,
+  panelDateTime,
+  panelDay,
+  panelMonth,
+  panelNumber,
+  panelTime,
+  panelTimeAgo,
+  panelWeekday,
+  panelYear,
+} from "@/lib/utils/panel-format";
+
+export function DashboardView({
+  data,
+  onNavigate,
+  onBook,
+  onBackToSite,
+}: {
+  data: PanelOverview;
+  onNavigate: (view: PanelView) => void;
+  onBook: () => void;
+  onBackToSite: () => void;
+}) {
+  const t = useTranslations("panel");
+  const locale = useLocale();
+  const BackIcon = getDirection(locale) === "rtl" ? ArrowRight : ArrowLeft;
+
+  const firstName = data.profile.fullName.trim().split(/\s+/)[0];
+  const now = Date.now();
+  const upcoming = data.appointments
+    .filter(isUpcomingAppointment)
+    .sort(
+      (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
+    );
+  const next = upcoming[0];
+  const doneSessions = data.sessions.filter((s) => s.status === "done").length;
+  const totalSessions = data.sessions.length;
+  const unpaidInvoices = data.invoices.filter((i) => i.status === "unpaid");
+  const balance = unpaidInvoices.reduce((sum, i) => sum + i.amount, 0);
+  const unread = data.messages.filter((m) => !m.isRead);
+
+  const countdown = next ? panelCountdown(next.startAt) : null;
+  const untilText = countdown
+    ? countdown.past
+      ? t("dashboard.next.today")
+      : countdown.days === 0
+        ? t("dashboard.next.soon")
+        : t("dashboard.next.until", {
+            d: panelNumber(countdown.days, locale),
+            h: panelNumber(countdown.hours, locale),
+          })
+    : "";
+
+  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    "Banafsheh Dental Clinic Tehran"
+  )}`;
+
+  const quickItems: {
+    label: string;
+    icon: LucideIcon;
+    action: () => void;
+  }[] = [
+    { label: t("dashboard.quick.book"), icon: CalendarPlus, action: onBook },
+    { label: t("dashboard.quick.pay"), icon: Wallet, action: () => onNavigate("invoices") },
+    { label: t("dashboard.quick.plan"), icon: ListChecks, action: () => onNavigate("treatment") },
+    { label: t("dashboard.quick.message"), icon: MessageSquarePlus, action: () => onNavigate("messages") },
+    { label: t("dashboard.quick.records"), icon: History, action: () => onNavigate("appointments") },
+    { label: t("dashboard.quick.emergency"), icon: PhoneCall, action: () => onNavigate("support") },
+  ];
+
+  return (
+    <div className="space-y-6">
+      {/* Page header */}
+      <PanelPageHeader
+        title={t("dashboard.title")}
+        subtitle={`${t("dashboard.welcome", { name: firstName })} ${t(
+          "dashboard.welcomeSub"
+        )}`}
+        action={
+          <Button variant="outline" onClick={onBackToSite} className="shrink-0">
+            <BackIcon className="me-2 size-4" aria-hidden="true" />
+            {t("backToSite")}
+          </Button>
+        }
+      />
+
+      {/* Stats */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <PanelStatCard
+          icon={CalendarCheck}
+          tone="gold"
+          label={t("dashboard.stats.upcoming")}
+          value={panelNumber(upcoming.length, locale)}
+          hint={
+            next
+              ? t("dashboard.stats.upcomingHint", {
+                  date: panelDate(next.startAt, locale),
+                })
+              : undefined
+          }
+        />
+        <PanelStatCard
+          icon={Stethoscope}
+          tone="green"
+          label={t("dashboard.stats.sessions")}
+          value={panelNumber(Math.max(totalSessions - doneSessions, 0), locale)}
+          hint={t("dashboard.stats.sessionsHint", {
+            done: panelNumber(doneSessions, locale),
+          })}
+        />
+        <PanelStatCard
+          icon={Wallet}
+          tone="gold"
+          label={t("dashboard.stats.balance")}
+          value={panelCurrency(balance, locale)}
+          valueClassName="text-xl sm:text-2xl"
+          hint={
+            unpaidInvoices.length
+              ? t("dashboard.stats.balanceHint", {
+                  count: panelNumber(unpaidInvoices.length, locale),
+                })
+              : t("dashboard.stats.allSettled")
+          }
+        />
+        <PanelStatCard
+          icon={MessageCircle}
+          tone="green"
+          label={t("dashboard.stats.unread")}
+          value={panelNumber(unread.length, locale)}
+          hint={t("dashboard.stats.unreadHint")}
+        />
+      </div>
+
+      {/* Next appointment + quick actions */}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="relative overflow-hidden border-border/60 bg-card/70 shadow-card lg:col-span-2">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -top-24 start-1/3 h-48 w-48 rounded-full bg-gold/10 blur-3xl"
+          />
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-lg font-black">
+              {t("dashboard.next.title")}
+            </CardTitle>
+            {next && (
+              <StatusBadge
+                tone={appointmentStatusTone[next.status]}
+                withDot={next.status === "pending_payment"}
+              >
+                {t(`status.${next.status}`)}
+              </StatusBadge>
+            )}
+          </CardHeader>
+          <CardContent className="space-y-5 p-6 pt-0">
+            {next ? (
+              <>
+                <div className="flex flex-col gap-5 sm:flex-row">
+                  <div className="flex min-w-28 flex-col items-center justify-center rounded-2xl bg-gold/10 px-6 py-4 ring-1 ring-gold/30">
+                    <span className="text-sm font-bold text-gold-soft">
+                      {panelWeekday(next.startAt, locale)}
+                    </span>
+                    <span className="text-4xl font-black text-gold">
+                      {panelDay(next.startAt, locale)}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {panelMonth(next.startAt, locale)}{" "}
+                      {panelYear(next.startAt, locale)}
+                    </span>
+                    <span className="mt-1 text-xs font-bold text-gold">
+                      {panelTime(next.startAt, locale)}
+                    </span>
+                  </div>
+                  <div className="flex-1 space-y-2.5 text-sm">
+                    <p className="text-lg font-extrabold">{next.service}</p>
+                    <p className="flex items-center gap-2 text-muted-foreground">
+                      <Stethoscope className="size-4 text-gold" aria-hidden="true" />
+                      <span>{t("dashboard.next.doctor")}: </span>
+                      <span className="font-bold text-foreground">
+                        {next.doctor}
+                      </span>
+                    </p>
+                    <p className="flex items-center gap-2 text-muted-foreground">
+                      <Timer className="size-4 text-gold" aria-hidden="true" />
+                      <span>
+                        {t("dashboard.next.durationValue", {
+                          n: panelNumber(next.durationMin, locale),
+                        })}
+                      </span>
+                    </p>
+                    <p className="flex items-center gap-2 text-muted-foreground">
+                      <MapPin className="size-4 text-gold" aria-hidden="true" />
+                      <span>{data.clinic.address}</span>
+                    </p>
+                    <p className="inline-flex items-center gap-2 rounded-full bg-accent px-3.5 py-1.5 text-xs font-bold text-gold ring-1 ring-gold/25">
+                      <CalendarClock className="size-4" aria-hidden="true" />
+                      {untilText}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <Button
+                    variant="gold"
+                    onClick={() => toast(t("dashboard.next.changeHint"))}
+                  >
+                    <CalendarClock className="me-2 size-4" aria-hidden="true" />
+                    {t("dashboard.next.change")}
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <a href={mapsHref} target="_blank" rel="noreferrer">
+                      <MapPin className="me-2 size-4" aria-hidden="true" />
+                      {t("dashboard.next.route")}
+                    </a>
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <PanelEmpty
+                icon={CalendarCheck}
+                text={t("dashboard.next.noUpcoming")}
+                className="py-8"
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60 bg-card/70 shadow-card">
+          <CardHeader className="space-y-0">
+            <CardTitle className="text-lg font-black">
+              {t("dashboard.quick.title")}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-3 p-6 pt-0">
+            {quickItems.map(({ label, icon: Icon, action }) => (
+              <button
+                key={label}
+                type="button"
+                onClick={action}
+                className="group flex flex-col items-center gap-2.5 rounded-xl border border-border/60 bg-background/40 p-4 text-center text-xs font-bold text-muted-foreground transition-all duration-500 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:bg-gold/10 hover:text-gold hover:shadow-gold sm:p-5 sm:text-sm"
+              >
+                <Icon
+                  className="size-5 text-gold/80 transition-colors duration-300 group-hover:text-gold"
+                  aria-hidden="true"
+                />
+                <span className="leading-snug">{label}</span>
+              </button>
+            ))}
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Recent appointments + latest messages */}
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="border-border/60 bg-card/70 shadow-card lg:col-span-2">
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-lg font-black">
+              {t("dashboard.recent.title")}
+            </CardTitle>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0 text-gold"
+              onClick={() => onNavigate("appointments")}
+            >
+              {t("dashboard.recent.viewAll")}
+            </Button>
+          </CardHeader>
+          <CardContent className="p-6 pt-0">
+            <Tabs defaultValue="all">
+              <TabsList className="w-full max-w-xs">
+                <TabsTrigger value="all" className="flex-1">
+                  {t("dashboard.recent.tabAll")}
+                </TabsTrigger>
+                <TabsTrigger value="upcoming" className="flex-1">
+                  {t("dashboard.recent.tabUpcoming")}
+                </TabsTrigger>
+                <TabsTrigger value="past" className="flex-1">
+                  {t("dashboard.recent.tabPast")}
+                </TabsTrigger>
+              </TabsList>
+              {(["all", "upcoming", "past"] as const).map((tab) => (
+                <TabsContent key={tab} value={tab} className="mt-4">
+                  <AppointmentsTable
+                    rows={filterAppointments(data.appointments, tab).slice(0, 4)}
+                    showDuration={false}
+                    showTime={false}
+                  />
+                </TabsContent>
+              ))}
+            </Tabs>
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60 bg-card/70 shadow-card">
+          <CardHeader className="flex-row items-center justify-between space-y-0">
+            <CardTitle className="text-lg font-black">
+              {t("dashboard.messagesCard.title")}
+            </CardTitle>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto p-0 text-gold"
+              onClick={() => onNavigate("messages")}
+            >
+              {t("dashboard.recent.viewAll")}
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-3 p-6 pt-0">
+            {unread.length ? (
+              unread.slice(0, 3).map((msg) => (
+                <button
+                  key={msg.id}
+                  type="button"
+                  onClick={() => onNavigate("messages")}
+                  className="w-full rounded-xl border border-gold/30 bg-gold/5 p-3.5 text-start transition-all duration-300 ease-smooth hover:border-gold/60 hover:bg-gold/10"
+                >
+                  <span className="flex items-center justify-between gap-2">
+                    <span className="truncate text-sm font-bold">
+                      {msg.subject}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="size-2 shrink-0 animate-pulse rounded-full bg-gold"
+                    />
+                  </span>
+                  <span className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="truncate">{msg.sender}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0">
+                      {panelTimeAgo(msg.createdAt, locale)}
+                    </span>
+                  </span>
+                </button>
+              ))
+            ) : (
+              <PanelEmpty
+                icon={MessageCircle}
+                text={
+                  data.messages.length
+                    ? t("dashboard.messagesCard.empty")
+                    : t("dashboard.messagesCard.emptyAll")
+                }
+                className="py-6"
+              />
+            )}
+            {unread.length > 3 && (
+              <p className="text-center text-xs text-muted-foreground">
+                {t("dashboard.messagesCard.more", {
+                  count: panelNumber(unread.length - 3, locale),
+                })}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+}

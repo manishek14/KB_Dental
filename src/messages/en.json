@@ -29,7 +29,8 @@
     "login": "Sign in",
     "register": "Sign up",
     "openMenu": "Open menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "panel": "Patient panel"
   },
   "theme": {
     "toggle": "Toggle light and dark theme"
@@ -343,5 +344,204 @@
   "errors": {
     "notFoundTitle": "Page not found",
     "notFoundDescription": "Sorry! The address you entered does not exist or has moved."
+  },
+  "panel": {
+    "tag": "Patient appointment portal",
+    "version": "Version {v}",
+    "backToSite": "Back to website",
+    "openMenu": "Open panel menu",
+    "closeMenu": "Close panel menu",
+    "notifications": "Notifications",
+    "account": "Account",
+    "patientArea": "Patient area",
+    "nav": {
+      "dashboard": "Dashboard",
+      "appointments": "My appointments",
+      "treatment": "My treatment plan",
+      "invoices": "Payments & invoices",
+      "messages": "Messages",
+      "profile": "Profile",
+      "settings": "Settings",
+      "support": "Support & contact"
+    },
+    "status": {
+      "confirmed": "Confirmed",
+      "pending_payment": "Awaiting payment",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "done": "Completed",
+      "upcoming": "Scheduled",
+      "planned": "Awaiting scheduling"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "welcome": "Hello {name}, welcome back!",
+      "welcomeSub": "Appointments, treatment plan and invoices — all at a glance.",
+      "stats": {
+        "upcoming": "Upcoming appointments",
+        "upcomingHint": "Next: {date}",
+        "sessions": "Treatment sessions",
+        "sessionsHint": "{done} sessions completed",
+        "balance": "Outstanding balance",
+        "balanceHint": "{count} open invoices",
+        "allSettled": "Your account is settled",
+        "unread": "New messages",
+        "unreadHint": "Doctor replies and reminders"
+      },
+      "next": {
+        "title": "Your next appointment",
+        "service": "Service",
+        "doctor": "Doctor",
+        "duration": "Session length",
+        "durationValue": "{n} minutes",
+        "address": "Clinic address",
+        "until": "{d} days and {h} hours to go",
+        "soon": "Less than an hour to go",
+        "today": "Your session is today",
+        "change": "Reschedule",
+        "route": "Directions",
+        "changeHint": "To reschedule, call the front desk or send a message from the support section.",
+        "noUpcoming": "No upcoming appointment — book a new one from quick actions."
+      },
+      "quick": {
+        "title": "Quick actions",
+        "book": "Book appointment",
+        "pay": "Pay online",
+        "plan": "Treatment plan",
+        "message": "Message clinic",
+        "records": "Appointment history",
+        "emergency": "Emergency call"
+      },
+      "recent": {
+        "title": "Recent appointments",
+        "tabAll": "All",
+        "tabUpcoming": "Upcoming",
+        "tabPast": "Past",
+        "empty": "No appointments in this category.",
+        "viewAll": "View all"
+      },
+      "messagesCard": {
+        "title": "Latest messages",
+        "empty": "No unread messages.",
+        "emptyAll": "No messages received yet.",
+        "more": "{count} more unread messages"
+      },
+      "cols": {
+        "code": "Booking no.",
+        "service": "Service",
+        "doctor": "Doctor",
+        "date": "Date",
+        "time": "Time",
+        "status": "Status"
+      },
+      "footer": "© {year} Banafsheh Dental Clinic — All rights reserved."
+    },
+    "appointments": {
+      "title": "My appointments",
+      "subtitle": "Full history of your visits and their status.",
+      "new": "Book new appointment",
+      "filterAll": "All",
+      "filterUpcoming": "Upcoming",
+      "filterPast": "Past",
+      "empty": "No appointments in this category.",
+      "durationValue": "{n} minutes",
+      "cols": {
+        "code": "Booking no.",
+        "service": "Service",
+        "doctor": "Doctor",
+        "date": "Date",
+        "time": "Time",
+        "duration": "Length",
+        "status": "Status"
+      }
+    },
+    "treatment": {
+      "title": "My treatment plan",
+      "subtitle": "Stages of your active treatment and its progress.",
+      "progress": "Treatment progress",
+      "sessionsDone": "{done} of {total} sessions completed",
+      "specialist": "Treating specialist",
+      "session": "Session {n}",
+      "nextSession": "Next session",
+      "note": "Session scheduling is managed by your doctor; after each visit, the next stage appears here."
+    },
+    "invoices": {
+      "title": "Payments & invoices",
+      "subtitle": "Your invoices and secure online payment.",
+      "paidSum": "Total paid",
+      "dueSum": "Outstanding balance",
+      "dueCount": "{count} open invoices",
+      "noDue": "No open invoices — your account is settled.",
+      "cols": {
+        "code": "Invoice no.",
+        "title": "Description",
+        "amount": "Amount",
+        "due": "Due date",
+        "paidDate": "Paid on",
+        "status": "Status",
+        "action": "Action"
+      },
+      "pay": "Pay",
+      "paying": "Paying...",
+      "payToast": "Invoice {code} paid successfully.",
+      "payError": "Payment failed; please try again."
+    },
+    "messages": {
+      "title": "Messages",
+      "subtitle": "Clinic messages and doctor replies.",
+      "markRead": "Mark as read",
+      "reply": "Quick reply",
+      "replyToast": "Online replies are coming soon; please call the front desk for now.",
+      "empty": "No messages received yet.",
+      "sender": "Sender",
+      "unread": "Unread"
+    },
+    "profile": {
+      "title": "Profile",
+      "subtitle": "Account details and the loyalty club.",
+      "loyalty": "Loyalty points",
+      "loyaltyHint": "Earn points with every payment and unlock special services.",
+      "pointsValue": "{n} points",
+      "edit": "Edit details",
+      "save": "Save changes",
+      "savedToast": "Profile changes saved.",
+      "fields": {
+        "name": "Full name",
+        "phone": "Mobile number",
+        "email": "Email",
+        "nationalId": "National ID",
+        "birthDate": "Date of birth"
+      }
+    },
+    "settings": {
+      "title": "Settings",
+      "subtitle": "Notification preferences and panel appearance.",
+      "sms": "SMS appointment reminders",
+      "smsHint": "You receive a reminder 24 hours before each appointment.",
+      "email": "Email notifications",
+      "emailHint": "Invoices and doctor replies are sent to your email.",
+      "savedToast": "Settings saved.",
+      "dark": "Dark appearance",
+      "darkHint": "Switch the site and panel between dark and light mode."
+    },
+    "support": {
+      "title": "Support & contact",
+      "subtitle": "Whatever your question, our team is by your side.",
+      "callTitle": "Call the front desk",
+      "callHint": "Answered during clinic hours",
+      "emergencyTitle": "Dental emergency",
+      "emergencyHint": "Acute pain, fracture or trauma — priority line",
+      "hoursTitle": "Opening hours",
+      "addressTitle": "Clinic address",
+      "route": "Directions on map"
+    },
+    "common": {
+      "loading": "Loading panel...",
+      "error": "Failed to load panel data.",
+      "retry": "Try again"
+    },
+    "root": "Patient panel"
   }
 }
