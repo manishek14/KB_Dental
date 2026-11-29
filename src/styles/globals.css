@@ -257,16 +257,6 @@
   }
 }
 
-/* Autoplay progress bar for the hero slider */
-@keyframes hero-progress {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
-}
-
 /* Gentle floating motion for decorative elements */
 @keyframes float-soft {
   0%,
@@ -325,15 +315,8 @@
     animation: ken-burns 9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
 
-  /* Slider autoplay progress line */
-  .animate-hero-progress {
-    transform-origin: left;
-    animation: hero-progress var(--hero-duration, 7000ms) linear both;
-  }
-  [dir='rtl'] .animate-hero-progress {
-    transform-origin: right;
-  }
-  .hero-progress-paused .animate-hero-progress {
+  /* Freeze the Ken Burns zoom in place when autoplay is paused/stopped */
+  .animate-ken-burns.ken-burns-paused {
     animation-play-state: paused;
   }
 

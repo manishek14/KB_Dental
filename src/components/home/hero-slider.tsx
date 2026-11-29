@@ -1,8 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Image from "next/image";
-import { ArrowLeft, ArrowRight, CalendarPlus, Sparkles } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarPlus,
+  Pause,
+  Play,
+  Sparkles,
+} from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -21,7 +28,8 @@ const HERO_IMAGES = ["/images/hero-1.png", "/images/hero-2.png", "/images/hero-3
 
 /**
  * Full-width luxury hero slider (≈88vh) with cross-fading slides,
- * slow Ken Burns zoom, autoplay progress indicator and pause on hover.
+ * slow Ken Burns zoom and a frosted glass control bar
+ * (play/pause, prev/next, slide progress line, slide number and dots).
  */
 export function HeroSlider({
   slides,
@@ -36,16 +44,23 @@ export function HeroSlider({
 
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [autoplay, setAutoplay] = useState(true);
   const count = slides.length;
 
   const goNext = useCallback(() => setIndex((i) => (i + 1) % count), [count]);
   const goPrev = useCallback(() => setIndex((i) => (i - 1 + count) % count), [count]);
 
   useEffect(() => {
-    if (paused) return;
+    if (!autoplay || paused) return;
     const timer = window.setTimeout(goNext, AUTOPLAY_MS);
     return () => window.clearTimeout(timer);
-  }, [index, paused, goNext]);
+  }, [index, autoplay, paused, goNext]);
+
+  /* Locale-aware zero-padded slide numbers (۰۱ / 01 / ٠١) */
+  const numberFmt = useMemo(
+    () => new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 }),
+    [locale]
+  );
 
   const NextIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
   const PrevIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
@@ -83,7 +98,8 @@ export function HeroSlider({
             sizes="100vw"
             className={cn(
               "object-cover",
-              i === index && !paused ? "animate-ken-burns" : "scale-[1.08]"
+              i === index ? "animate-ken-burns" : "scale-[1.08]",
+              i === index && (paused || !autoplay) && "ken-burns-paused"
             )}
           />
         </div>
@@ -146,50 +162,91 @@ export function HeroSlider({
         </div>
       </div>
 
-      {/* Prev / Next arrows (RTL-aware direction) */}
-      <button
-        type="button"
-        onClick={goPrev}
-        aria-label={t("prevSlide")}
-        className="absolute start-3 top-1/2 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/25 text-white backdrop-blur-sm transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:start-6 sm:size-12"
-      >
-        <PrevIcon className="size-5" aria-hidden="true" />
-      </button>
-      <button
-        type="button"
-        onClick={goNext}
-        aria-label={t("nextSlide")}
-        className="absolute end-3 top-1/2 z-20 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/25 bg-black/25 text-white backdrop-blur-sm transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:end-6 sm:size-12"
-      >
-        <NextIcon className="size-5" aria-hidden="true" />
-      </button>
-
-      {/* Slide indicators with autoplay progress */}
-      <div className="absolute bottom-16 z-20 flex w-full items-center justify-center gap-2.5 sm:bottom-20">
-        {slides.map((_, i) => (
+      {/* Modern frosted control bar: play/pause, prev/next, slide number,
+          thin progress line and dots — mirrors naturally in RTL */}
+      <div className="absolute inset-x-0 bottom-7 z-20 flex w-full justify-center px-4 sm:bottom-12">
+        <div
+          role="group"
+          aria-label={t("controls")}
+          className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2 py-2 shadow-soft backdrop-blur-md sm:gap-2.5 sm:px-3.5"
+        >
+          {/* Play / Pause autoplay */}
           <button
-            key={i}
             type="button"
-            onClick={() => setIndex(i)}
-            aria-label={`Slide ${i + 1}`}
-            aria-current={i === index}
-            className={cn(
-              "group relative h-1.5 overflow-hidden rounded-full transition-all duration-500 ease-smooth",
-              i === index ? "w-16 bg-white/25" : "w-6 bg-white/30 hover:bg-white/60"
-            )}
+            onClick={() => setAutoplay((v) => !v)}
+            aria-label={autoplay ? t("pauseAutoplay") : t("playAutoplay")}
+            aria-pressed={autoplay}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-gold transition-all duration-300 ease-smooth hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:size-11"
           >
-            {i === index ? (
-              <span
-                key={`progress-${index}-${paused ? "p" : "r"}`}
-                className={cn(
-                  "animate-hero-progress absolute inset-0 rounded-full bg-gold",
-                  paused && "hero-progress-paused"
-                )}
-                style={{ "--hero-duration": `${AUTOPLAY_MS}ms` } as React.CSSProperties}
-              />
-            ) : null}
+            {autoplay ? (
+              <Pause className="size-4 fill-current" aria-hidden="true" />
+            ) : (
+              <Play className="size-4 fill-current" aria-hidden="true" />
+            )}
           </button>
-        ))}
+
+          <span aria-hidden="true" className="h-5 w-px shrink-0 bg-white/15" />
+
+          {/* Previous (RTL-aware icon direction) */}
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label={t("prevSlide")}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
+          >
+            <PrevIcon className="size-4.5" aria-hidden="true" />
+          </button>
+
+          {/* Slide number + thin progress line (fills by current slide) */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <span className="flex items-baseline gap-1 tabular-nums">
+              <span className="text-sm font-bold text-gold">
+                {numberFmt.format(index + 1)}
+              </span>
+              <span className="text-[11px] font-medium text-white/50">
+                / {numberFmt.format(count)}
+              </span>
+            </span>
+            <div
+              aria-hidden="true"
+              className="relative h-0.5 w-10 overflow-hidden rounded-full bg-white/20 sm:w-28"
+            >
+              <span
+                className="absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft transition-[width] duration-700 ease-smooth"
+                style={{ width: `${((index + 1) / count) * 100}%` }}
+              />
+            </div>
+          </div>
+
+          {/* Dots */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => setIndex(i)}
+                aria-label={t("goToSlide", { n: i + 1 })}
+                aria-current={i === index}
+                className={cn(
+                  "h-1.5 rounded-full transition-all duration-500 ease-smooth",
+                  i === index
+                    ? "w-3.5 bg-gold shadow-gold"
+                    : "w-1.5 bg-white/35 hover:bg-white/70"
+                )}
+              />
+            ))}
+          </div>
+
+          {/* Next (RTL-aware icon direction) */}
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label={t("nextSlide")}
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
+          >
+            <NextIcon className="size-4.5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </section>
   );

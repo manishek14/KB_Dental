@@ -67,7 +67,11 @@
       "ctaPrimary": "Book appointment",
       "ctaSecondary": "Explore services",
       "prevSlide": "Previous slide",
-      "nextSlide": "Next slide"
+      "nextSlide": "Next slide",
+      "controls": "Slider controls",
+      "pauseAutoplay": "Pause autoplay",
+      "playAutoplay": "Play autoplay",
+      "goToSlide": "Go to slide {n}"
     },
     "services": {
       "eyebrow": "Our services",
@@ -85,10 +89,18 @@
       "cta": "Book a consultation"
     },
     "stats": {
-      "patients": { "label": "Happy patients" },
-      "experience": { "label": "Years of experience" },
-      "specialists": { "label": "Specialists" },
-      "satisfaction": { "label": "Satisfaction rate" }
+      "patients": {
+        "label": "Happy patients"
+      },
+      "experience": {
+        "label": "Years of experience"
+      },
+      "specialists": {
+        "label": "Specialists"
+      },
+      "satisfaction": {
+        "label": "Satisfaction rate"
+      }
     },
     "statsSuffix": {
       "plus": "+",
@@ -210,18 +222,48 @@
     }
   },
   "services": {
-    "implant": { "name": "Dental implants", "description": "A permanent and natural replacement for missing teeth using world-leading implant brands." },
-    "orthodontics": { "name": "Orthodontics", "description": "Correcting jaw irregularities and aligning teeth with modern fixed and removable methods." },
-    "endodontics": { "name": "Root canal therapy", "description": "Painless root treatment with rotary devices and up-to-date protocols." },
-    "cosmetic": { "name": "Cosmetics & whitening", "description": "Veneers, composite bonding and teeth whitening to make your smile shine." },
-    "pediatric": { "name": "Pediatric dentistry", "description": "A friendly, fear-free environment for your child's dental health." },
-    "preventive": { "name": "Scaling & prevention", "description": "Scaling, fluoride therapy and periodic check-ups for lasting oral health." }
+    "implant": {
+      "name": "Dental implants",
+      "description": "A permanent and natural replacement for missing teeth using world-leading implant brands."
+    },
+    "orthodontics": {
+      "name": "Orthodontics",
+      "description": "Correcting jaw irregularities and aligning teeth with modern fixed and removable methods."
+    },
+    "endodontics": {
+      "name": "Root canal therapy",
+      "description": "Painless root treatment with rotary devices and up-to-date protocols."
+    },
+    "cosmetic": {
+      "name": "Cosmetics & whitening",
+      "description": "Veneers, composite bonding and teeth whitening to make your smile shine."
+    },
+    "pediatric": {
+      "name": "Pediatric dentistry",
+      "description": "A friendly, fear-free environment for your child's dental health."
+    },
+    "preventive": {
+      "name": "Scaling & prevention",
+      "description": "Scaling, fluoride therapy and periodic check-ups for lasting oral health."
+    }
   },
   "why": {
-    "experts": { "title": "Experienced specialists", "description": "Our team consists of specialists with years of experience across dental fields." },
-    "equipment": { "title": "Modern equipment", "description": "We use the latest diagnostic and treatment technology for higher precision and quality." },
-    "booking": { "title": "Easy online booking", "description": "Book your appointment online in seconds, no phone calls required." },
-    "aftercare": { "title": "After-treatment care", "description": "We follow up on your treatment and answer your questions even after the session." }
+    "experts": {
+      "title": "Experienced specialists",
+      "description": "Our team consists of specialists with years of experience across dental fields."
+    },
+    "equipment": {
+      "title": "Modern equipment",
+      "description": "We use the latest diagnostic and treatment technology for higher precision and quality."
+    },
+    "booking": {
+      "title": "Easy online booking",
+      "description": "Book your appointment online in seconds, no phone calls required."
+    },
+    "aftercare": {
+      "title": "After-treatment care",
+      "description": "We follow up on your treatment and answer your questions even after the session."
+    }
   },
   "appointment": {
     "name": "Full name",
