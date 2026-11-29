@@ -1,6 +1,7 @@
 "use client";
 
-import { CalendarPlus, Menu } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CalendarPlus, Menu, Phone } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
+import { cn } from "@/lib/utils";
 import { Logo } from "@/components/shared/logo";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
@@ -19,85 +21,141 @@ import { ThemeToggle } from "./theme-toggle";
 const navItems = [
   { href: "/", label: "home" },
   { href: "/#services", label: "services" },
-  { href: "/#why", label: "about" },
+  { href: "/#about", label: "about" },
+  { href: "/#doctors", label: "doctors" },
+  { href: "/#gallery", label: "gallery" },
+  { href: "/#news", label: "news" },
   { href: "/#contact", label: "contact" },
 ] as const;
 
 export function Header() {
   const t = useTranslations("nav");
+  const tc = useTranslations("contact");
   const locale = useLocale();
   const dir = getDirection(locale);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const overlay = !scrolled;
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-border/60 bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/" aria-label={t("home")}>
+    <header
+      className={cn(
+        "fixed inset-x-0 top-0 z-50 w-full transition-all duration-500 ease-smooth",
+        scrolled
+          ? "border-b border-border/60 bg-background/85 shadow-soft backdrop-blur-xl"
+          : "border-b border-transparent bg-transparent"
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 transition-all duration-500 ease-smooth sm:px-6",
+          overlay ? "h-20" : "h-16"
+        )}
+      >
+        <Link href="/" aria-label={t("home")} className={cn(overlay && "text-white")}>
           <Logo />
         </Link>
 
         <nav
           aria-label="Main navigation"
-          className="hidden items-center gap-1 md:flex"
+          className="hidden items-center gap-0.5 lg:flex"
         >
           {navItems.map((item) => (
             <Link
               key={item.label}
               href={item.href}
-              className="rounded-input px-3 py-2 text-sm font-medium text-muted-foreground transition-colors duration-200 ease-smooth hover:bg-accent hover:text-foreground"
+              className={cn(
+                "group relative rounded-input px-3 py-2 text-sm font-medium transition-colors duration-300 ease-smooth",
+                overlay
+                  ? "text-white/85 hover:text-white"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
             >
               {t(item.label)}
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-3 bottom-1 h-0.5 origin-center scale-x-0 rounded-full bg-gold transition-transform duration-300 ease-smooth group-hover:scale-x-100"
+              />
             </Link>
           ))}
         </nav>
 
         <div className="flex items-center gap-1.5">
-          <LocaleSwitcher />
-          <ThemeToggle />
-          <Button asChild className="hidden sm:inline-flex">
+          <a
+            href="tel:+982191008877"
+            className={cn(
+              "hidden items-center gap-2 rounded-input px-3 py-2 text-sm font-bold transition-colors xl:inline-flex",
+              overlay ? "text-white hover:text-gold" : "text-foreground hover:text-gold"
+            )}
+          >
+            <Phone className="size-4 text-gold" aria-hidden="true" />
+            <span dir="ltr">{tc("phoneValue")}</span>
+          </a>
+          <div
+            className={cn(
+              "flex items-center gap-1.5",
+              overlay &&
+                "[&_button]:text-white [&_button:hover]:bg-white/15 [&_button:hover]:text-white"
+            )}
+          >
+            <LocaleSwitcher />
+            <ThemeToggle />
+            <Sheet>
+              <SheetTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="lg:hidden"
+                  aria-label={t("openMenu")}
+                >
+                  <Menu className="size-5" aria-hidden="true" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent
+                side={dir === "rtl" ? "left" : "right"}
+                className="w-72"
+              >
+                <SheetHeader>
+                  <SheetTitle>
+                    <Logo />
+                  </SheetTitle>
+                </SheetHeader>
+                <nav
+                  aria-label="Mobile navigation"
+                  className="flex flex-col gap-1 px-4"
+                >
+                  {navItems.map((item) => (
+                    <Link
+                      key={item.label}
+                      href={item.href}
+                      className="rounded-input px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent hover:text-gold"
+                    >
+                      {t(item.label)}
+                    </Link>
+                  ))}
+                  <Button asChild variant="gold" className="mt-3 w-full">
+                    <Link href="/#appointment">
+                      <CalendarPlus className="me-2 size-4" aria-hidden="true" />
+                      {t("book")}
+                    </Link>
+                  </Button>
+                </nav>
+              </SheetContent>
+            </Sheet>
+          </div>
+          <Button asChild variant="gold" className="hidden sm:inline-flex">
             <Link href="/#appointment">
               <CalendarPlus className="me-2 size-4" aria-hidden="true" />
               {t("book")}
             </Link>
           </Button>
-          <Sheet>
-            <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="md:hidden"
-                aria-label={t("openMenu")}
-              >
-                <Menu className="size-5" aria-hidden="true" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side={dir === "rtl" ? "left" : "right"} className="w-72">
-              <SheetHeader>
-                <SheetTitle>
-                  <Logo />
-                </SheetTitle>
-              </SheetHeader>
-              <nav
-                aria-label="Mobile navigation"
-                className="flex flex-col gap-1 px-4"
-              >
-                {navItems.map((item) => (
-                  <Link
-                    key={item.label}
-                    href={item.href}
-                    className="rounded-input px-3 py-2.5 text-sm font-medium text-foreground transition-colors hover:bg-accent"
-                  >
-                    {t(item.label)}
-                  </Link>
-                ))}
-                <Button asChild className="mt-3 w-full">
-                  <Link href="/#appointment">
-                    <CalendarPlus className="me-2 size-4" aria-hidden="true" />
-                    {t("book")}
-                  </Link>
-                </Button>
-              </nav>
-            </SheetContent>
-          </Sheet>
         </div>
       </div>
     </header>

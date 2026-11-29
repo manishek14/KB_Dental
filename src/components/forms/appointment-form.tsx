@@ -218,6 +218,7 @@ export function AppointmentForm() {
 
             <Button
               type="submit"
+              variant="gold"
               disabled={isSubmitting}
               className="w-full sm:w-auto"
             >

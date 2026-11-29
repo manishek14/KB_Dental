@@ -1,11 +1,23 @@
-import { Clock, Instagram, Mail, MapPin, Phone, Send } from "lucide-react";
+import {
+  Clock,
+  Instagram,
+  Mail,
+  MapPin,
+  Phone,
+  Send,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
+import { NewsletterForm } from "@/components/home/newsletter-form";
+import { serviceOptions } from "@/lib/utils/constants";
 
 const quickLinks = [
   { href: "/", label: "home" },
   { href: "/#services", label: "services" },
+  { href: "/#doctors", label: "doctors" },
+  { href: "/#gallery", label: "gallery" },
+  { href: "/#news", label: "news" },
   { href: "/#appointment", label: "book" },
 ] as const;
 
@@ -13,10 +25,35 @@ export function Footer() {
   const t = useTranslations("footer");
   const tc = useTranslations("contact");
   const tn = useTranslations("nav");
+  const ts = useTranslations("services");
 
   return (
-    <footer className="mt-auto border-t border-border/60 bg-card/40">
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
+    <footer className="relative mt-auto overflow-hidden bg-primary-dark text-foreground">
+      <div
+        aria-hidden="true"
+        className="divider-gold absolute inset-x-0 top-0"
+      />
+      <div
+        aria-hidden="true"
+        className="pattern-dots pointer-events-none absolute inset-0 opacity-30"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 end-1/4 size-80 rounded-full bg-gold/5 blur-3xl"
+      />
+
+      <div className="relative mx-auto max-w-6xl px-4 pb-8 pt-14 sm:px-6">
+        {/* Newsletter strip */}
+        <div className="mb-12 flex flex-col items-start justify-between gap-5 rounded-card border border-gold/25 bg-primary/60 p-6 backdrop-blur-sm sm:flex-row sm:items-center sm:p-7">
+          <div className="flex flex-col gap-1.5">
+            <h3 className="text-lg font-extrabold text-gold">
+              {t("newsletterTitle")}
+            </h3>
+            <p className="text-sm text-muted-foreground">{t("newsletterText")}</p>
+          </div>
+          <NewsletterForm />
+        </div>
+
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="flex flex-col gap-4">
@@ -30,7 +67,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Instagram"
-                className="flex size-9 items-center justify-center rounded-input border border-border text-muted-foreground transition-colors duration-200 ease-smooth hover:border-gold/40 hover:text-gold"
+                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
               >
                 <Instagram className="size-4" aria-hidden="true" />
               </a>
@@ -39,7 +76,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Telegram"
-                className="flex size-9 items-center justify-center rounded-input border border-border text-muted-foreground transition-colors duration-200 ease-smooth hover:border-gold/40 hover:text-gold"
+                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
               >
                 <Send className="size-4" aria-hidden="true" />
               </a>
@@ -48,40 +85,47 @@ export function Footer() {
 
           {/* Quick links */}
           <div>
-            <h3 className="mb-4 text-sm font-bold">{t("quickLinks")}</h3>
+            <h3 className="mb-4 text-sm font-bold tracking-wide text-gold">
+              {t("quickLinks")}
+            </h3>
             <ul className="flex flex-col gap-2.5 text-sm">
               {quickLinks.map((item) => (
                 <li key={item.label}>
                   <Link
                     href={item.href}
-                    className="text-muted-foreground transition-colors hover:text-gold"
+                    className="inline-flex items-center text-muted-foreground transition-all duration-300 ease-smooth hover:ps-1 hover:text-gold"
                   >
                     {tn(item.label)}
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link
-                  href="/dashboard"
-                  className="text-muted-foreground transition-colors hover:text-gold"
-                >
-                  {t("patientPanel")}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/admin"
-                  className="text-muted-foreground transition-colors hover:text-gold"
-                >
-                  {t("adminPanel")}
-                </Link>
-              </li>
+            </ul>
+          </div>
+
+          {/* Services */}
+          <div>
+            <h3 className="mb-4 text-sm font-bold tracking-wide text-gold">
+              {t("servicesTitle")}
+            </h3>
+            <ul className="flex flex-col gap-2.5 text-sm">
+              {serviceOptions.map((service) => (
+                <li key={service}>
+                  <Link
+                    href="/#services"
+                    className="inline-flex items-center text-muted-foreground transition-all duration-300 ease-smooth hover:ps-1 hover:text-gold"
+                  >
+                    {ts(`${service}.name`)}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
           {/* Contact */}
           <div>
-            <h3 className="mb-4 text-sm font-bold">{t("contactTitle")}</h3>
+            <h3 className="mb-4 text-sm font-bold tracking-wide text-gold">
+              {t("contactTitle")}
+            </h3>
             <ul className="flex flex-col gap-3 text-sm text-muted-foreground">
               <li className="flex items-center gap-2.5">
                 <Phone className="size-4 shrink-0 text-gold" aria-hidden="true" />
@@ -92,24 +136,31 @@ export function Footer() {
                 <span dir="ltr">info@banafshehdentalclinic.ir</span>
               </li>
               <li className="flex items-start gap-2.5">
-                <MapPin className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
+                <MapPin
+                  className="mt-0.5 size-4 shrink-0 text-gold"
+                  aria-hidden="true"
+                />
                 <span>{tc("addressValue")}</span>
+              </li>
+              <li className="flex items-start gap-2.5">
+                <Clock
+                  className="mt-0.5 size-4 shrink-0 text-gold"
+                  aria-hidden="true"
+                />
+                <span>{t("hoursValue")}</span>
               </li>
             </ul>
           </div>
-
-          {/* Working hours */}
-          <div>
-            <h3 className="mb-4 text-sm font-bold">{t("hoursTitle")}</h3>
-            <div className="flex items-start gap-2.5 text-sm text-muted-foreground">
-              <Clock className="mt-0.5 size-4 shrink-0 text-gold" aria-hidden="true" />
-              <span>{t("hoursValue")}</span>
-            </div>
-          </div>
         </div>
 
-        <div className="mt-10 border-t border-border/40 pt-6 text-center text-sm text-muted-foreground">
-          {t("rights")}
+        <div className="mt-12 flex flex-col items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="h-px w-full max-w-md bg-linear-to-r from-transparent via-gold/50 to-transparent"
+          />
+          <p className="text-center text-sm text-muted-foreground">
+            {t("rights")}
+          </p>
         </div>
       </div>
     </footer>

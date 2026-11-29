@@ -13,13 +13,17 @@
     "search": "Search",
     "backHome": "Back to home",
     "comingSoon": "Coming soon",
-    "learnMore": "Learn more"
+    "learnMore": "Learn more",
+    "viewAll": "View all"
   },
   "nav": {
     "home": "Home",
     "services": "Services",
     "doctors": "Doctors",
     "about": "About",
+    "gallery": "Smile gallery",
+    "testimonials": "Reviews",
+    "news": "News",
     "contact": "Contact",
     "book": "Book appointment",
     "login": "Sign in",
@@ -34,25 +38,176 @@
     "label": "Switch language"
   },
   "home": {
-    "badge": "Specialized Dental Clinic",
-    "heroTitleStart": "Your beautiful smile",
-    "heroTitleHighlight": "starts here",
-    "heroSubtitle": "At Banafsheh Clinic we restore the health and beauty of your teeth with state-of-the-art equipment, premium materials and experienced specialists. Book your appointment in seconds.",
-    "heroImageAlt": "Interior view of Banafsheh Dental Clinic",
-    "ctaPrimary": "Book online",
-    "ctaSecondary": "Explore services",
-    "stats": {
-      "patients": { "value": "12,000+", "label": "Happy patients" },
-      "experience": { "value": "15+", "label": "Years of experience" },
-      "specialists": { "value": "8", "label": "Specialists" },
-      "satisfaction": { "value": "98%", "label": "Satisfaction rate" }
+    "hero": {
+      "slides": [
+        {
+          "eyebrow": "Banafsheh Specialized Dental Clinic",
+          "titleStart": "A radiant smile,",
+          "titleHighlight": "lasting confidence",
+          "subtitle": "At Banafsheh Clinic we restore the health and beauty of your teeth with state-of-the-art equipment, premium materials and experienced specialists. Book your appointment in seconds."
+        },
+        {
+          "eyebrow": "Implants from world-leading brands",
+          "titleStart": "Dental implants with",
+          "titleHighlight": "world-class standards",
+          "subtitle": "A permanent, natural replacement for missing teeth using trusted implant systems, precise minimally invasive surgery and complete after-treatment support."
+        },
+        {
+          "eyebrow": "Orthodontics & smile design",
+          "titleStart": "Modern orthodontics for a",
+          "titleHighlight": "harmonious smile",
+          "subtitle": "Correcting jaw irregularities and aligning teeth with the latest fixed and invisible techniques, supervised by highly experienced specialists."
+        }
+      ],
+      "slideAlts": [
+        "Luxurious interior of Banafsheh Dental Clinic",
+        "Radiant healthy smile after treatment at Banafsheh Clinic",
+        "Modern treatment room of Banafsheh Dental Clinic"
+      ],
+      "ctaPrimary": "Book appointment",
+      "ctaSecondary": "Explore services",
+      "prevSlide": "Previous slide",
+      "nextSlide": "Next slide"
     },
-    "servicesTitle": "Our specialized services",
-    "servicesSubtitle": "A full range of dental services, from prevention to advanced treatments, under one roof",
-    "whyTitle": "Why Banafsheh?",
-    "whySubtitle": "We craft a calm and confident dental experience for you",
-    "appointmentTitle": "Book an appointment",
-    "appointmentSubtitle": "Fill in the form below and our team will contact you shortly to confirm your visit."
+    "services": {
+      "eyebrow": "Our services",
+      "title": "Our specialized services",
+      "subtitle": "A full range of dental services, from prevention to advanced and cosmetic treatments, under one roof with the highest standards"
+    },
+    "about": {
+      "eyebrow": "About Banafsheh",
+      "title": "Why Banafsheh Clinic?",
+      "subtitle": "We craft a calm and confident dental experience for you",
+      "text1": "Banafsheh Dental Clinic opens a new window to oral health and beauty with a team of experienced specialists, a luxurious and soothing environment, and the latest dental technology.",
+      "text2": "Every treatment at Banafsheh begins with a precise examination, a transparent treatment plan and a full consultation, so you can make the best decision for your smile with complete peace of mind.",
+      "badgeTitle": "15+ years of excellence",
+      "badgeSubtitle": "Shining in dentistry",
+      "cta": "Book a consultation"
+    },
+    "stats": {
+      "patients": { "label": "Happy patients" },
+      "experience": { "label": "Years of experience" },
+      "specialists": { "label": "Specialists" },
+      "satisfaction": { "label": "Satisfaction rate" }
+    },
+    "statsSuffix": {
+      "plus": "+",
+      "percent": "%",
+      "none": ""
+    },
+    "doctors": {
+      "eyebrow": "Our team",
+      "title": "Meet our doctors",
+      "subtitle": "Get to know Banafsheh specialists; each with years of experience and hundreds of successful treatments in their field",
+      "items": [
+        {
+          "name": "Dr. Amirhossein Rezaei",
+          "specialty": "Implant & maxillofacial surgeon",
+          "bio": "Over 12 years of experience in complex implants and advanced surgeries with an international fellowship."
+        },
+        {
+          "name": "Dr. Sara Mohammadi",
+          "specialty": "Orthodontist",
+          "bio": "Smile design and fixed, invisible orthodontic treatments with a precise, gentle approach."
+        },
+        {
+          "name": "Dr. Kian Vahdati",
+          "specialty": "Cosmetic & restorative dentist",
+          "bio": "Specialist in ceramic veneers, composite bonding and whitening with a minimally invasive philosophy."
+        },
+        {
+          "name": "Dr. Negar Hosseini",
+          "specialty": "Pediatric dentist",
+          "bio": "Fear-free children's dentistry with modern behavioral techniques in a friendly space."
+        }
+      ]
+    },
+    "portfolio": {
+      "eyebrow": "Smile gallery",
+      "title": "Results speak for themselves",
+      "subtitle": "Drag the handle to see real before-and-after transformations",
+      "before": "Before",
+      "after": "After",
+      "dragHint": "Drag the handle to compare",
+      "items": [
+        {
+          "title": "Whitening & ceramic veneers",
+          "description": "A shining smile achieved in three sessions combining professional whitening and thin veneers."
+        },
+        {
+          "title": "Fixed orthodontics & alignment",
+          "description": "Crowding and spacing corrected within 18 months using tooth-colored ceramic brackets."
+        }
+      ]
+    },
+    "testimonials": {
+      "eyebrow": "Patient reviews",
+      "title": "What do our patients say?",
+      "subtitle": "Your trust is our most valuable asset; read a glimpse of Banafsheh patient experiences",
+      "items": [
+        {
+          "name": "Maryam Ahmadi",
+          "role": "Implant patient",
+          "text": "From the first call to the end of treatment everything was professional. My implant was placed pain-free and now feels exactly like my own teeth."
+        },
+        {
+          "name": "Ali Karimi",
+          "role": "Orthodontic patient",
+          "text": "I spent about two years in orthodontic treatment and the result exceeded my expectations. Appointments were always on time and the team is incredibly patient and precise."
+        },
+        {
+          "name": "Zahra Mousavi",
+          "role": "Ceramic veneers",
+          "text": "I compared several clinics for veneers, but the sense of trust at Banafsheh was unique from the very first consultation. The result is natural and exactly what I wanted."
+        },
+        {
+          "name": "Hossein Sharifi",
+          "role": "Root canal patient",
+          "text": "I had feared root canals for years! My session at Banafsheh was completely painless and every step was explained patiently."
+        },
+        {
+          "name": "Shima Rahimi",
+          "role": "Pediatric dentistry",
+          "text": "My six-year-old son now looks forward to dental visits! The way the team treats children is truly admirable."
+        }
+      ]
+    },
+    "news": {
+      "eyebrow": "News & events",
+      "title": "Latest from Banafsheh",
+      "subtitle": "Stay up to date with clinic events, new technology and health campaigns",
+      "readMore": "Read more",
+      "items": [
+        {
+          "category": "Event",
+          "date": "December 1, 2024",
+          "title": "New smile design & cosmetics wing opens",
+          "excerpt": "We are proud to announce our new smile-design wing equipped with digital photography and smile simulation software."
+        },
+        {
+          "category": "Technology",
+          "date": "November 12, 2024",
+          "title": "New 3D digital scanner joins the clinic",
+          "excerpt": "Our next-generation intraoral scanner retires traditional impressions; your treatment plan is now ready in minutes with stunning precision."
+        },
+        {
+          "category": "Health",
+          "date": "October 6, 2024",
+          "title": "Free children's dental check-up campaign",
+          "excerpt": "In support of children's oral health, pediatric check-ups and consultations are free at Banafsheh Clinic until the end of the month."
+        }
+      ]
+    },
+    "cta": {
+      "eyebrow": "Start today",
+      "title": "Your new smile is just a few clicks away",
+      "subtitle": "Fill in the booking form and the Banafsheh team will contact you shortly to confirm your appointment.",
+      "guarantees": [
+        "Free initial consultation",
+        "Written service warranty",
+        "Interest-free installment payments"
+      ]
+    }
   },
   "services": {
     "implant": { "name": "Dental implants", "description": "A permanent and natural replacement for missing teeth using world-leading implant brands." },
@@ -128,9 +283,17 @@
     "aboutTitle": "About Banafsheh",
     "aboutText": "Banafsheh Dental Clinic opens a new window to oral health with safe, high-quality and pleasant services.",
     "quickLinks": "Quick links",
+    "servicesTitle": "Clinic services",
     "contactTitle": "Contact",
     "hoursTitle": "Working hours",
     "hoursValue": "Sat – Thu | 9 AM – 9 PM",
+    "newsletterTitle": "Banafsheh newsletter",
+    "newsletterText": "Hear about campaigns, seasonal offers and oral health tips.",
+    "newsletterPlaceholder": "Your email address",
+    "newsletterButton": "Subscribe",
+    "newsletterSuccess": "Your subscription has been registered. Thank you!",
+    "newsletterInvalid": "Please enter a valid email address.",
+    "followUs": "Follow us",
     "patientPanel": "Patient panel",
     "adminPanel": "Admin panel",
     "rights": "All rights reserved for Banafsheh Dental Clinic."
