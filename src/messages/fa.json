@@ -535,7 +535,15 @@
       "status": "وضعیت",
       "statusValue": "برخط",
       "contentItems": "محتواهای ثبت‌شده",
-      "unreadMessages": "پیام‌های خوانده‌نشده"
+      "unreadMessages": "پیام‌های خوانده‌نشده",
+      "orchard": "بک‌اند Orchard Core",
+      "connected": "متصل (واقعی)",
+      "disconnected": "قطع ارتباط",
+      "appointments": "کل نوبت‌ها",
+      "pendingAppointments": "نوبت‌های در انتظار",
+      "openTickets": "تیکت‌های باز",
+      "unpaidInvoices": "فاکتورهای پرداخت‌نشده",
+      "openOrchardAdmin": "ورود به پنل مدیریت Orchard"
     },
     "dashboard": {
       "title": "داشبورد مدیریت",

@@ -2,7 +2,16 @@
 
   <PropertyGroup>
     <RootNamespace>Banafsheh.Shared</RootNamespace>
-    <Description>Shared constants, enums and DTOs for Banafsheh Dental Clinic modules.</Description>
+    <Description>Shared constants, enums, abstractions and DTOs for Banafsheh Dental Clinic modules.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OrchardCore.ContentManagement.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
 
 </Project>

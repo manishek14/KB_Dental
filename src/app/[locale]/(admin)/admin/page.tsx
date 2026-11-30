@@ -1,6 +1,8 @@
 import {
   ArrowLeft,
   ArrowRight,
+  CalendarCheck,
+  ExternalLink,
   Images,
   Inbox,
   Newspaper,
@@ -13,6 +15,7 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { db } from "@/lib/db";
+import { getOrchardSummary } from "@/lib/orchard";
 import { formatDate } from "@/lib/utils/format-date";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -52,6 +55,7 @@ export default async function AdminDashboardPage({
     newsPublished,
     galleryPublished,
     recentMessages,
+    orchard,
   ] = await Promise.all([
     db.contentService.count(),
     db.contentDoctor.count(),
@@ -67,10 +71,8 @@ export default async function AdminDashboardPage({
       orderBy: { createdAt: "desc" },
       take: 4,
     }),
+    getOrchardSummary(),
   ]);
-
-  const totalContent =
-    servicesCount + doctorsCount + newsCount + galleryCount;
 
   const stats: {
     key: string;
@@ -195,7 +197,7 @@ export default async function AdminDashboardPage({
           </CardHeader>
           <CardContent className="flex flex-col gap-3 text-sm">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">{ts("cms")}</span>
+              <span className="text-muted-foreground">{ts("orchard")}</span>
               <span dir="ltr" className="font-bold text-gold">
                 Orchard Core
               </span>
@@ -203,38 +205,59 @@ export default async function AdminDashboardPage({
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">{ts("version")}</span>
               <span dir="ltr" className="font-bold">
-                {ts("versionValue")}
+                {orchard.version}
               </span>
             </div>
             <div className="flex items-center justify-between gap-3">
               <span className="text-muted-foreground">{ts("status")}</span>
-              <span className="flex items-center gap-2 font-bold">
-                <span
-                  aria-hidden="true"
-                  className="relative flex size-2"
-                >
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
-                  <span className="relative inline-flex size-2 rounded-full bg-gold" />
+              {orchard.connected ? (
+                <span className="flex items-center gap-2 font-bold">
+                  <span aria-hidden="true" className="relative flex size-2">
+                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-gold opacity-60" />
+                    <span className="relative inline-flex size-2 rounded-full bg-gold" />
+                  </span>
+                  {ts("connected")}
                 </span>
-                {ts("statusValue")}
-              </span>
+              ) : (
+                <Badge variant="outline" className="border-destructive/50 text-destructive">
+                  {ts("disconnected")}
+                </Badge>
+              )}
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">{ts("contentItems")}</span>
-              <span className="font-bold">
-                {numberFormat.format(totalContent)}
+              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+                <CalendarCheck className="size-3.5 text-gold" aria-hidden="true" />
+                {ts("appointments")}
               </span>
+              <span className="font-bold">{numberFormat.format(orchard.appointmentsTotal)}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-muted-foreground">{ts("unreadMessages")}</span>
-              {unreadCount > 0 ? (
+              <span className="text-muted-foreground">{ts("pendingAppointments")}</span>
+              {orchard.appointmentsPending > 0 ? (
                 <Badge className="bg-gold text-gold-contrast hover:bg-gold">
-                  {numberFormat.format(unreadCount)}
+                  {numberFormat.format(orchard.appointmentsPending)}
                 </Badge>
               ) : (
                 <span className="font-bold">{numberFormat.format(0)}</span>
               )}
             </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{ts("openTickets")}</span>
+              <span className="font-bold">{numberFormat.format(orchard.ticketsOpen)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-muted-foreground">{ts("unpaidInvoices")}</span>
+              <span className="font-bold">{numberFormat.format(orchard.invoicesUnpaid)}</span>
+            </div>
+            <Button
+              asChild
+              className="mt-1 h-10 w-full bg-linear-to-r from-gold to-gold-soft font-bold text-gold-contrast shadow-gold hover:from-gold-soft hover:to-gold"
+            >
+              <a href="/orchard/Admin" target="_blank" rel="noreferrer">
+                <ExternalLink className="size-4" aria-hidden="true" />
+                {ts("openOrchardAdmin")}
+              </a>
+            </Button>
           </CardContent>
         </Card>
       </div>

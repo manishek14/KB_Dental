@@ -1,0 +1,469 @@
+using Banafsheh.Identity.Dtos;
+using Banafsheh.Identity.Indexes;
+using Banafsheh.Identity.Models;
+using Banafsheh.Identity.Services;
+using Banafsheh.Shared;
+using Banafsheh.Shared.Abstractions;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
+using OrchardCore.Users;
+using YesSql;
+
+namespace Banafsheh.Identity.Services;
+
+/// <summary>Implements the full authentication flows of the clinic.</summary>
+public interface IAuthService
+{
+    Task<(bool Ok, string? Error, RegisterResponse? Response)> RegisterAsync(RegisterRequest request);
+
+    Task<(bool Ok, string? Error, LoginResponse? Response)> VerifyRegistrationAsync(VerifyRegistrationRequest request);
+
+    Task<(bool Ok, string? Error, LoginResponse? Response)> LoginAsync(LoginRequest request);
+
+    Task<(bool Ok, string? Error, OtpIssuedResponse? Response)> RequestOtpAsync(RequestOtpRequest request);
+
+    Task<(bool Ok, AuthTokens? Tokens)> RefreshAsync(string refreshToken);
+
+    Task LogoutAsync(string? refreshToken);
+
+    Task<MeResponse?> GetMeAsync(System.Security.Claims.ClaimsPrincipal principal);
+
+    Task<(bool Ok, string? Error, MeResponse? Response)> UpdateProfileAsync(
+        System.Security.Claims.ClaimsPrincipal principal, UpdateProfileRequest request);
+}
+
+public class AuthService : IAuthService
+{
+    private readonly UserManager<IUser> _userManager;
+    private readonly ISession _session;
+    private readonly IOtpService _otpService;
+    private readonly ITokenService _tokenService;
+    private readonly INotificationService _notificationService;
+    private readonly Microsoft.AspNetCore.Hosting.IWebHostEnvironment _environment;
+    private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
+    private readonly ILogger<AuthService> _logger;
+
+    public AuthService(
+        UserManager<IUser> userManager,
+        ISession session,
+        IOtpService otpService,
+        ITokenService tokenService,
+        INotificationService notificationService,
+        Microsoft.AspNetCore.Hosting.IWebHostEnvironment environment,
+        Microsoft.Extensions.Configuration.IConfiguration configuration,
+        ILogger<AuthService> logger)
+    {
+        _userManager = userManager;
+        _session = session;
+        _otpService = otpService;
+        _tokenService = tokenService;
+        _notificationService = notificationService;
+        _environment = environment;
+        _configuration = configuration;
+        _logger = logger;
+    }
+
+    // ----- Registration (two steps) -----
+
+    public async Task<(bool Ok, string? Error, RegisterResponse? Response)> RegisterAsync(RegisterRequest request)
+    {
+        var phone = PhoneNormalizer.Normalize(request.PhoneNumber);
+        if (!PhoneNormalizer.IsValidMobile(phone))
+        {
+            return (false, "invalid_phone", null);
+        }
+
+        var email = string.IsNullOrWhiteSpace(request.Email) ? null : request.Email.Trim();
+        if (email is not null && !PhoneNormalizer.IsEmail(email))
+        {
+            return (false, "invalid_email", null);
+        }
+
+        if (await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).CountAsync() > 0)
+        {
+            return (false, "phone_taken", null);
+        }
+
+        if (await _userManager.FindByNameAsync(phone) is not null)
+        {
+            return (false, "phone_taken", null);
+        }
+
+        if (email is not null && await _userManager.FindByEmailAsync(email) is not null)
+        {
+            return (false, "email_taken", null);
+        }
+
+        var user = new OrchardCore.Users.Models.User
+        {
+            UserName = phone,
+            // Orchard's user validator rejects an empty email; phone-only accounts
+            // get a syntactically valid placeholder that is replaced once the
+            // patient provides a real address via PUT /api/auth/me.
+            Email = email ?? $"{phone}@phone.banafshehdentalclinic.ir",
+            EmailConfirmed = email is not null,
+        };
+
+        IdentityResult result;
+        if (!string.IsNullOrWhiteSpace(request.Password))
+        {
+            result = await _userManager.CreateAsync(user, request.Password);
+        }
+        else
+        {
+            // Password is optional: the account is usable via OTP login right away.
+            var randomPassword = Guid.NewGuid().ToString("N") + "!Aa1";
+            result = await _userManager.CreateAsync(user, randomPassword);
+        }
+
+        if (!result.Succeeded)
+        {
+            var description = string.Join("; ", result.Errors.Select(e => e.Description));
+            _logger.LogWarning("User creation failed for {Phone}: {Error}", phone, description);
+            return (false, description.Length > 0 ? "identity_error" : "identity_error", null);
+        }
+
+        await _userManager.AddToRoleAsync(user, ClinicConstants.Roles.Patient);
+
+        var userId = (user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName;
+
+        var profile = new PatientProfileRecord
+        {
+            UserId = userId,
+            NormalizedPhoneNumber = phone,
+            PhoneNumber = request.PhoneNumber?.Trim() ?? phone,
+            FullName = string.IsNullOrWhiteSpace(request.FullName) ? user.UserName : request.FullName.Trim(),
+            Email = email,
+            IsVerified = false,
+            IsActive = true,
+            CreatedAtUtc = DateTime.UtcNow,
+        };
+        await _session.SaveAsync(profile);
+        await _session.SaveChangesAsync();
+
+        var otp = await _otpService.IssueAsync(phone, OtpCodeRecord.PurposeRegister);
+
+        return (true, null, new RegisterResponse(
+            UserId: userId,
+            PhoneNumber: phone,
+            Message: "Registered. A verification code was sent by SMS; verify to activate the account.",
+            DebugCode: otp.DebugCode,
+            OtpExpiresAtUtc: otp.ExpiresAtUtc));
+    }
+
+    public async Task<(bool Ok, string? Error, LoginResponse? Response)> VerifyRegistrationAsync(
+        VerifyRegistrationRequest request)
+    {
+        var phone = PhoneNormalizer.Normalize(request.PhoneNumber);
+        var profile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+            .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+
+        if (profile is null)
+        {
+            return (false, "profile_not_found", null);
+        }
+
+        if (profile.IsVerified)
+        {
+            return (false, "already_verified", null);
+        }
+
+        if (!await _otpService.VerifyAsync(phone, OtpCodeRecord.PurposeRegister, request.Code))
+        {
+            return (false, "invalid_otp", null);
+        }
+
+        profile.IsVerified = true;
+        profile.UpdatedAtUtc = DateTime.UtcNow;
+        await _session.SaveAsync(profile);
+        await _session.SaveChangesAsync();
+
+        var user = await _userManager.FindByIdAsync(profile.UserId);
+        if (user is null)
+        {
+            return (false, "user_not_found", null);
+        }
+
+        await _notificationService.NotifyUserAsync(
+            profile.UserId, NotificationType.System,
+            "Welcome to Banafsheh Dental Clinic",
+            "Your account is verified. You can now book appointments online.");
+
+        return (true, null, await BuildLoginResponseAsync(user, profile));
+    }
+
+    // ----- Login -----
+
+    public async Task<(bool Ok, string? Error, LoginResponse? Response)> LoginAsync(LoginRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request.Identifier))
+        {
+            return (false, "identifier_required", null);
+        }
+
+        IUser? user;
+        PatientProfileRecord? profile;
+
+        if (PhoneNormalizer.IsEmail(request.Identifier))
+        {
+            user = await _userManager.FindByEmailAsync(request.Identifier.Trim());
+            profile = user is null ? null : await FindProfileAsync((user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName);
+        }
+        else
+        {
+            var phone = PhoneNormalizer.Normalize(request.Identifier);
+            profile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+            user = profile is not null
+                ? await _userManager.FindByIdAsync(profile.UserId)
+                : await _userManager.FindByNameAsync(phone);
+        }
+
+        if (user is null)
+        {
+            return (false, "invalid_credentials", null);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.OtpCode))
+        {
+            // Passwordless login with an OTP sent to the mobile number on file.
+            var otpPhone = profile?.NormalizedPhoneNumber
+                ?? PhoneNormalizer.Normalize(request.Identifier);
+
+            if (!await _otpService.VerifyAsync(otpPhone, OtpCodeRecord.PurposeLogin, request.OtpCode))
+            {
+                return (false, "invalid_otp", null);
+            }
+        }
+        else if (!string.IsNullOrWhiteSpace(request.Password))
+        {
+            if (!await _userManager.CheckPasswordAsync(user, request.Password))
+            {
+                return (false, "invalid_credentials", null);
+            }
+        }
+        else
+        {
+            return (false, "password_or_otp_required", null);
+        }
+
+        return (true, null, await BuildLoginResponseAsync(user, profile));
+    }
+
+    public async Task<(bool Ok, string? Error, OtpIssuedResponse? Response)> RequestOtpAsync(RequestOtpRequest request)
+    {
+        var identifier = request.Identifier?.Trim();
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return (false, "identifier_required", null);
+        }
+
+        PatientProfileRecord? profile;
+        if (PhoneNormalizer.IsEmail(identifier))
+        {
+            var user = await _userManager.FindByEmailAsync(identifier);
+            profile = user is null ? null : await FindProfileAsync((user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName);
+        }
+        else
+        {
+            var phone = PhoneNormalizer.Normalize(identifier);
+            profile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+        }
+
+        if (profile is null)
+        {
+            return (false, "user_not_found", null);
+        }
+
+        if (!profile.IsVerified)
+        {
+            return (false, "account_not_verified", null);
+        }
+
+        var otp = await _otpService.IssueAsync(profile.NormalizedPhoneNumber, OtpCodeRecord.PurposeLogin);
+        return (true, null, new OtpIssuedResponse(
+            "A login code was sent by SMS.", otp.DebugCode, otp.ExpiresAtUtc));
+    }
+
+    // ----- Refresh / Logout -----
+
+    public async Task<(bool Ok, AuthTokens? Tokens)> RefreshAsync(string refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return (false, null);
+        }
+
+        var hash = _tokenService.HashToken(refreshToken);
+        var record = await _session.Query<RefreshTokenRecord, RefreshTokenIndex>()
+            .Where(x => x.TokenHash == hash).FirstOrDefaultAsync();
+
+        if (record is null || record.RevokedAtUtc is not null || record.ExpiresAtUtc < DateTime.UtcNow)
+        {
+            return (false, null);
+        }
+
+        var user = await _userManager.FindByIdAsync(record.UserId);
+        if (user is null)
+        {
+            return (false, null);
+        }
+
+        var (access, expires) = await _tokenService.CreateAccessTokenAsync(user);
+        var newRefresh = _tokenService.CreateRefreshToken();
+
+        record.RevokedAtUtc = DateTime.UtcNow;
+        record.ReplacedByTokenHash = _tokenService.HashToken(newRefresh);
+        await _session.SaveAsync(record);
+        await _session.SaveAsync(new RefreshTokenRecord
+        {
+            UserId = record.UserId,
+            TokenHash = _tokenService.HashToken(newRefresh),
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(RefreshTokenDays()),
+            CreatedAtUtc = DateTime.UtcNow,
+        });
+        await _session.SaveChangesAsync();
+
+        return (true, new AuthTokens(access, newRefresh, expires));
+    }
+
+    public async Task LogoutAsync(string? refreshToken)
+    {
+        if (string.IsNullOrWhiteSpace(refreshToken))
+        {
+            return;
+        }
+
+        var hash = _tokenService.HashToken(refreshToken);
+        var record = await _session.Query<RefreshTokenRecord, RefreshTokenIndex>()
+            .Where(x => x.TokenHash == hash).FirstOrDefaultAsync();
+
+        if (record is not null && record.RevokedAtUtc is null)
+        {
+            record.RevokedAtUtc = DateTime.UtcNow;
+            await _session.SaveAsync(record);
+            await _session.SaveChangesAsync();
+        }
+    }
+
+    // ----- Profile -----
+
+    public async Task<MeResponse?> GetMeAsync(System.Security.Claims.ClaimsPrincipal principal)
+    {
+        var user = await _userManager.GetUserAsync(principal);
+        if (user is null)
+        {
+            return null;
+        }
+
+        var profile = await FindProfileAsync((user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName);
+        var roles = (await _userManager.GetRolesAsync(user)).ToArray();
+        return MeResponseFactory.FromProfile(user, roles, profile);
+    }
+
+    public async Task<(bool Ok, string? Error, MeResponse? Response)> UpdateProfileAsync(
+        System.Security.Claims.ClaimsPrincipal principal, UpdateProfileRequest request)
+    {
+        var user = await _userManager.GetUserAsync(principal);
+        if (user is null)
+        {
+            return (false, "unauthorized", null);
+        }
+
+        var userId = (user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName;
+        var profile = await FindProfileAsync(userId);
+        if (profile is null)
+        {
+            return (false, "profile_not_found", null);
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.FullName))
+        {
+            profile.FullName = request.FullName.Trim();
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.Email))
+        {
+            var email = request.Email.Trim();
+            if (!PhoneNormalizer.IsEmail(email))
+            {
+                return (false, "invalid_email", null);
+            }
+
+            var existing = await _userManager.FindByEmailAsync(email);
+            if (existing is not null && (existing as OrchardCore.Users.Models.User)?.UserId != userId)
+            {
+                return (false, "email_taken", null);
+            }
+
+            await _userManager.SetEmailAsync(user, email);
+            profile.Email = email;
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.PhoneNumber))
+        {
+            var phone = PhoneNormalizer.Normalize(request.PhoneNumber);
+            if (!PhoneNormalizer.IsValidMobile(phone))
+            {
+                return (false, "invalid_phone", null);
+            }
+
+            var existingProfile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+            if (existingProfile is not null && existingProfile.Id != profile.Id)
+            {
+                return (false, "phone_taken", null);
+            }
+
+            profile.NormalizedPhoneNumber = phone;
+            profile.PhoneNumber = request.PhoneNumber.Trim();
+            profile.IsVerified = false; // requires re-verification with the new number
+            await _otpService.IssueAsync(phone, OtpCodeRecord.PurposeRegister);
+        }
+
+        profile.UpdatedAtUtc = DateTime.UtcNow;
+        await _session.SaveAsync(profile);
+        await _session.SaveChangesAsync();
+
+        var roles = (await _userManager.GetRolesAsync(user)).ToArray();
+        return (true, null, MeResponseFactory.FromProfile(user, roles, profile));
+    }
+
+    // ----- helpers -----
+
+    private async Task<PatientProfileRecord?> FindProfileAsync(string userId) =>
+        await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+            .Where(x => x.UserId == userId).FirstOrDefaultAsync();
+
+    private async Task<LoginResponse> BuildLoginResponseAsync(IUser user, PatientProfileRecord? profile)
+    {
+        var (access, expires) = await _tokenService.CreateAccessTokenAsync(user);
+        var refresh = _tokenService.CreateRefreshToken();
+
+        await _session.SaveAsync(new RefreshTokenRecord
+        {
+            UserId = (user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName,
+            TokenHash = _tokenService.HashToken(refresh),
+            ExpiresAtUtc = DateTime.UtcNow.AddDays(RefreshTokenDays()),
+            CreatedAtUtc = DateTime.UtcNow,
+        });
+        await _session.SaveChangesAsync();
+
+        var roles = (await _userManager.GetRolesAsync(user)).ToArray();
+
+        return new LoginResponse(
+            UserId: (user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName,
+            Tokens: new AuthTokens(access, refresh, expires),
+            User: MeResponseFactory.FromProfile(user, roles, profile));
+    }
+
+    private int RefreshTokenDays()
+    {
+        var section = _configuration.GetSection(BanafshehAuthConstants.JwtConfigSection);
+        return section.GetValue("RefreshTokenDays", 14);
+    }
+}

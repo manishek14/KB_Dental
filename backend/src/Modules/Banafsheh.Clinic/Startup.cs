@@ -1,19 +1,24 @@
+using Banafsheh.Clinic.Indexes;
+using Banafsheh.Clinic.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Data;
 using OrchardCore.Modules;
+using OrchardCore.Data.Migration;
 
 namespace Banafsheh.Clinic;
 
 /// <summary>
 /// Orchard Core module entry point for Banafsheh.Clinic.
-/// Registers services, drivers, handlers and migrations of this module.
 /// </summary>
 public class Startup : StartupBase
 {
-    public override string Name => "Banafsheh.Clinic";
-
     public override void ConfigureServices(IServiceCollection services)
     {
-        // TODO: Register module services here, e.g.:
-        // services.AddScoped<IDoctorService, DoctorService>();
+        services.AddIndexProvider<DoctorWorkingHourIndexProvider>();
+        services.AddDataMigration<Banafsheh.Clinic.Migrations.Migrations>();
+        services.AddIndexProvider<TimeSlotIndexProvider>();
+
+        services.AddScoped<IClinicService, ClinicService>();
+        services.AddScoped<Banafsheh.Shared.Abstractions.ITimeSlotService, TimeSlotService>();
     }
 }

@@ -1,9 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk.Razor">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <RootNamespace>Banafsheh.Identity</RootNamespace>
-    <Description>Patient registration, authentication and role management for Banafsheh Dental Clinic.</Description>
-    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <Description>Patient registration, authentication (mobile OTP + password), JWT issuing and role management for Banafsheh Dental Clinic.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,9 +11,21 @@
 
   <ItemGroup>
     <PackageReference Include="OrchardCore.Module.Targets" Version="$(OrchardCoreVersion)" />
-    <PackageReference Include="OrchardCore.Module.Abstractions" Version="$(OrchardCoreVersion)" />
-    <PackageReference Include="OrchardCore.ContentManagement" Version="$(OrchardCoreVersion)" />
-    <PackageReference Include="OrchardCore.Users" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Data.YesSql" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Data.YesSql.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.ContentManagement.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Security" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Users.Core" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.11" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Banafsheh.Shared\Banafsheh.Shared.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Recipes\**\*.recipe.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

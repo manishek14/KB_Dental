@@ -1,19 +1,29 @@
+using Banafsheh.Shared.Abstractions;
+using Banafsheh.Support.Indexes;
+using Banafsheh.Support.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Data;
 using OrchardCore.Modules;
+using OrchardCore.Data.Migration;
 
 namespace Banafsheh.Support;
 
 /// <summary>
-/// Orchard Core module entry point for Banafsheh.Support.
-/// Registers services, drivers, handlers and migrations of this module.
+/// Orchard Core module entry point for Banafsheh.Support: registers the ticket,
+/// message, attachment and notification index providers plus the shared
+/// ITicketService and INotificationService implementations.
 /// </summary>
 public class Startup : StartupBase
 {
-    public override string Name => "Banafsheh.Support";
-
     public override void ConfigureServices(IServiceCollection services)
     {
-        // TODO: Register module services here, e.g.:
-        // services.AddScoped<ISupportTicketService, SupportTicketService>();
+        services.AddDataMigration<Banafsheh.Support.Migrations.Migrations>();
+        services.AddIndexProvider<TicketIndexProvider>();
+        services.AddIndexProvider<TicketMessageIndexProvider>();
+        services.AddIndexProvider<FileAttachmentIndexProvider>();
+        services.AddIndexProvider<NotificationIndexProvider>();
+
+        services.AddScoped<ITicketService, TicketService>();
+        services.AddScoped<INotificationService, NotificationService>();
     }
 }

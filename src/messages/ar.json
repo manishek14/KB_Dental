@@ -535,7 +535,15 @@
       "status": "الحالة",
       "statusValue": "يعمل",
       "contentItems": "عناصر المحتوى",
-      "unreadMessages": "الرسائل غير المقروءة"
+      "unreadMessages": "الرسائل غير المقروءة",
+      "orchard": "خلفية Orchard Core",
+      "connected": "متصل (حقيقي)",
+      "disconnected": "غير متصل",
+      "appointments": "إجمالي المواعيد",
+      "pendingAppointments": "مواعيد قيد الانتظار",
+      "openTickets": "التذاكر المفتوحة",
+      "unpaidInvoices": "الفواتير غير المدفوعة",
+      "openOrchardAdmin": "فتح لوحة إدارة Orchard"
     },
     "dashboard": {
       "title": "لوحة تحكم الإدارة",

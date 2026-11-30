@@ -1,0 +1,135 @@
+{
+  "name": "Banafsheh.Setup",
+  "displayName": "Banafsheh Dental Clinic Backend",
+  "description": "Enables the features and roles required by the Banafsheh Dental Clinic Orchard Core backend.",
+  "author": "Banafsheh Dental Clinic",
+  "website": "https://banafshehdentalclinic.ir",
+  "version": "1.0.0",
+  "issetuprecipe": true,
+  "categories": [
+    "default"
+  ],
+  "tags": [
+    "banafsheh"
+  ],
+  "steps": [
+    {
+      "name": "feature",
+      "disable": [],
+      "enable": [
+        "OrchardCore.HomeRoute",
+        "OrchardCore.Admin",
+        "OrchardCore.Diagnostics",
+        "OrchardCore.Features",
+        "OrchardCore.Navigation",
+        "OrchardCore.Recipes",
+        "OrchardCore.Resources",
+        "OrchardCore.Roles",
+        "OrchardCore.Security",
+        "OrchardCore.Settings",
+        "OrchardCore.Themes",
+        "OrchardCore.Users",
+        "OrchardCore.Contents",
+        "OrchardCore.ContentTypes",
+        "OrchardCore.ContentFields",
+        "OrchardCore.ContentPreview",
+        "OrchardCore.Title",
+        "OrchardCore.Sqlite",
+        "Banafsheh.Identity",
+        "Banafsheh.Clinic",
+        "Banafsheh.Appointment",
+        "Banafsheh.Support",
+        "Banafsheh.Payment",
+        "TheAdmin",
+        "SafeMode"
+      ]
+    },
+    {
+      "name": "Roles",
+      "Roles": [
+        {
+          "Name": "Administrator",
+          "Description": "System role that grants all permissions to the assigned users.",
+          "Permissions": []
+        },
+        {
+          "Name": "Authenticated",
+          "Description": "System role representing all authenticated users.",
+          "Permissions": []
+        },
+        {
+          "Name": "Anonymous",
+          "Description": "System role representing all non-authenticated users.",
+          "Permissions": []
+        },
+        {
+          "Name": "SuperAdmin",
+          "Description": "Banafsheh super administrator: full control over clinic, appointments, support, payments and users.",
+          "Permissions": [
+            "AccessAdminPanel",
+            "ViewContent",
+            "EditContent",
+            "PublishContent",
+            "DeleteContent",
+            "PreviewContent",
+            "ListContent",
+            "ManageUsers",
+            "View Users",
+            "ListUsers",
+            "AssignRoleToUsers",
+            "ManageRoles",
+            "AccessPatientPanel",
+            "ManageBanafshehIdentity",
+            "ManageClinic",
+            "ManageAppointments",
+            "ManageSupportTickets",
+            "ManageBanafshehPayments"
+          ]
+        },
+        {
+          "Name": "Admin",
+          "Description": "Clinic administrator: manages clinic content, appointments, support and payments.",
+          "Permissions": [
+            "AccessAdminPanel",
+            "ViewContent",
+            "EditContent",
+            "PublishContent",
+            "DeleteContent",
+            "PreviewContent",
+            "ListContent",
+            "AccessPatientPanel",
+            "ManageClinic",
+            "ManageAppointments",
+            "ManageSupportTickets",
+            "ManageBanafshehPayments"
+          ]
+        },
+        {
+          "Name": "ContentManager",
+          "Description": "Manages clinic content (services, doctors, news).",
+          "Permissions": [
+            "AccessAdminPanel",
+            "ViewContent",
+            "EditContent",
+            "PublishContent",
+            "DeleteContent",
+            "PreviewContent",
+            "ListContent"
+          ]
+        },
+        {
+          "Name": "Patient",
+          "Description": "Patient: access to the patient panel, own appointments, tickets and invoices.",
+          "Permissions": [
+            "AccessPatientPanel"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "themes",
+      "admin": "TheAdmin",
+      "site": "SafeMode"
+    }
+  ]
+}

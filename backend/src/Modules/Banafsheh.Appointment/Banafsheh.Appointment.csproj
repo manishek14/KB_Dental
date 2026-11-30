@@ -1,9 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk.Razor">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <RootNamespace>Banafsheh.Appointment</RootNamespace>
-    <Description>Appointment booking, availability and status lifecycle management for Banafsheh Dental Clinic.</Description>
-    <AddRazorSupportForMvc>true</AddRazorSupportForMvc>
+    <Description>Appointment requests, bookings, status history and cancellation policy for Banafsheh Dental Clinic.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -12,8 +11,15 @@
 
   <ItemGroup>
     <PackageReference Include="OrchardCore.Module.Targets" Version="$(OrchardCoreVersion)" />
-    <PackageReference Include="OrchardCore.Module.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Abstractions" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Data.YesSql" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Data.YesSql.Abstractions" Version="$(OrchardCoreVersion)" />
     <PackageReference Include="OrchardCore.ContentManagement" Version="$(OrchardCoreVersion)" />
+    <PackageReference Include="OrchardCore.Security" Version="$(OrchardCoreVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Banafsheh.Shared\Banafsheh.Shared.csproj" />
   </ItemGroup>
 
 </Project>

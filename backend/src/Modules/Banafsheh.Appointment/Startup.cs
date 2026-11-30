@@ -1,19 +1,26 @@
+using Banafsheh.Appointment.Indexes;
+using Banafsheh.Appointment.Services;
 using Microsoft.Extensions.DependencyInjection;
+using OrchardCore.Data;
 using OrchardCore.Modules;
+using OrchardCore.Data.Migration;
 
 namespace Banafsheh.Appointment;
 
 /// <summary>
-/// Orchard Core module entry point for Banafsheh.Appointment.
-/// Registers services, drivers, handlers and migrations of this module.
+/// Orchard Core module entry point for Banafsheh.Appointment: registers the
+/// index providers, the appointment service and the patient dashboard service.
 /// </summary>
 public class Startup : StartupBase
 {
-    public override string Name => "Banafsheh.Appointment";
-
     public override void ConfigureServices(IServiceCollection services)
     {
-        // TODO: Register module services here, e.g.:
-        // services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddDataMigration<Banafsheh.Appointment.Migrations.Migrations>();
+        services.AddIndexProvider<AppointmentIndexProvider>();
+        services.AddIndexProvider<AppointmentRequestIndexProvider>();
+        services.AddIndexProvider<AppointmentStatusHistoryIndexProvider>();
+
+        services.AddScoped<IAppointmentService, AppointmentService>();
+        services.AddScoped<IPatientDashboardService, PatientDashboardService>();
     }
 }

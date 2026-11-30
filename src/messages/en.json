@@ -535,7 +535,15 @@
       "status": "Status",
       "statusValue": "Online",
       "contentItems": "Content items",
-      "unreadMessages": "Unread messages"
+      "unreadMessages": "Unread messages",
+      "orchard": "Orchard Core Backend",
+      "connected": "Connected (real)",
+      "disconnected": "Disconnected",
+      "appointments": "Total appointments",
+      "pendingAppointments": "Pending appointments",
+      "openTickets": "Open tickets",
+      "unpaidInvoices": "Unpaid invoices",
+      "openOrchardAdmin": "Open Orchard Admin Panel"
     },
     "dashboard": {
       "title": "Admin dashboard",
