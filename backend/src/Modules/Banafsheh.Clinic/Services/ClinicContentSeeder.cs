@@ -22,7 +22,7 @@ namespace Banafsheh.Clinic.Services;
 /// </summary>
 public class ClinicContentSeeder : IModularTenantEvents
 {
-    private const string DoctorUserPassword = "Doctor@2024";
+    private const string DoctorUserPassword = "<removed-credential>";
 
     private readonly IContentManager _contentManager;
     private readonly ISession _session;

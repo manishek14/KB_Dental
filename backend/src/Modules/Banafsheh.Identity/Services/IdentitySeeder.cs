@@ -16,13 +16,13 @@ namespace Banafsheh.Identity.Services;
 ///
 ///   mobile  : 09123456789   (login identifier, e.g. in the OTP flow)
 ///   email   : patient.demo@banafshehdentalclinic.ir
-///   password: Patient!2024
+///   password: <removed-credential>
 /// </summary>
 public class IdentitySeeder : IModularTenantEvents
 {
     public const string DemoUserName = "patient.demo";
     public const string DemoEmail = "patient.demo@banafshehdentalclinic.ir";
-    public const string DemoPassword = "Patient!2024";
+    public const string DemoPassword = "<removed-credential>";
     public const string DemoPhone = "09123456789";
 
     private readonly UserManager<IUser> _userManager;

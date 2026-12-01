@@ -14,7 +14,7 @@ const ORCHARD_BASE =
 const ORCHARD_ADMIN_IDENTIFIER =
   process.env.ORCHARD_ADMIN_IDENTIFIER ?? "admin@banafshehdentalclinic.ir";
 const ORCHARD_ADMIN_PASSWORD =
-  process.env.ORCHARD_ADMIN_PASSWORD ?? "Banafsheh!2024";
+  process.env.ORCHARD_ADMIN_PASSWORD ?? "<removed-credential>";
 
 const ORCHARD_VERSION = "2.1.0 (.NET 8)";
 

@@ -166,7 +166,7 @@ docker compose up --build
 
 - فرانت‌اند: <http://localhost:8080>
 - پنل ادمین Orchard: <http://localhost:8080/orchard/Admin> — نام کاربری
-  `admin` / گذرواژه `Banafsheh!2024` (راه‌اندازی خودکار در اولین اجرا)
+  `admin` / گذرواژه `<removed-credential>` (راه‌اندازی خودکار در اولین اجرا)
 - داده‌ها در والیوم‌های نام‌دار `web-db` (SQLite با Prisma) و `orchard-data`
   (`App_Data` در Orchard) ذخیره می‌شوند؛ اسکریپت ورود سرویس وب در هر بار اجرا
   `prisma db push` را می‌زند تا اسکیما همیشه همگام باشد.

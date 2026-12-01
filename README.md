@@ -166,7 +166,7 @@ docker compose up --build
 
 - Frontend: <http://localhost:8080>
 - Orchard Admin: <http://localhost:8080/orchard/Admin> — `admin` /
-  `Banafsheh!2024` (auto-setup on first boot)
+  `<removed-credential>` (auto-setup on first boot)
 - Data persists in the `web-db` (Prisma SQLite) and `orchard-data` (Orchard
   `App_Data`) named volumes; the web entrypoint runs `prisma db push` on every
   boot so the schema stays in sync.

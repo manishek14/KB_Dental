@@ -43,7 +43,7 @@ all Banafsheh features enabled, roles created, sample content seedable via the R
 | --- | --- |
 | Orchard REST API base | `http://127.0.0.1:3005/orchard/api` |
 | **Real Orchard Admin UI** | `http://127.0.0.1:3005/orchard/Admin` (also proxied at `/orchard/Admin` through the Next.js origin / gateway) |
-| Admin account | `admin` / `Banafsheh!2024` (change for production) |
+| Admin account | `admin` / `<removed-credential>` (change for production) |
 
 ### RBAC roles
 
@@ -143,7 +143,7 @@ bash run-dev.sh            # یا: dotnet run --project src/Banafsheh.Web
 | --- | --- |
 | مبنای REST API | `http://127.0.0.1:3005/orchard/api` |
 | **پنل مدیریت واقعی Orchard** | `http://127.0.0.1:3005/orchard/Admin` (از طریق دامنه Next.js هم روی `/orchard/Admin` در دسترس است) |
-| حساب مدیر | `admin` / `Banafsheh!2024` (در محیط تولید عوض کنید) |
+| حساب مدیر | `admin` / `<removed-credential>` (در محیط تولید عوض کنید) |
 
 ### نقش‌ها (RBAC)
 
