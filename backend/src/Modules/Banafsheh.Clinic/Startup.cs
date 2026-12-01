@@ -18,6 +18,8 @@ public class Startup : StartupBase
         services.AddDataMigration<Banafsheh.Clinic.Migrations.Migrations>();
         services.AddIndexProvider<TimeSlotIndexProvider>();
 
+        services.AddScoped<IModularTenantEvents, ClinicContentSeeder>();
+
         services.AddScoped<IClinicService, ClinicService>();
         services.AddScoped<Banafsheh.Shared.Abstractions.ITimeSlotService, TimeSlotService>();
     }

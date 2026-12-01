@@ -1,4 +1,5 @@
 using Banafsheh.Clinic.Indexes;
+using Banafsheh.Clinic.Models;
 using OrchardCore.Data.Migration;
 using Banafsheh.Shared;
 using OrchardCore.ContentManagement.Metadata;
@@ -11,6 +12,9 @@ namespace Banafsheh.Clinic.Migrations;
 /// Data migrations for Banafsheh.Clinic: defines the Service and Doctor content
 /// types (field-based so they are editable in the real Orchard admin UI) and the
 /// working-hour / time-slot index tables.
+/// Demo content seeding lives in <see cref="Services.ClinicContentSeeder"/> so
+/// it runs at shell activation — after ALL core tables exist — and never
+/// depends on recipe/migration ordering.
 /// </summary>
 public class Migrations : DataMigration
 {

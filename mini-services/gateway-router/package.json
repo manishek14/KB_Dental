@@ -1,0 +1,10 @@
+{
+  "name": "banafsheh-gateway-router",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sandbox gateway router: routes /orchard/* to the Orchard Core backend (3005) and everything else to the Next.js frontend (3000).",
+  "scripts": {
+    "dev": "bun --hot index.ts",
+    "start": "bun index.ts"
+  }
+}

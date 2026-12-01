@@ -1,4 +1,19 @@
-:81 {
+# Banafsheh Dental Clinic — single-entry gateway (Caddy).
+#
+# Listens on ${BANAFSHEH_GATEWAY_PORT:-81}.
+#   - Packaged deployment (.zscripts/start.sh): env is unset, so the default
+#     :81 is used exactly as before.
+#   - Sandbox preview: the platform edge forwards traffic to the user-space
+#     gateway, which is started with BANAFSHEH_GATEWAY_PORT=8181 because the
+#     root-owned platform caddy already owns :81.
+#
+# Routes:
+#   ?XTransformPort=N  -> localhost:N   (sandbox multi-service mechanism)
+#   /orchard-core/*    -> localhost:3005 (Orchard Core backend: REST API + Admin)
+#                         (legacy /orchard/* kept working locally as well)
+#   anything else      -> localhost:3000 (Next.js frontend)
+
+{$BANAFSHEH_GATEWAY_PORT:81} {
         @transform_port_query {
                 query XTransformPort=*
         }
@@ -13,7 +28,19 @@
         }
 
         # Orchard Core backend (REST API + real Orchard Admin) on port 3005.
+        # Canonical path base is /orchard; legacy /orchard-core/* is rewritten.
         handle /orchard/* {
+                reverse_proxy localhost:3005 {
+                        header_up Host {host}
+                        header_up X-Forwarded-For {remote_host}
+                        header_up X-Forwarded-Proto {scheme}
+                        header_up X-Real-IP {remote_host}
+                }
+        }
+
+        handle /orchard-core/* {
+                uri strip_prefix /orchard-core
+                rewrite * /orchard{uri}
                 reverse_proxy localhost:3005 {
                         header_up Host {host}
                         header_up X-Forwarded-For {remote_host}
