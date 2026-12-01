@@ -1,0 +1,25 @@
+# Banafsheh Dental Clinic — Docker gateway (single entrypoint).
+#
+# Mounted by the `caddy` service in docker-compose.yml. Routes:
+#   /orchard/*  -> orchard:3005  (Orchard Core: REST API + Admin)
+#   everything else -> web:3000  (Next.js frontend)
+
+:80 {
+	handle /orchard/* {
+		reverse_proxy orchard:3005 {
+			header_up Host {host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+
+	handle {
+		reverse_proxy web:3000 {
+			header_up Host {host}
+			header_up X-Forwarded-For {remote_host}
+			header_up X-Forwarded-Proto {scheme}
+			header_up X-Real-IP {remote_host}
+		}
+	}
+}

@@ -149,6 +149,31 @@ Orchard module level when mode 2 is enabled.
 - All dynamic data routes are `force-dynamic`; the SQLite file ships with the
   package so the site serves real content on a cold start.
 
+### Docker (three containers)
+
+The whole stack is containerized — Next.js frontend, Orchard Core backend and
+a Caddy gateway that routes `/orchard/*` to the backend:
+
+```bash
+docker compose up --build
+```
+
+| Service   | Image base                | Port          | Purpose                        |
+| --------- | ------------------------- | ------------- | ------------------------------ |
+| `web`     | `oven/bun:1`              | 3000 internal | Next.js site + panel/API routes |
+| `orchard` | `dotnet/sdk` → `aspnet:8` | 3005 internal | Orchard Core REST API + Admin  |
+| `caddy`   | `caddy:2-alpine`          | 8080 → 80     | single entrypoint / reverse proxy |
+
+- Frontend: <http://localhost:8080>
+- Orchard Admin: <http://localhost:8080/orchard/Admin> — `admin` /
+  `Banafsheh!2024` (auto-setup on first boot)
+- Data persists in the `web-db` (Prisma SQLite) and `orchard-data` (Orchard
+  `App_Data`) named volumes; the web entrypoint runs `prisma db push` on every
+  boot so the schema stays in sync.
+- Sensitive/runtime files (`.env`, `db/*.db`, `.dotnet`, `backend/publish-*`,
+  `download/`, `upload/`, `tool-results/`) are git-ignored and excluded from
+  the Docker build contexts; copy `.env.example` to `.env` locally when needed.
+
 ## 8. Design system
 
 - Colors: deep green `#0B3D2E` + gold `#D4AF37` (light/dark tokens in

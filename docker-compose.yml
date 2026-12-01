@@ -1,0 +1,56 @@
+# Banafsheh Dental Clinic — full-stack development/production stack.
+#
+#   docker compose up --build
+#
+#   web      : Next.js frontend (standalone, bun)        internal :3000
+#   orchard  : Orchard Core backend (REST API + Admin)   internal :3005
+#   caddy    : single entrypoint, routes /orchard/*      host 8080 -> 80
+#
+# After startup:
+#   Frontend      http://localhost:8080
+#   Orchard Admin http://localhost:8080/orchard/Admin   (admin / Banafsheh!2024)
+
+name: banafsheh
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: file:/app/db/custom.db
+    volumes:
+      - web-db:/app/db
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  orchard:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    volumes:
+      - orchard-data:/app/App_Data
+    expose:
+      - "3005"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "8080:80"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+      - orchard
+    restart: unless-stopped
+
+volumes:
+  web-db:
+  orchard-data:
+  caddy-data:
+  caddy-config:

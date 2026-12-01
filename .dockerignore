@@ -1,0 +1,35 @@
+# Keep the web build context lean (backend has its own context/./backend)
+node_modules
+.next
+out
+build
+.git
+.gitignore
+
+# local .NET runtime / backend artifacts (own container)
+.dotnet
+backend
+
+# runtime data / sandbox artifacts
+db
+download
+upload
+tool-results
+*.log
+
+# secrets & env
+.env
+.env.*
+
+# not needed inside the image
+.zscripts
+tests
+docs
+examples
+skills
+mini-services
+scripts
+deploy
+docker-compose.yml
+Dockerfile
+docker-entrypoint.sh
