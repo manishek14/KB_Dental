@@ -1,19 +1,25 @@
-# Banafsheh Dental Clinic — single-entry gateway (Caddy).
+# Banafsheh Dental Clinic — deployment gateway (Caddy).
 #
-# Listens on ${BANAFSHEH_GATEWAY_PORT:-81}.
-#   - Packaged deployment (.zscripts/start.sh): env is unset, so the default
-#     :81 is used exactly as before.
-#   - Sandbox preview: the platform edge forwards traffic to the user-space
-#     gateway, which is started with BANAFSHEH_GATEWAY_PORT=8181 because the
-#     root-owned platform caddy already owns :81.
+# This file ships inside the deployment package and runs on the deploy host
+# via .zscripts/start.sh (`caddy run --config Caddyfile`). It is NOT used by
+# the sandbox preview, which routes through the bun gateway-router instead.
+#
+# Listen address: :81 (same as every previous deployment — kept plain because
+# the deploy host never sets a custom gateway port).
+#
+# Upstream: the Next.js port follows the $PORT that start.sh exports for the
+# standalone server (`localhost:{$PORT:3000}`). If the deploy platform
+# assigns a port other than 3000 (e.g. because 3000 is occupied), Caddy
+# automatically proxies to the port Next.js actually bound, instead of a dead
+# hardcoded 3000 — this is what previously caused health-check failures and
+# the platform "deploy failed" page.
 #
 # Routes:
 #   ?XTransformPort=N  -> localhost:N   (sandbox multi-service mechanism)
-#   /orchard-core/*    -> localhost:3005 (Orchard Core backend: REST API + Admin)
-#                         (legacy /orchard/* kept working locally as well)
-#   anything else      -> localhost:3000 (Next.js frontend)
+#   /orchard/*         -> localhost:3005 (Orchard Core backend, when deployed)
+#   anything else      -> localhost:$PORT (Next.js frontend, default 3000)
 
-{$BANAFSHEH_GATEWAY_PORT:81} {
+:81 {
         @transform_port_query {
                 query XTransformPort=*
         }
@@ -28,7 +34,8 @@
         }
 
         # Orchard Core backend (REST API + real Orchard Admin) on port 3005.
-        # Canonical path base is /orchard; legacy /orchard-core/* is rewritten.
+        # Only reachable when the backend is deployed alongside the frontend;
+        # harmless (502) otherwise.
         handle /orchard/* {
                 reverse_proxy localhost:3005 {
                         header_up Host {host}
@@ -49,8 +56,9 @@
                 }
         }
 
+        # Next.js frontend — follow the PORT exported by start.sh (default 3000).
         handle {
-                reverse_proxy localhost:3000 {
+                reverse_proxy localhost:{$PORT:3000} {
                         header_up Host {host}
                         header_up X-Forwarded-For {remote_host}
                         header_up X-Forwarded-Proto {scheme}
