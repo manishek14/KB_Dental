@@ -1,3 +1,4 @@
+using Banafsheh.Web;
 using Microsoft.AspNetCore.HttpOverrides;
 using OrchardCore;
 
@@ -37,6 +38,10 @@ if (!string.IsNullOrWhiteSpace(pathBase))
 app.UseForwardedHeaders();
 app.UseCors();
 app.UseStaticFiles();
+
+// Banafsheh admin theme (#104E6F): inject the brand stylesheet into Orchard UI pages.
+app.UseMiddleware<BanafshehAdminThemeMiddleware>();
+
 app.UseOrchardCore();
 
 app.Run();

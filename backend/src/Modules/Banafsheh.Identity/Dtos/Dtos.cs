@@ -11,7 +11,9 @@ public record VerifyRegistrationRequest(string PhoneNumber, string Code);
 
 public record LoginRequest(string Identifier, string? Password, string? OtpCode);
 
-public record RequestOtpRequest(string Identifier, string Purpose);
+public record RequestOtpRequest(string Identifier, string? Purpose);
+
+public record IdentifyRequest(string Identifier);
 
 public record RefreshTokenRequest(string RefreshToken);
 
@@ -40,6 +42,17 @@ public record MeResponse(
 public record RegisterResponse(string UserId, string PhoneNumber, string Message, string? DebugCode, DateTime OtpExpiresAtUtc);
 
 public record LoginResponse(string UserId, AuthTokens Tokens, MeResponse User);
+
+/// <summary>
+/// Response of POST /api/auth/identify: tells the login UI which flow to offer
+/// (password, OTP to the masked mobile) without leaking whether an account exists.
+/// </summary>
+public record IdentifyResponse(
+    bool Found,
+    string Kind,
+    bool HasPassword,
+    string? MaskedPhone,
+    bool IsVerified);
 
 // ----- DTO mapping -----
 

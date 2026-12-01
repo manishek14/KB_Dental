@@ -1,0 +1,239 @@
+/**
+ * Server-side client for the REAL Orchard Core backend (Banafsheh.Web, .NET 8).
+ *
+ * Every authenticated frontend request uses the Orchard JWT pair stored in
+ * httpOnly cookies:
+ *   - bs_access  : short-lived access token (JWT, ~2h)
+ *   - bs_refresh : long-lived refresh token (rotated on every refresh, 14d)
+ *
+ * The tokens are issued by the Banafsheh.Identity module
+ * (POST /api/auth/register -> /api/auth/verify-otp -> tokens, POST /api/auth/login).
+ */
+
+import { cookies } from "next/headers";
+
+export const ORCHARD_BASE =
+  process.env.ORCHARD_BASE_URL ?? "http://127.0.0.1:3005/orchard";
+
+export const ORCHARD_API_BASE = `${ORCHARD_BASE}/api`;
+
+export const ACCESS_COOKIE = "bs_access";
+export const REFRESH_COOKIE = "bs_refresh";
+
+export const ACCESS_TTL_SECONDS = 2 * 60 * 60; // access token default: 2h
+export const REFRESH_TTL_SECONDS = 14 * 24 * 60 * 60; // refresh token: 14d
+
+export interface OrchardTokens {
+  accessToken: string;
+  refreshToken: string;
+  accessTokenExpiresAtUtc?: string;
+}
+
+export interface OrchardMe {
+  userId: string;
+  userName: string;
+  email?: string | null;
+  phoneNumber?: string | null;
+  fullName: string;
+  isVerified: boolean;
+  roles: string[];
+}
+
+/** Response of POST /api/auth/login and POST /api/auth/verify-otp. */
+export interface OrchardLoginResponse {
+  userId: string;
+  tokens: {
+    accessToken: string;
+    refreshToken: string;
+    accessTokenExpiresAtUtc?: string;
+  };
+  user: OrchardMe;
+}
+export interface OrchardResult<T> {
+  status: number;
+  data: T | null;
+}
+
+export async function orchardFetch<T>(
+  path: string,
+  init: RequestInit = {},
+): Promise<OrchardResult<T>> {
+  try {
+    const response = await fetch(`${ORCHARD_API_BASE}${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        ...(init.headers ?? {}),
+      },
+    });
+
+    const isJson = (response.headers.get("content-type") ?? "").includes(
+      "application/json",
+    );
+    const data = isJson
+      ? ((await response.json().catch(() => null)) as T)
+      : null;
+
+    return { status: response.status, data };
+  } catch {
+    return { status: 0, data: null };
+  }
+}
+
+/** Orchard auth error codes -> the frontend i18n keys (auth.errors.*). */
+const AUTH_ERROR_MAP: Record<string, string> = {
+  invalid_phone: "AUTH_INVALID_PHONE",
+  invalid_email: "AUTH_INVALID_EMAIL",
+  phone_taken: "AUTH_PHONE_TAKEN",
+  email_taken: "AUTH_EMAIL_TAKEN",
+  user_not_found: "AUTH_ACCOUNT_NOT_FOUND",
+  profile_not_found: "AUTH_ACCOUNT_NOT_FOUND",
+  invalid_otp: "AUTH_INVALID_OTP",
+  invalid_credentials: "AUTH_INVALID_CREDENTIALS",
+  account_not_verified: "AUTH_ACCOUNT_NOT_VERIFIED",
+  already_verified: "AUTH_ALREADY_VERIFIED",
+  identifier_required: "AUTH_VALIDATION_FAILED",
+  password_or_otp_required: "AUTH_VALIDATION_FAILED",
+  identity_error: "AUTH_SERVER_ERROR",
+};
+
+export function mapAuthError(
+  error?: string | null,
+  fallback = "AUTH_SERVER_ERROR",
+): string {
+  if (!error) return fallback;
+  return AUTH_ERROR_MAP[error] ?? fallback;
+}
+
+const cookieBase = {
+  httpOnly: true,
+  sameSite: "lax" as const,
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+};
+
+/** Persist the Orchard token pair in httpOnly cookies. */
+export async function saveAuthTokens(tokens: OrchardTokens): Promise<void> {
+  const store = await cookies();
+
+  let accessMaxAge = ACCESS_TTL_SECONDS;
+  if (tokens.accessTokenExpiresAtUtc) {
+    const expiresAt = new Date(tokens.accessTokenExpiresAtUtc).getTime();
+    if (Number.isFinite(expiresAt)) {
+      accessMaxAge = Math.max(60, Math.round((expiresAt - Date.now()) / 1000));
+    }
+  }
+
+  store.set(ACCESS_COOKIE, tokens.accessToken, {
+    ...cookieBase,
+    maxAge: accessMaxAge,
+  });
+  store.set(REFRESH_COOKIE, tokens.refreshToken, {
+    ...cookieBase,
+    maxAge: REFRESH_TTL_SECONDS,
+  });
+}
+
+export async function clearAuthTokens(): Promise<void> {
+  const store = await cookies();
+  store.set(ACCESS_COOKIE, "", { ...cookieBase, maxAge: 0 });
+  store.set(REFRESH_COOKIE, "", { ...cookieBase, maxAge: 0 });
+}
+
+function isJwtExpired(token: string): boolean {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return true;
+    const decoded = JSON.parse(
+      Buffer.from(payload, "base64url").toString("utf8"),
+    ) as { exp?: number };
+    if (!decoded.exp) return true;
+    return decoded.exp * 1000 <= Date.now() + 30_000; // 30s skew
+  } catch {
+    return true;
+  }
+}
+
+/**
+ * Returns a valid Orchard access token, transparently refreshing (and
+ * rotating) it through the refresh-token cookie when needed.
+ */
+export async function getValidAccessToken(): Promise<string | null> {
+  const store = await cookies();
+  const access = store.get(ACCESS_COOKIE)?.value;
+
+  if (access && !isJwtExpired(access)) {
+    return access;
+  }
+
+  const refresh = store.get(REFRESH_COOKIE)?.value;
+  if (!refresh) return null;
+
+  const { status, data } = await orchardFetch<OrchardTokens>("/auth/refresh", {
+    method: "POST",
+    body: JSON.stringify({ refreshToken: refresh }),
+  });
+
+  if (status !== 200 || !data?.accessToken) {
+    return null;
+  }
+
+  await saveAuthTokens({
+    accessToken: data.accessToken,
+    refreshToken: data.refreshToken || refresh,
+    accessTokenExpiresAtUtc: data.accessTokenExpiresAtUtc,
+  });
+
+  return data.accessToken;
+}
+
+/** Current Orchard user (JWT /auth/me) or null when not signed in. */
+export async function getOrchardUser(): Promise<OrchardMe | null> {
+  const token = await getValidAccessToken();
+  if (!token) return null;
+
+  const { status, data } = await orchardFetch<OrchardMe>("/auth/me", {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+
+  if (status === 200 && data?.userId) {
+    return data;
+  }
+  return null;
+}
+
+// ----- Clinic read helpers (server-side, cached per call) -----
+
+export interface OrchardService {
+  contentItemId: string;
+  title: string;
+  durationMinutes: number;
+  price: number | null;
+  shortDescription?: string;
+  icon?: string;
+}
+
+export interface OrchardDoctor {
+  contentItemId: string;
+  doctorUserId: string | null;
+  fullName: string;
+  specialty?: string;
+  subSpecialty?: string;
+  bio?: string;
+  experienceYears?: number | null;
+  pricePerVisit?: number | null;
+  photoUrl?: string;
+}
+
+export async function getOrchardServices(): Promise<OrchardService[]> {
+  const { status, data } = await orchardFetch<OrchardService[]>(
+    "/clinic/services",
+  );
+  return status === 200 && Array.isArray(data) ? data : [];
+}
+
+export async function getOrchardDoctors(): Promise<OrchardDoctor[]> {
+  const { status, data } = await orchardFetch<OrchardDoctor[]>("/clinic/doctors");
+  return status === 200 && Array.isArray(data) ? data : [];
+}

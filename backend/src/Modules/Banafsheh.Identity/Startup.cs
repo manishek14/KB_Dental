@@ -32,6 +32,9 @@ public class Startup : StartupBase
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
 
+        // Idempotent demo-patient seeding on shell activation.
+        services.AddScoped<OrchardCore.Modules.IModularTenantEvents, IdentitySeeder>();
+
         // Custom JWT bearer scheme used by all Banafsheh REST APIs.
         services.AddAuthentication()
             .AddJwtBearer(BanafshehAuthConstants.JwtScheme, options => { });

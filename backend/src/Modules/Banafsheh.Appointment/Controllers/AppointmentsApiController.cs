@@ -33,6 +33,8 @@ public class AppointmentsApiController : ControllerBase
     }
 
     /// <summary>Submits an appointment request (guest or logged-in patient).</summary>
+    /// <remarks>Exposed at POST /api/appointments and POST /api/appointments/request.</remarks>
+    [HttpPost]
     [HttpPost("request")]
     [ProducesResponseType(typeof(AppointmentDto), 200)]
     [ProducesResponseType(400)]

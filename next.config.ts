@@ -10,20 +10,20 @@ const nextConfig: NextConfig = {
   },
   reactStrictMode: false,
   // Proxy the real Orchard Core backend (admin UI + REST API) through the
-  // Next.js origin. The sandbox platform edge hijacks the literal /orchard
-  // prefix (it dials a dedicated backend port that is unreachable here), so
-  // the backend lives under the clean /orchard-core path instead, which the
-  // edge passes through to Next.js normally.
+  // Next.js origin. The backend serves everything under its PathBase
+  // /orchard (appsettings Banafsheh:PathBase). The sandbox platform edge
+  // hijacks the literal /orchard prefix, so a clean /orchard-core alias is
+  // kept as a fallback that the edge passes through to Next.js untouched.
   async rewrites() {
     return [
       {
-        source: "/orchard-core/:path*",
-        destination: "http://127.0.0.1:3005/orchard-core/:path*",
+        source: "/orchard/:path*",
+        destination: "http://127.0.0.1:3005/orchard/:path*",
       },
       {
-        // Legacy local path kept working (the platform edge never sees it).
-        source: "/orchard/:path*",
-        destination: "http://127.0.0.1:3005/orchard-core/:path*",
+        // Edge-safe alias (the platform edge never sees /orchard-core).
+        source: "/orchard-core/:path*",
+        destination: "http://127.0.0.1:3005/orchard/:path*",
       },
     ];
   },

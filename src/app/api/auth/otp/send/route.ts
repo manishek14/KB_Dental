@@ -1,19 +1,35 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { devCodeEnabled, issueOtp } from "@/lib/auth/otp";
-import { otpSendSchema } from "@/lib/auth/validation";
-import { detectIdentifier, normalizePhone } from "@/lib/auth/phone";
+import { z } from "zod";
+import {
+  mapAuthError,
+  orchardFetch,
+} from "@/lib/api/orchard-server";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Banafsheh.Identity — send a mobile OTP (login or register purposes).
- * The identifier may be an email or a mobile number, so accounts that
- * registered with an email can still log in via OTP to their masked
- * mobile. Returns `devCode` while no SMS provider is configured.
+ * Banafsheh.Identity (real Orchard backend) — send a mobile OTP.
+ * Forwards { identifier, purpose } to POST /api/auth/otp/send on Orchard
+ * (purpose "register" re-issues the registration verification code, purpose
+ * "login" sends a passwordless login code). The dev OTP code comes back as
+ * `devCode` while no SMS provider is configured.
  */
+
+const otpSendSchema = z
+  .object({
+    identifier: z.string().trim().min(3).max(120),
+    purpose: z.enum(["login", "register"]).default("login"),
+  })
+  .strict();
+
+interface OrchardOtpResponse {
+  message?: string;
+  debugCode?: string | null;
+  expiresAtUtc?: string;
+}
+
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = otpSendSchema.safeParse(body);
 
   if (!parsed.success) {
@@ -24,39 +40,36 @@ export async function POST(request: Request) {
   }
 
   const { identifier, purpose } = parsed.data;
-  const kind = detectIdentifier(identifier);
 
-  try {
-    const account =
-      kind === "email"
-        ? await db.patientAccount.findUnique({
-            where: { email: identifier.toLowerCase() },
-          })
-        : await db.patientAccount.findUnique({
-            where: { phone: normalizePhone(identifier) ?? "" },
-          });
-
-    if (!account) {
-      return NextResponse.json(
-        { ok: false, error: "AUTH_ACCOUNT_NOT_FOUND" },
-        { status: 404 }
-      );
+  const { status, data } = await orchardFetch<OrchardOtpResponse>(
+    "/auth/otp/send",
+    {
+      method: "POST",
+      body: JSON.stringify({ identifier, purpose }),
     }
+  );
 
-    const { code, expiresAt } = await issueOtp(account.id, purpose);
-
-    return NextResponse.json({
-      ok: true,
-      data: {
-        expiresInSec: Math.round((expiresAt.getTime() - Date.now()) / 1000),
-        ...(devCodeEnabled() ? { devCode: code } : {}),
-      },
-    });
-  } catch (error) {
-    console.error("[auth/otp/send]", error);
+  if (status !== 200 || !data) {
+    const error = (data as { error?: string } | null)?.error;
     return NextResponse.json(
-      { ok: false, error: "AUTH_SERVER_ERROR" },
-      { status: 500 }
+      { ok: false, error: mapAuthError(error) },
+      { status: status === 0 ? 502 : status === 200 ? 400 : status }
     );
   }
+
+  let expiresInSec: number | undefined;
+  if (data.expiresAtUtc) {
+    const expiresAt = new Date(data.expiresAtUtc).getTime();
+    if (Number.isFinite(expiresAt)) {
+      expiresInSec = Math.max(30, Math.round((expiresAt - Date.now()) / 1000));
+    }
+  }
+
+  return NextResponse.json({
+    ok: true,
+    data: {
+      expiresInSec,
+      ...(data.debugCode ? { devCode: data.debugCode } : {}),
+    },
+  });
 }

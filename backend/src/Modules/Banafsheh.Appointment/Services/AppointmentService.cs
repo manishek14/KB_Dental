@@ -272,11 +272,13 @@ public class AppointmentService : IAppointmentService
             return new CancelResult(false, "too_late_to_cancel", null);
         }
 
-        // Penalty applies inside the PenaltyWindowHours window (also for staff cancellations).
-        var penalty = minutesUntilStart < ClinicConstants.CancellationPolicy.PenaltyWindowHours * 60
+        // Cancellation policy: paid appointments cancelled before the 1-hour cutoff
+        // incur a 15% penalty (85% refundable); free consultations refund nothing.
+        // Clinic-side cancellations never penalise the patient.
+        var penalty = !isStaff && record.Price > 0
             ? Math.Round(record.Price * ClinicConstants.CancellationPolicy.PenaltyPercent / 100m, 2)
             : 0m;
-        var refund = record.Price - penalty;
+        var refund = isStaff ? record.Price : record.Price - penalty;
         var newStatus = isStaff
             ? ClinicConstants.AppointmentStatuses.CancelledByClinic
             : ClinicConstants.AppointmentStatuses.CancelledByPatient;
@@ -370,13 +372,10 @@ public class AppointmentService : IAppointmentService
 
         if (isCancellation)
         {
-            var minutesUntilStart = (record.StartTime - DateTime.UtcNow).TotalMinutes;
-            var penalty = minutesUntilStart < ClinicConstants.CancellationPolicy.PenaltyWindowHours * 60
-                ? Math.Round(record.Price * ClinicConstants.CancellationPolicy.PenaltyPercent / 100m, 2)
-                : 0m;
-
-            record.PenaltyAmount = penalty;
-            record.RefundAmount = record.Price - penalty;
+            // Status changes are staff-only, so this is a clinic-side cancellation:
+            // no penalty, the full amount is refundable.
+            record.PenaltyAmount = 0m;
+            record.RefundAmount = record.Price;
             record.CancelledAtUtc = now;
             record.CancellationReason = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         }

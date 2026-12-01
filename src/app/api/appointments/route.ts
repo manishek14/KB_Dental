@@ -1,39 +1,132 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import {
+  getOrchardServices,
+  getValidAccessToken,
+  orchardFetch,
+} from "@/lib/api/orchard-server";
+import { normalizePhone } from "@/lib/auth/phone";
+
+export const dynamic = "force-dynamic";
 
 /**
- * Appointment booking endpoint (skeleton).
- * Validates the payload server-side and returns a tracking reference.
- * TODO: Forward to the Orchard Core backend (Banafsheh.Appointment module)
- * once the backend host is deployed; see lib/api/endpoints.ts.
+ * Real appointment booking (Banafsheh.Appointment on Orchard).
+ * POST /api/appointments -> Orchard POST /api/appointments
+ * (guest or logged-in; when the visitor has an Orchard session the booking is
+ * linked to their patient account automatically).
+ *
+ * Incoming payload keeps the frontend shape; the Next route resolves the
+ * service details (name/duration/price) from the real clinic data so the
+ * client cannot tamper with prices.
  */
 
-const appointmentSchema = z.object({
-  fullName: z.string().min(3),
-  phone: z.string().regex(/^(\+98|0)?9\d{9}$/),
-  service: z.string().min(1),
-  preferredDate: z.string().optional(),
+const createSchema = z.object({
+  fullName: z.string().trim().min(3).max(80),
+  phone: z
+    .string()
+    .transform((value) => normalizePhone(value) ?? value)
+    .refine((value) => /^09\d{9}$/),
+  email: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((value) => value.includes("@"))
+    .optional()
+    .or(z.literal("").transform(() => undefined)),
+  serviceId: z.string().min(1).max(64),
+  doctorUserId: z.string().min(1).max(64),
+  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  startMinutes: z.coerce.number().int().min(0).max(1439),
   notes: z.string().max(500).optional(),
 });
 
+interface OrchardAppointmentDto {
+  appointmentId?: string;
+  status?: string;
+  date?: string;
+  startMinutes?: number;
+  price?: number;
+  [key: string]: unknown;
+}
+
+function trackingCode(appointmentId: string): string {
+  return `APT-${appointmentId.replace(/-/g, "").slice(0, 8).toUpperCase()}`;
+}
+
 export async function POST(request: NextRequest) {
   const body: unknown = await request.json().catch(() => null);
+  const parsed = createSchema.safeParse(body);
 
-  const parsed = appointmentSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      {
-        ok: false,
-        errors: parsed.error.issues.map((issue) => ({
-          path: issue.path.join("."),
-          message: issue.message,
-        })),
-      },
+      { ok: false, error: "APPOINTMENT_VALIDATION_FAILED" },
       { status: 400 }
     );
   }
 
-  const reference = `APT-${Date.now().toString(36).toUpperCase()}`;
+  const { fullName, phone, email, serviceId, doctorUserId, date, startMinutes, notes } =
+    parsed.data;
 
-  return NextResponse.json({ ok: true, reference }, { status: 201 });
+  const services = await getOrchardServices();
+  const service = services.find((s) => s.contentItemId === serviceId);
+
+  if (!service) {
+    return NextResponse.json(
+      { ok: false, error: "APPOINTMENT_SERVICE_NOT_FOUND" },
+      { status: 400 }
+    );
+  }
+
+  const accessToken = await getValidAccessToken();
+
+  const { status, data } = await orchardFetch<OrchardAppointmentDto>(
+    "/appointments",
+    {
+      method: "POST",
+      headers: accessToken
+        ? { Authorization: `Bearer ${accessToken}` }
+        : {},
+      body: JSON.stringify({
+        PatientName: fullName,
+        PatientPhone: phone,
+        GuestEmail: email ?? undefined,
+        DoctorUserId: doctorUserId,
+        ServiceId: service.contentItemId,
+        ServiceName: service.title,
+        DurationMinutes: service.durationMinutes || 30,
+        Price: service.price ?? 0,
+        Date: date,
+        StartMinutes: startMinutes,
+        Note: notes || undefined,
+      }),
+    }
+  );
+
+  if (status === 409) {
+    return NextResponse.json(
+      { ok: false, error: "APPOINTMENT_SLOT_UNAVAILABLE" },
+      { status: 409 }
+    );
+  }
+
+  if (status !== 200 || !data?.appointmentId) {
+    const error = (data as { error?: string } | null)?.error;
+    console.error("[appointments] orchard error", status, error);
+    return NextResponse.json(
+      { ok: false, error: "APPOINTMENT_SERVER_ERROR" },
+      { status: status === 0 ? 502 : status === 200 ? 400 : status }
+    );
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      data: {
+        reference: trackingCode(data.appointmentId),
+        appointmentId: data.appointmentId,
+        status: data.status ?? "Pending",
+      },
+    },
+    { status: 201 }
+  );
 }

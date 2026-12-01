@@ -1,24 +1,42 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { verifyOtp } from "@/lib/auth/otp";
+import { z } from "zod";
 import {
-  SESSION_COOKIE,
-  createSession,
-  sessionCookieOptions,
-} from "@/lib/auth/session";
-import { otpVerifySchema } from "@/lib/auth/validation";
-import { detectIdentifier, normalizePhone } from "@/lib/auth/phone";
+  mapAuthError,
+  orchardFetch,
+  saveAuthTokens,
+  type OrchardLoginResponse,
+} from "@/lib/api/orchard-server";
+import { normalizePhone } from "@/lib/auth/phone";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Banafsheh.Identity — verify a mobile OTP.
- * `register` purpose marks the mobile as verified; `login` purpose
- * signs the patient in. Both create a session cookie on success.
+ * Banafsheh.Identity (real Orchard backend) — verify a mobile OTP.
+ *   purpose "register" -> POST /api/auth/verify-otp { PhoneNumber, code }
+ *   purpose "login"    -> POST /api/auth/login { identifier, OtpCode }
+ * Both return the Orchard JWT pair, stored in httpOnly cookies on success.
  */
+
+const otpVerifySchema = z
+  .object({
+    identifier: z.string().trim().min(3).max(120),
+    code: z.string().trim().regex(/^\d{6}$/),
+    purpose: z.enum(["login", "register"]).default("login"),
+  })
+  .strict();
+
+function toSessionUser(me: OrchardLoginResponse["user"]) {
+  return {
+    id: me.userId,
+    fullName: me.fullName || me.userName,
+    phone: me.phoneNumber ?? "",
+    email: me.email ?? null,
+    roles: Array.isArray(me.roles) ? me.roles : [],
+  };
+}
+
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = otpVerifySchema.safeParse(body);
 
   if (!parsed.success) {
@@ -29,61 +47,37 @@ export async function POST(request: Request) {
   }
 
   const { identifier, code, purpose } = parsed.data;
-  const kind = detectIdentifier(identifier);
 
-  try {
-    const account =
-      kind === "email"
-        ? await db.patientAccount.findUnique({
-            where: { email: identifier.toLowerCase() },
-          })
-        : await db.patientAccount.findUnique({
-            where: { phone: normalizePhone(identifier) ?? "" },
-          });
+  const { status, data } =
+    purpose === "register"
+      ? await orchardFetch<OrchardLoginResponse>("/auth/verify-otp", {
+          method: "POST",
+          body: JSON.stringify({
+            PhoneNumber: normalizePhone(identifier) ?? identifier,
+            code,
+          }),
+        })
+      : await orchardFetch<OrchardLoginResponse>("/auth/login", {
+          method: "POST",
+          body: JSON.stringify({ identifier, OtpCode: code }),
+        });
 
-    if (!account) {
-      return NextResponse.json(
-        { ok: false, error: "AUTH_ACCOUNT_NOT_FOUND" },
-        { status: 404 }
-      );
-    }
-
-    const result = await verifyOtp(account.id, purpose, code);
-    if (!result.ok) {
-      return NextResponse.json(
-        { ok: false, error: result.error },
-        { status: 400 }
-      );
-    }
-
-    if (purpose === "register" && !account.mobileVerified) {
-      await db.patientAccount.update({
-        where: { id: account.id },
-        data: { mobileVerified: true },
-      });
-    }
-
-    const token = await createSession(account.id);
-    const store = await cookies();
-    store.set(SESSION_COOKIE, token, sessionCookieOptions);
-
-    return NextResponse.json({
-      ok: true,
-      data: {
-        user: {
-          id: account.id,
-          fullName: account.fullName,
-          phone: account.phone,
-          email: account.email,
-          roles: ["Patient"],
-        },
-      },
-    });
-  } catch (error) {
-    console.error("[auth/otp/verify]", error);
+  if (status !== 200 || !data?.tokens?.accessToken) {
+    const error = (data as { error?: string } | null)?.error;
     return NextResponse.json(
-      { ok: false, error: "AUTH_SERVER_ERROR" },
-      { status: 500 }
+      { ok: false, error: mapAuthError(error, "AUTH_INVALID_OTP") },
+      { status: status === 0 ? 502 : status === 200 ? 400 : status }
     );
   }
+
+  await saveAuthTokens({
+    accessToken: data.tokens.accessToken,
+    refreshToken: data.tokens.refreshToken,
+    accessTokenExpiresAtUtc: data.tokens.accessTokenExpiresAtUtc,
+  });
+
+  return NextResponse.json({
+    ok: true,
+    data: { user: toSessionUser(data.user) },
+  });
 }

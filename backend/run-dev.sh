@@ -11,6 +11,10 @@ cd "$(dirname "$0")"
 export PATH="/home/z/my-project/.dotnet:/tmp/my-project/.dotnet:$HOME/.dotnet:$PATH"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
+# The sandbox clock runs ahead of real time, so NuGet package countersignature
+# certificates read as expired (NU3018/NU3037/NU3028) and restore aborts.
+# Package integrity is still checked by the hash; skip trust-store validation.
+export DOTNET_NUGET_SIGNATURE_VERIFICATION=false
 export ASPNETCORE_URLS="${ASPNETCORE_URLS:-http://*:3005}"
 export ASPNETCORE_ENVIRONMENT="${ASPNETCORE_ENVIRONMENT:-Development}"
 

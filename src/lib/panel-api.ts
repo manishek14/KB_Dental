@@ -30,8 +30,10 @@ async function postAction(action: PanelAction) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(action),
   });
-  const json = (await res.json()) as { ok: boolean };
-  if (!res.ok || !json.ok) throw new Error("PANEL_ACTION_FAILED");
+  const json = (await res.json()) as { ok: boolean; error?: string };
+  if (!res.ok || !json.ok) {
+    throw new Error(json.error ?? "PANEL_ACTION_FAILED");
+  }
   return json;
 }
 

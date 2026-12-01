@@ -2,6 +2,7 @@
 
 import { CalendarPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -10,6 +11,7 @@ import {
   PanelPageHeader,
   filterAppointments,
 } from "@/components/panel/panel-ui";
+import { usePanelAction } from "@/lib/panel-api";
 import type { PanelOverview } from "@/lib/panel-types";
 
 export function AppointmentsView({
@@ -20,6 +22,27 @@ export function AppointmentsView({
   onBook: () => void;
 }) {
   const t = useTranslations("panel");
+  const cancelAction = usePanelAction();
+
+  async function handleCancel(appointment: { id: string }) {
+    try {
+      await cancelAction.mutateAsync({
+        type: "appointment.cancel",
+        id: appointment.id,
+      });
+      toast.success(t("appointments.cancelSuccess"));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      if (message.includes("APPOINTMENT_TOO_LATE")) {
+        toast.error(t("appointments.cancelTooLate"));
+      } else if (message.includes("APPOINTMENT_INVALID_STATUS")) {
+        toast.error(t("appointments.cancelInvalidStatus"));
+      } else {
+        toast.error(t("appointments.cancelFailed"));
+      }
+      throw error;
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -50,7 +73,10 @@ export function AppointmentsView({
             </TabsList>
             {(["all", "upcoming", "past"] as const).map((tab) => (
               <TabsContent key={tab} value={tab} className="mt-4">
-                <AppointmentsTable rows={filterAppointments(data.appointments, tab)} />
+                <AppointmentsTable
+                  rows={filterAppointments(data.appointments, tab)}
+                  onCancel={handleCancel}
+                />
               </TabsContent>
             ))}
           </Tabs>

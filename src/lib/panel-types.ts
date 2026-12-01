@@ -91,4 +91,5 @@ export interface PanelOverview {
 export type PanelAction =
   | { type: "message.read"; id: string }
   | { type: "invoice.pay"; id: string }
+  | { type: "appointment.cancel"; id: string }
   | { type: "settings.update"; smsReminder?: boolean; emailNotices?: boolean };

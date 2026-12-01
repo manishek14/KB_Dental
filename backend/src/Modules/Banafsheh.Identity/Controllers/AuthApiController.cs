@@ -76,6 +76,41 @@ public class AuthApiController : ControllerBase
         return ok ? Ok(response) : BadRequest(new { error });
     }
 
+    /// <summary>
+    /// Alias used by the Next.js frontend: sends a mobile OTP. Purpose
+    /// "register" re-issues the registration verification code; anything
+    /// else (or empty) sends a passwordless login code.
+    /// </summary>
+    [HttpPost("otp/send")]
+    [ProducesResponseType(typeof(OtpIssuedResponse), 200)]
+    [ProducesResponseType(400)]
+    public async Task<IActionResult> SendOtp([FromBody] RequestOtpRequest request)
+    {
+        var purpose = string.IsNullOrWhiteSpace(request.Purpose)
+            ? OtpCodeRecord.PurposeLogin
+            : request.Purpose.Trim();
+
+        (bool ok, string? error, OtpIssuedResponse? response) = string.Equals(
+                purpose, OtpCodeRecord.PurposeRegister, StringComparison.OrdinalIgnoreCase)
+            ? await _authService.ResendRegistrationOtpAsync(request.Identifier)
+            : await _authService.RequestOtpAsync(request);
+
+        return ok ? Ok(response) : BadRequest(new { error });
+    }
+
+    /// <summary>
+    /// Detection step of the login UI: given an email or mobile identifier,
+    /// returns which sign-in methods are available (password, OTP + masked mobile).
+    /// </summary>
+    [HttpPost("identify")]
+    [ProducesResponseType(typeof(IdentifyResponse), 200)]
+    [ProducesResponseType(400)]
+    public async Task<IActionResult> Identify([FromBody] IdentifyRequest request)
+    {
+        var (ok, error, response) = await _authService.IdentifyAsync(request.Identifier);
+        return ok ? Ok(response) : BadRequest(new { error });
+    }
+
     /// <summary>Exchanges a valid refresh token for a new token pair (rotation).</summary>
     [HttpPost("refresh")]
     [ProducesResponseType(typeof(AuthTokens), 200)]

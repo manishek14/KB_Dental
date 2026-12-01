@@ -1,0 +1,157 @@
+/*
+ * Banafsheh Dental Clinic — Orchard Admin theme override.
+ * Primary brand color: #104E6F (strong elegant blue).
+ *
+ * Injected into every Orchard admin HTML page (Admin, Login, etc.) by
+ * BanafshehAdminThemeMiddleware. TheAdmin is built on Bootstrap 5, so the
+ * retheme is applied through the standard Bootstrap CSS custom properties
+ * plus targeted component overrides — no Orchard internals are patched.
+ */
+
+:root,
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+    --bs-primary: #104e6f;
+    --bs-primary-rgb: 16, 78, 111;
+    --bs-primary-bg-subtle: #d7e5ed;
+    --bs-primary-border-subtle: #aecadb;
+    --bs-primary-text-emphasis: #0b3852;
+
+    --bs-link-color: #104e6f;
+    --bs-link-color-rgb: 16, 78, 111;
+    --bs-link-hover-color: #0b3852;
+    --bs-link-hover-color-rgb: 11, 56, 82;
+
+    /* TheAdmin sidebar / selection accents follow the brand blue. */
+    --oc-selected-indicator-color: #104e6f;
+    --oc-admin-menu-bg-color: #0b3852;
+    --oc-admin-menu-font-color: #cfe0ea;
+    --oc-admin-menu-font-color-hover: #ffffff;
+    --oc-admin-menu-item-bg-color: #0b3852;
+    --oc-admin-menu-item-font-color: #cfe0ea;
+    --oc-admin-menu-item-font-color-active: #ffffff;
+    --oc-scrollbar-color: #104e6f;
+}
+
+/* ----- Buttons ----- */
+
+.btn-primary {
+    --bs-btn-bg: #104e6f;
+    --bs-btn-border-color: #104e6f;
+    --bs-btn-hover-bg: #0b3d58;
+    --bs-btn-hover-border-color: #0a3852;
+    --bs-btn-focus-shadow-rgb: 16, 78, 111;
+    --bs-btn-active-bg: #093249;
+    --bs-btn-active-border-color: #093249;
+    --bs-btn-disabled-bg: #104e6f;
+    --bs-btn-disabled-border-color: #104e6f;
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #104e6f;
+    --bs-btn-border-color: #104e6f;
+    --bs-btn-hover-bg: #104e6f;
+    --bs-btn-hover-border-color: #104e6f;
+    --bs-btn-active-bg: #0b3d58;
+    --bs-btn-active-border-color: #0b3d58;
+    --bs-btn-focus-shadow-rgb: 16, 78, 111;
+    --bs-btn-disabled-color: #104e6f;
+    --bs-btn-disabled-border-color: #104e6f;
+}
+
+.btn-check:checked + .btn,
+.btn-check + .btn:hover {
+    outline-color: #104e6f;
+}
+
+/* ----- Text / background / border utilities ----- */
+
+.text-primary {
+    color: #104e6f !important;
+}
+
+.bg-primary {
+    background-color: #104e6f !important;
+}
+
+.border-primary {
+    border-color: #104e6f !important;
+}
+
+.link-primary {
+    color: #104e6f !important;
+}
+
+/* ----- Badges / alerts / pills ----- */
+
+.badge.text-bg-primary {
+    background-color: #104e6f !important;
+}
+
+.alert-primary {
+    --bs-alert-color: #0b3852;
+    --bs-alert-bg: #d7e5ed;
+    --bs-alert-border-color: #aecadb;
+    --bs-alert-link-color: #0b3852;
+}
+
+.list-group-item.active {
+    background-color: #104e6f;
+    border-color: #104e6f;
+}
+
+.nav-link.active,
+.nav-pills .nav-link.active,
+.page-item.active .page-link {
+    background-color: #104e6f;
+    border-color: #104e6f;
+    color: #fff;
+}
+
+.page-link {
+    color: #104e6f;
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+    background-color: #104e6f;
+}
+
+.form-check-input:checked,
+.form-check-input[type="checkbox"]:checked {
+    background-color: #104e6f;
+    border-color: #104e6f;
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: #4f81a0;
+    box-shadow: 0 0 0 0.25rem rgba(16, 78, 111, 0.25);
+}
+
+/* ----- TheAdmin shell ----- */
+
+/* Active menu entries: keep the hover/active surfaces on-brand. */
+.oc-menu .nav-item.active > a,
+.oc-menu .nav-item > a.active,
+.oc-menu a.active {
+    color: #ffffff;
+    background-color: #104e6f;
+}
+
+/* The top action bar of the admin shell. */
+.oc-admin-header,
+.admin-header {
+    border-bottom: 3px solid #104e6f;
+}
+
+/* Selected list rows / tables follow the primary color. */
+.table > :not(caption) > * > * .form-check-input:checked {
+    background-color: #104e6f;
+    border-color: #104e6f;
+}
+
+/* Login screen branding. */
+.oc-login-card .btn-primary {
+    background-color: #104e6f;
+}

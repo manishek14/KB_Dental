@@ -22,5 +22,8 @@ public class Startup : StartupBase
 
         services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<IPatientDashboardService, PatientDashboardService>();
+
+        // Idempotent demo-data seeding on shell activation.
+        services.AddScoped<OrchardCore.Modules.IModularTenantEvents, AppointmentSeeder>();
     }
 }

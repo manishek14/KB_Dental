@@ -1,18 +1,50 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { hashPassword } from "@/lib/auth/crypto";
-import { devCodeEnabled, issueOtp } from "@/lib/auth/otp";
-import { registerSchema } from "@/lib/auth/validation";
+import { z } from "zod";
+import {
+  mapAuthError,
+  orchardFetch,
+} from "@/lib/api/orchard-server";
+import { normalizePhone } from "@/lib/auth/phone";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Banafsheh.Identity — register step 1 (info).
- * Creates the patient account (mobile-first; email optional) and issues
- * the mobile OTP for step 2 (verification).
+ * Banafsheh.Identity (real Orchard backend) — register step 1.
+ * Forwards the payload to POST /api/auth/register on Orchard:
+ *   { fullName, PhoneNumber, password, locale }  (email optional)
+ * The Orchard response carries the dev OTP code (no SMS provider configured),
+ * which is returned as `devCode` exactly like before.
  */
+
+const registerSchema = z
+  .object({
+    fullName: z.string().trim().min(3).max(80),
+    phone: z
+      .string()
+      .transform((value) => normalizePhone(value) ?? value)
+      .refine((value) => /^09\d{9}$/.test(value)),
+    email: z
+      .string()
+      .trim()
+      .max(120)
+      .refine((value) => value.includes("@"))
+      .optional()
+      .or(z.literal("").transform(() => undefined)),
+    password: z.string().min(8).max(72),
+    locale: z.enum(["fa", "en", "ar"]).default("fa"),
+  })
+  .strict();
+
+interface OrchardRegisterResponseShape {
+  userId?: string;
+  phoneNumber?: string;
+  message?: string;
+  debugCode?: string | null;
+  otpExpiresAtUtc?: string;
+}
+
 export async function POST(request: Request) {
-  const body = await request.json().catch(() => null);
+  const body: unknown = await request.json().catch(() => null);
   const parsed = registerSchema.safeParse(body);
 
   if (!parsed.success) {
@@ -24,55 +56,49 @@ export async function POST(request: Request) {
 
   const { fullName, phone, email, password, locale } = parsed.data;
 
-  try {
-    const existing = await db.patientAccount.findUnique({ where: { phone } });
-    if (existing) {
-      return NextResponse.json(
-        { ok: false, error: "AUTH_PHONE_TAKEN" },
-        { status: 409 }
-      );
-    }
-
-    if (email) {
-      const emailTaken = await db.patientAccount.findUnique({
-        where: { email },
-      });
-      if (emailTaken) {
-        return NextResponse.json(
-          { ok: false, error: "AUTH_EMAIL_TAKEN" },
-          { status: 409 }
-        );
-      }
-    }
-
-    const account = await db.patientAccount.create({
-      data: {
+  const { status, data } = await orchardFetch<OrchardRegisterResponseShape>(
+    "/auth/register",
+    {
+      method: "POST",
+      // Orchard contract (confirmed live): PhoneNumber is capitalized,
+      // fullName/password lowercase both bind case-insensitively.
+      body: JSON.stringify({
         fullName,
-        phone,
-        email: email ?? null,
-        passwordHash: hashPassword(password),
+        PhoneNumber: phone,
+        password,
         locale,
-      },
-    });
+        ...(email ? { Email: email } : {}),
+      }),
+    }
+  );
 
-    const { code, expiresAt } = await issueOtp(account.id, "register");
-
+  if (status !== 200 || !data?.userId) {
+    const error = (data as { error?: string } | null)?.error;
+    console.error("[auth/register] orchard error", status, error);
     return NextResponse.json(
-      {
-        ok: true,
-        data: {
-          phone,
-          expiresInSec: Math.round((expiresAt.getTime() - Date.now()) / 1000),
-          ...(devCodeEnabled() ? { devCode: code } : {}),
-        },
-      },
-      { status: 201 }
-    );
-  } catch (error) {
-    console.error("[auth/register]", error);
-    return NextResponse.json(
-      { ok: false, error: "AUTH_SERVER_ERROR" },
-      { status: 500 }
+      { ok: false, error: mapAuthError(error) },
+      { status: status === 0 ? 502 : status === 200 ? 400 : status }
     );
   }
+
+  let expiresInSec: number | undefined;
+  if (data.otpExpiresAtUtc) {
+    const expiresAt = new Date(data.otpExpiresAtUtc).getTime();
+    if (Number.isFinite(expiresAt)) {
+      expiresInSec = Math.max(30, Math.round((expiresAt - Date.now()) / 1000));
+    }
+  }
+
+  return NextResponse.json(
+    {
+      ok: true,
+      data: {
+        userId: data.userId,
+        phone: data.phoneNumber ?? phone,
+        expiresInSec,
+        ...(data.debugCode ? { devCode: data.debugCode } : {}),
+      },
+    },
+    { status: 201 }
+  );
 }

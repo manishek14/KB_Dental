@@ -24,6 +24,12 @@ public interface IAuthService
 
     Task<(bool Ok, string? Error, OtpIssuedResponse? Response)> RequestOtpAsync(RequestOtpRequest request);
 
+    /// <summary>Resends the registration verification OTP (unverified accounts).</summary>
+    Task<(bool Ok, string? Error, OtpIssuedResponse? Response)> ResendRegistrationOtpAsync(string identifier);
+
+    /// <summary>Detects the login flow for an identifier (email or mobile).</summary>
+    Task<(bool Ok, string? Error, IdentifyResponse? Response)> IdentifyAsync(string identifier);
+
     Task<(bool Ok, AuthTokens? Tokens)> RefreshAsync(string refreshToken);
 
     Task LogoutAsync(string? refreshToken);
@@ -290,6 +296,104 @@ public class AuthService : IAuthService
     }
 
     // ----- Refresh / Logout -----
+
+    /// <summary>
+    /// Re-issues the registration OTP for an account that has not completed
+    /// mobile verification yet (step 2 of the two-step registration).
+    /// </summary>
+    public async Task<(bool Ok, string? Error, OtpIssuedResponse? Response)> ResendRegistrationOtpAsync(string identifier)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return (false, "identifier_required", null);
+        }
+
+        PatientProfileRecord? profile;
+        if (PhoneNormalizer.IsEmail(identifier))
+        {
+            var user = await _userManager.FindByEmailAsync(identifier);
+            profile = user is null ? null : await FindProfileAsync((user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName);
+        }
+        else
+        {
+            var phone = PhoneNormalizer.Normalize(identifier);
+            profile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+        }
+
+        if (profile is null)
+        {
+            return (false, "user_not_found", null);
+        }
+
+        if (profile.IsVerified)
+        {
+            return (false, "already_verified", null);
+        }
+
+        var otp = await _otpService.IssueAsync(profile.NormalizedPhoneNumber, OtpCodeRecord.PurposeRegister);
+        return (true, null, new OtpIssuedResponse(
+            "A new verification code was sent by SMS.", otp.DebugCode, otp.ExpiresAtUtc));
+    }
+
+    /// <summary>
+    /// Detection step of the login UI: returns the available sign-in methods
+    /// (password and/or OTP to the masked mobile) for an identifier.
+    /// </summary>
+    public async Task<(bool Ok, string? Error, IdentifyResponse? Response)> IdentifyAsync(string identifier)
+    {
+        if (string.IsNullOrWhiteSpace(identifier))
+        {
+            return (false, "identifier_required", null);
+        }
+
+        IUser? user;
+        PatientProfileRecord? profile;
+        string kind;
+
+        if (PhoneNormalizer.IsEmail(identifier))
+        {
+            kind = "Email";
+            user = await _userManager.FindByEmailAsync(identifier.Trim());
+            profile = user is null ? null : await FindProfileAsync((user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName);
+        }
+        else
+        {
+            kind = "Phone";
+            var phone = PhoneNormalizer.Normalize(identifier);
+            profile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+            user = profile is not null
+                ? await _userManager.FindByIdAsync(profile.UserId)
+                : await _userManager.FindByNameAsync(phone);
+        }
+
+        if (user is null)
+        {
+            return (true, null, new IdentifyResponse(
+                Found: false, Kind: kind, HasPassword: false, MaskedPhone: null, IsVerified: false));
+        }
+
+        var maskedPhone = MaskPhone(profile?.NormalizedPhoneNumber);
+
+        return (true, null, new IdentifyResponse(
+            Found: true,
+            Kind: kind,
+            HasPassword: await _userManager.HasPasswordAsync(user),
+            MaskedPhone: maskedPhone,
+            IsVerified: profile?.IsVerified ?? false));
+    }
+
+    /// <summary>Masks a mobile number as 0912***2233 for safe display.</summary>
+    public static string MaskPhone(string? phone)
+    {
+        if (string.IsNullOrWhiteSpace(phone) || phone.Length < 8)
+        {
+            return phone ?? string.Empty;
+        }
+
+        return string.Concat(phone.AsSpan(0, 4), "***", phone.AsSpan(phone.Length - 4));
+    }
 
     public async Task<(bool Ok, AuthTokens? Tokens)> RefreshAsync(string refreshToken)
     {

@@ -288,8 +288,20 @@
       "nameRequired": "Please enter your full name (at least 3 characters).",
       "phoneInvalid": "Enter a valid mobile number (e.g. 09123456789).",
       "serviceRequired": "Please select a service.",
-      "notesTooLong": "Notes must be 500 characters or less."
-    }
+      "notesTooLong": "Notes must be 500 characters or less.",
+      "doctorRequired": "Please choose a doctor.",
+      "dateRequired": "Please choose an appointment date."
+    },
+    "doctor": "Doctor",
+    "doctorPlaceholder": "Choose a doctor",
+    "date": "Appointment date",
+    "loading": "Loading...",
+    "slotsTitle": "Available times",
+    "noSlots": "No open slots for this date. Please pick another day.",
+    "slotUnavailable": "This time is no longer available.",
+    "slotsLoadError": "Could not load available times. Please try again.",
+    "reloadSlots": "Show available times",
+    "confirmBooking": "Book at {time}"
   },
   "contact": {
     "title": "Contact information",
@@ -795,7 +807,16 @@
         "time": "Time",
         "duration": "Length",
         "status": "Status"
-      }
+      },
+      "cancel": "Cancel",
+      "cancelTitle": "Cancel this appointment?",
+      "cancelDescription": "Appointment {code} will be cancelled. Per clinic policy, paid appointments incur a 15% penalty (85% refunded). Cancellation is possible until one hour before the appointment.",
+      "cancelKeep": "Keep appointment",
+      "cancelConfirm": "Yes, cancel it",
+      "cancelSuccess": "The appointment was cancelled.",
+      "cancelTooLate": "Cancellation is no longer possible; less than one hour remains.",
+      "cancelInvalidStatus": "This appointment cannot be cancelled.",
+      "cancelFailed": "Cancellation failed. Please try again."
     },
     "treatment": {
       "title": "My treatment plan",
@@ -968,7 +989,10 @@
       "AUTH_CODE_LOCKED": "Too many attempts. Please try again later.",
       "AUTH_CODE_MISMATCH": "The verification code is incorrect.",
       "AUTH_SERVER_ERROR": "Unexpected server error. Please try again.",
-      "NETWORK": "Could not reach the server. Check your connection."
+      "NETWORK": "Could not reach the server. Check your connection.",
+      "AUTH_INVALID_OTP": "The verification code is invalid or expired.",
+      "AUTH_ACCOUNT_NOT_VERIFIED": "Your account is not verified yet; verify the code first.",
+      "AUTH_ALREADY_VERIFIED": "This account is already verified; please sign in."
     }
   }
 }
