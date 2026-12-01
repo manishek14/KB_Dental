@@ -6,8 +6,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 # Project-local runtime survives sandbox reboots; $HOME/.dotnet is the legacy path.
+# /tmp/my-project/.dotnet is where the sandbox SDK actually lives after reboots.
 # Absolute path is mandatory: $0 may be relative and we cd further down.
-export PATH="/home/z/my-project/.dotnet:$HOME/.dotnet:$PATH"
+export PATH="/home/z/my-project/.dotnet:/tmp/my-project/.dotnet:$HOME/.dotnet:$PATH"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1
 export DOTNET_NOLOGO=1
 export ASPNETCORE_URLS="${ASPNETCORE_URLS:-http://*:3005}"
@@ -25,6 +26,13 @@ if [ -f publish-full/Banafsheh.Web.dll ]; then
   # and wwwroot resolve exactly like the historical bin/Debug layout.
   cd src/Banafsheh.Web
   exec dotnet ../../publish-full/Banafsheh.Web.dll
+fi
+# Self-contained publish (what the deployment pipeline ships): brings its own
+# dotnet runtime, so it also works on hosts without an SDK.
+if [ -f publish-production/Banafsheh.Web.dll ]; then
+  chmod +x publish-production/dotnet-runtime/dotnet 2>/dev/null || true
+  cd src/Banafsheh.Web
+  exec ../../publish-production/dotnet-runtime/dotnet ../../publish-production/Banafsheh.Web.dll
 fi
 
 exec dotnet run --project src/Banafsheh.Web -c Debug --no-launch-profile

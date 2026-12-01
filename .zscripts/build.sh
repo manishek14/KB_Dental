@@ -129,6 +129,18 @@ if [ -d ".next/static" ]; then
     cp -r .next/static "$BUILD_DIR/next-service-dist/.next/"
 fi
 
+# 精简 standalone 运行时体积（部署包瘦身，均不影响运行）：
+#  - typescript 仅构建期需要，standalone server.js 运行时不加载；
+#  - sharp(@img) 只保留 linux-x64 原生二进制，部署宿主机为 linux-x64。
+if [ -d "$BUILD_DIR/next-service-dist/node_modules/typescript" ]; then
+    echo "  - 精简 standalone: 移除 typescript（仅构建期需要）"
+    rm -rf "$BUILD_DIR/next-service-dist/node_modules/typescript"
+fi
+if [ -d "$BUILD_DIR/next-service-dist/node_modules/@img" ]; then
+    echo "  - 精简 standalone: 移除非 linux-x64 的 sharp 二进制"
+    find "$BUILD_DIR/next-service-dist/node_modules/@img" -mindepth 1 -maxdepth 1 -type d ! -name "*linux-x64*" -exec rm -rf {} + 2>/dev/null || true
+fi
+
 # 复制 public 目录
 if [ -d "public" ]; then
     echo "  - 复制 public"
@@ -144,6 +156,50 @@ PROJECT_DIR="$NEXTJS_PROJECT_DIR" BUILD_DIR="$BUILD_DIR" \
 # 模板源码不携带 db/custom.db，不能依赖 dev.sh 必须在 Deploy 前成功运行过。
 PROJECT_DIR="$NEXTJS_PROJECT_DIR" BUILD_DIR="$BUILD_DIR" \
     bash "$SCRIPT_DIR/database-runtime-build.sh"
+
+# ---------------------------------------------------------------------------
+# Orchard Core 后端（Banafsheh.Web）— self-contained linux-x64。
+# 部署宿主机没有 .NET 运行时，后端必须以 self-contained 形式随包携带；
+# 否则 Caddy 把 /orchard/* 反代到 localhost:3005 时永远是 502
+# （浏览器表现为 ERR_INVALID_RESPONSE）。
+# 优先复用 backend/publish-production 预发布产物；缺失时若能找到 dotnet SDK
+# 则现场重新发布；两者都不可用才降级为"仅前端"并给出醒目告警。
+# ---------------------------------------------------------------------------
+ORCHARD_PUBLISH_DIR="$NEXTJS_PROJECT_DIR/backend/publish-production"
+if [ -z "${DOTNET_BIN:-}" ]; then
+    DOTNET_BIN=""
+    for _candidate in "/tmp/my-project/.dotnet" "$HOME/.dotnet" "/usr/share/dotnet" "/usr/lib/dotnet" "/opt/dotnet"; do
+        if [ -x "$_candidate/dotnet" ]; then
+            DOTNET_BIN="$_candidate/dotnet"
+            break
+        fi
+    done
+    if [ -z "$DOTNET_BIN" ] && command -v dotnet >/dev/null 2>&1; then
+        DOTNET_BIN="$(command -v dotnet)"
+    fi
+fi
+
+if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -n "$DOTNET_BIN" ]; then
+    echo "🔨 未找到 Orchard 预发布产物，使用 $DOTNET_BIN 现场 self-contained 发布..."
+    (
+        cd "$NEXTJS_PROJECT_DIR/backend" || exit 1
+        DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
+            "$DOTNET_BIN" publish src/Banafsheh.Web -c Release -r linux-x64 --self-contained true -o publish-production
+    ) || echo "⚠️  Orchard dotnet publish 失败，继续后续打包步骤"
+fi
+
+if [ -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ]; then
+    echo "🌱 收集 Orchard Core 后端 → orchard-service-dist"
+    mkdir -p "$BUILD_DIR/orchard-service-dist"
+    cp -r "$ORCHARD_PUBLISH_DIR/." "$BUILD_DIR/orchard-service-dist/"
+    # 去掉 pdb 调试符号，控制部署包体积
+    find "$BUILD_DIR/orchard-service-dist" -name "*.pdb" -delete 2>/dev/null || true
+    chmod +x "$BUILD_DIR/orchard-service-dist/dotnet-runtime/dotnet" 2>/dev/null || true
+    echo "✅ Orchard 后端已入包 ($(du -sh "$BUILD_DIR/orchard-service-dist" | cut -f1))"
+else
+    echo "⚠️  警告: Orchard Core 后端未包含在部署包中（无预发布产物且未找到 dotnet SDK）。"
+    echo "    部署后 /orchard/* 将返回 502；前端部署不受影响。"
+fi
 
 # 复制 Caddyfile（如果存在）
 if [ -f "Caddyfile" ]; then

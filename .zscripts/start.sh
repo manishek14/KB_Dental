@@ -130,6 +130,36 @@ else
     echo "ℹ️  mini-services 目录不存在，跳过"
 fi
 
+# 启动 Orchard Core 后端（自带 .NET 运行时，端口 3005，PathBase=/orchard）。
+# Caddyfile 把 /orchard/* 反代到 localhost:3005；缺失时后端路径为 502。
+if [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
+    echo "🚀 启动 Orchard Core 后端..."
+    chmod +x ./orchard-service-dist/dotnet-runtime/dotnet 2>/dev/null || true
+
+    cd orchard-service-dist/ || exit 1
+    export ASPNETCORE_URLS="http://127.0.0.1:3005"
+    export ASPNETCORE_ENVIRONMENT=Production
+    export DOTNET_ENVIRONMENT=Production
+
+    ./dotnet-runtime/dotnet Banafsheh.Web.dll > ../orchard.log 2>&1 &
+    ORCHARD_PID=$!
+    pids="$pids $ORCHARD_PID"
+
+    sleep 1
+    if kill -0 "$ORCHARD_PID" 2>/dev/null; then
+        echo "✅ Orchard Core 已启动 (PID: $ORCHARD_PID, Port: 3005)"
+        # 首个请求会触发 AutoSetup（SQLite + Banafsheh.Setup recipe）。
+        # 部署启动后主动预热一次，避免首个访客承担 30-60s 的建站等待。
+        # curl 在部署宿主机上不保证存在，bun 一定存在。
+        ( sleep 8; bun -e "fetch('http://127.0.0.1:3005/orchard/').then(r=>console.log('orchard warmup:',r.status)).catch(e=>console.log('orchard warmup skipped'))" >/dev/null 2>&1 ) &
+    else
+        echo "⚠️  Orchard Core 启动失败（详见 /app/orchard.log），/orchard/* 将返回 502"
+    fi
+    cd ../
+else
+    echo "ℹ️  未包含 Orchard Core 后端（orchard-service-dist 缺失），跳过"
+fi
+
 # 启动 Caddy（如果存在 Caddyfile）
 echo "🚀 启动 Caddy..."
 

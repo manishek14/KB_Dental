@@ -61,6 +61,7 @@ server.log
 /.dotnet/
 /backend/publish-full/
 /backend/publish/
+/backend/publish-production/
 # runtime SQLite databases (kept out of VCS; volumes hold data in Docker)
 /db/*.db
 /db/*.db-shm
