@@ -29,6 +29,8 @@ export NEXT_TELEMETRY_DISABLED=1
 
 BUILD_DIR="/tmp/build_fullstack_$BUILD_ID"
 echo "📁 清理并创建构建目录: $BUILD_DIR"
+# 上一次失败构建可能留下残缺目录（线上出现过只剩空目录的案例），进入前彻底清场
+rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
 # 安装依赖。
@@ -206,6 +208,25 @@ if [ -z "${DOTNET_BIN:-}" ]; then
     fi
 fi
 
+# 构建机未预装 dotnet SDK 且 git 内也没有预发布产物时，自举安装 SDK 后现场发布。
+# bun install 能成功说明构建机有外网，SDK 下载（约 220MB）是可用的一次性成本；
+# 这样即使预发布产物不在 git/工作区，部署包也能带上完整 Orchard 后端。
+# 注：若构建机时钟异常导致 NuGet 签名校验误判（NU3018/NU3037/NU3028），
+# 发布步骤会失败——但下方已有兜底逻辑继续打包前端，不会拖死整个部署。
+if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -z "$DOTNET_BIN" ]; then
+    echo "⚙️  构建机未预装 dotnet SDK，尝试自举安装（dotnet-install.sh）..."
+    DOTNET_BOOTSTRAP_DIR="/tmp/dotnet-sdk-8"
+    mkdir -p "$DOTNET_BOOTSTRAP_DIR"
+    if { curl -fsSL https://builds.dotnet.microsoft.com/dotnet/scripts/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+            || curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh; } \
+        && sh /tmp/dotnet-install.sh --channel 8.0 --install-dir "$DOTNET_BOOTSTRAP_DIR" --no-path; then
+        DOTNET_BIN="$DOTNET_BOOTSTRAP_DIR/dotnet"
+        echo "✅ dotnet SDK 自举完成: $DOTNET_BIN"
+    else
+        echo "⚠️  dotnet SDK 自举失败（无外网或下载失败），将跳过 Orchard 后端"
+    fi
+fi
+
 if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -n "$DOTNET_BIN" ]; then
     echo "🔨 未找到 Orchard 预发布产物，使用 $DOTNET_BIN 现场 self-contained 发布..."
     (
@@ -263,6 +284,14 @@ echo "📦 打包构建产物到 $PACKAGE_FILE..."
 cd "$BUILD_DIR" || exit 1
 tar -czf "$PACKAGE_FILE" .
 cd - > /dev/null || exit 1
+
+# 归档完整性校验：部署机上解包失败 = 部署失败，出包前先验一遍
+gzip -t "$PACKAGE_FILE" && echo "✅ 归档完整性校验通过 (gzip -t)" || {
+    echo "❌ 归档校验失败，终止构建（避免带病包上线）"
+    exit 1
+}
+
+echo "📊 构建目录体积: $(du -sh "$BUILD_DIR" | cut -f1)"
 
 # # 清理临时目录
 # rm -rf "$BUILD_DIR"
