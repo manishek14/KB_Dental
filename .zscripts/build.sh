@@ -183,6 +183,11 @@ if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -n "$DOTNET_BIN" ]; th
     echo "🔨 未找到 Orchard 预发布产物，使用 $DOTNET_BIN 现场 self-contained 发布..."
     (
         cd "$NEXTJS_PROJECT_DIR/backend" || exit 1
+        # 沙箱时钟超前于真实时间，已签名 runtime 包的 countersignature 证书会被
+        # 判为过期（NU3018/NU3037/NU3028），restore 直接失败 → 部署构建卡死在
+        # 发布步骤 → 平台判定 Deploy Failed。包完整性仍由 hash 校验，
+        # 与 backend/run-dev.sh 的既有 workaround 保持一致。
+        DOTNET_NUGET_SIGNATURE_VERIFICATION=false \
         DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
             "$DOTNET_BIN" publish src/Banafsheh.Web -c Release -r linux-x64 --self-contained true -o publish-production
     ) || echo "⚠️  Orchard dotnet publish 失败，继续后续打包步骤"

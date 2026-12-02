@@ -11,3 +11,6 @@ App_Data/
 *.db-wal
 logs/
 TestResults/
+
+# dotnet publish output used by deploy packaging (.zscripts/build.sh)
+publish-production/
