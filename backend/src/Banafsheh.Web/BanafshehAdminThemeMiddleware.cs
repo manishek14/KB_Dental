@@ -12,7 +12,7 @@ namespace Banafsheh.Web;
 /// </summary>
 public class BanafshehAdminThemeMiddleware
 {
-    private const string StylesheetPath = "/Banafsheh.Web/admin-theme.css?v=104e6f";
+    private const string StylesheetPath = "/Banafsheh.Web/admin-theme.css?v=orbit-dark-1";
 
     private readonly RequestDelegate _next;
 

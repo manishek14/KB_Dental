@@ -1,157 +1,939 @@
 /*
- * Banafsheh Dental Clinic — Orchard Admin theme override.
- * Primary brand color: #104E6F (strong elegant blue).
+ * Banafsheh Dental Clinic — Orchard Admin theme ("Orbit-inspired" premium dark).
+ * Primary brand color: #104E6F — sidebar #0B3852 — main background #0B1220.
  *
- * Injected into every Orchard admin HTML page (Admin, Login, etc.) by
- * BanafshehAdminThemeMiddleware. TheAdmin is built on Bootstrap 5, so the
- * retheme is applied through the standard Bootstrap CSS custom properties
- * plus targeted component overrides — no Orchard internals are patched.
+ * Injected into EVERY Orchard admin HTML page (Admin shell, login, tenants, …)
+ * by BanafshehAdminThemeMiddleware, loading after TheAdmin/Bootstrap so these
+ * rules win the cascade without patching Orchard internals.
+ *
+ * Strategy — three layers, all var-driven:
+ *   1. Foundation: override the Bootstrap 5.3 color-system custom properties at
+ *      the html/:root level (for every data-bs-theme state, since TheAdmin
+ *      toggles "light"/"dark"/"auto"). TheAdmin derives its --oc-* variables
+ *      from Bootstrap's, so the dark palette cascades through the whole shell.
+ *   2. TheAdmin shell: top navbar (.ta-navbar-top.text-bg-theme), sidebar
+ *      (#ta-left-sidebar / #left-nav), content area (.ta-content).
+ *   3. Components: buttons, forms, cards, lists, tables, dropdowns, modals,
+ *      alerts, pagination, login page — tuned per component via the same
+ *      Bootstrap component custom properties (no structural overrides).
+ *
+ * RTL: only logical properties (border-inline-*) and var-driven styles are
+ * used, so [dir=rtl] admin pages keep TheAdmin's own mirrored layout.
+ * Accessibility: all text/background pairs keep ≥ 4.5:1 contrast; a visible
+ * :focus-visible ring is enforced; no control is hidden.
  */
 
-:root,
-[data-bs-theme="light"],
-[data-bs-theme="dark"] {
-    --bs-primary: #104e6f;
-    --bs-primary-rgb: 16, 78, 111;
-    --bs-primary-bg-subtle: #d7e5ed;
-    --bs-primary-border-subtle: #aecadb;
-    --bs-primary-text-emphasis: #0b3852;
+/* ==========================================================================
+   Design tokens
+   ========================================================================== */
 
-    --bs-link-color: #104e6f;
-    --bs-link-color-rgb: 16, 78, 111;
-    --bs-link-hover-color: #0b3852;
-    --bs-link-hover-color-rgb: 11, 56, 82;
-
-    /* TheAdmin sidebar / selection accents follow the brand blue. */
-    --oc-selected-indicator-color: #104e6f;
-    --oc-admin-menu-bg-color: #0b3852;
-    --oc-admin-menu-font-color: #cfe0ea;
-    --oc-admin-menu-font-color-hover: #ffffff;
-    --oc-admin-menu-item-bg-color: #0b3852;
-    --oc-admin-menu-item-font-color: #cfe0ea;
-    --oc-admin-menu-item-font-color-active: #ffffff;
-    --oc-scrollbar-color: #104e6f;
+:root {
+    --bsh-bg: #0b1220;
+    --bsh-surface: #101b2d;
+    --bsh-surface-2: #142133;
+    --bsh-surface-3: #182842;
+    --bsh-topbar: #0e1628;
+    --bsh-sidebar: #0b3852;
+    --bsh-primary: #104e6f;
+    --bsh-primary-hover: #16608a;
+    --bsh-primary-active: #0c405c;
+    --bsh-accent: #17618c;
+    --bsh-link: #7fb9df;
+    --bsh-link-hover: #a5d0ec;
+    --bsh-text: #d5dee9;
+    --bsh-text-strong: #f0f6fc;
+    --bsh-text-muted: #9aaec2;
+    --bsh-text-faint: #647d99;
+    --bsh-border: #1d2c40;
+    --bsh-border-strong: #2a3d56;
+    --bsh-border-subtle: rgba(148, 180, 212, 0.14);
+    --bsh-input-bg: #0d1626;
+    --bsh-input-border: #24354c;
+    --bsh-focus-ring: rgba(47, 123, 173, 0.4);
+    --bsh-shadow-sm: 0 2px 8px rgba(3, 8, 18, 0.35);
+    --bsh-shadow-md: 0 8px 24px rgba(3, 8, 18, 0.45);
+    --bsh-shadow-lg: 0 24px 64px rgba(2, 6, 14, 0.6);
+    --bsh-radius: 12px;
+    --bsh-radius-sm: 10px;
+    --bsh-radius-lg: 16px;
 }
 
-/* ----- Buttons ----- */
+/* ==========================================================================
+   Layer 1 — Bootstrap 5.3 color system (foundation for everything)
+   Applied to :root and to every data-bs-theme value TheAdmin may set, with
+   element-qualified selectors so they beat Bootstrap's [data-bs-theme=light]
+   block regardless of cascade order.
+   ========================================================================== */
+
+:root,
+html[data-bs-theme="light"],
+html[data-bs-theme="dark"],
+html[data-bs-theme="auto"],
+[data-bs-theme="light"],
+[data-bs-theme="dark"] {
+    color-scheme: dark;
+
+    /* Brand + semantic palettes */
+    --bs-primary: #104e6f;
+    --bs-primary-rgb: 16, 78, 111;
+    --bs-primary-text-emphasis: #8fc6e8;
+    --bs-primary-bg-subtle: #0f2c44;
+    --bs-primary-border-subtle: #1d4a6e;
+
+    --bs-secondary: #8296ac;
+    --bs-secondary-rgb: 130, 150, 172;
+    --bs-secondary-text-emphasis: #a5b4c6;
+    --bs-secondary-bg-subtle: #182234;
+    --bs-secondary-border-subtle: #2a3a50;
+
+    --bs-success: #2e9e63;
+    --bs-success-rgb: 46, 158, 99;
+    --bs-success-text-emphasis: #8fe3b4;
+    --bs-success-bg-subtle: #0d2b1e;
+    --bs-success-border-subtle: #1d5136;
+
+    --bs-info: #17618c;
+    --bs-info-rgb: 23, 97, 140;
+    --bs-info-text-emphasis: #9ed7ef;
+    --bs-info-bg-subtle: #0e2a3a;
+    --bs-info-border-subtle: #1c5470;
+
+    --bs-warning: #d9a41b;
+    --bs-warning-rgb: 217, 164, 27;
+    --bs-warning-text-emphasis: #ffd88a;
+    --bs-warning-bg-subtle: #2e2409;
+    --bs-warning-border-subtle: #5c4a14;
+
+    --bs-danger: #d43e4f;
+    --bs-danger-rgb: 212, 62, 79;
+    --bs-danger-text-emphasis: #ff97a3;
+    --bs-danger-bg-subtle: #2a1017;
+    --bs-danger-border-subtle: #55212b;
+
+    --bs-light: #131e30;
+    --bs-light-rgb: 19, 30, 48;
+    --bs-light-text-emphasis: #d5dee9;
+    --bs-light-bg-subtle: #131e30;
+    --bs-light-border-subtle: #263650;
+
+    --bs-dark: #050b14;
+    --bs-dark-rgb: 5, 11, 20;
+    --bs-dark-text-emphasis: #f0f6fc;
+    --bs-dark-bg-subtle: #050b14;
+    --bs-dark-border-subtle: #101b2d;
+
+    /* Body / surfaces — Orbit-style deep navy with lighter card surfaces */
+    --bs-body-bg: #0b1220;
+    --bs-body-bg-rgb: 11, 18, 32;
+    --bs-body-color: #d5dee9;
+    --bs-body-color-rgb: 213, 222, 233;
+    --bs-secondary-bg: #101b2d;
+    --bs-secondary-bg-rgb: 16, 27, 45;
+    --bs-tertiary-bg: #0d1524;
+    --bs-tertiary-bg-rgb: 13, 21, 36;
+    --bs-emphasis-color: #f0f6fc;
+    --bs-emphasis-color-rgb: 240, 246, 252;
+
+    --bs-secondary-color: rgba(213, 222, 233, 0.72);
+    --bs-tertiary-color: rgba(213, 222, 233, 0.48);
+    --bs-heading-color: #f0f6fc;
+
+    /* Borders */
+    --bs-border-color: #1d2c40;
+    --bs-border-color-translucent: rgba(148, 180, 212, 0.14);
+
+    /* Links */
+    --bs-link-color: #7fb9df;
+    --bs-link-color-rgb: 127, 185, 223;
+    --bs-link-hover-color: #a5d0ec;
+    --bs-link-hover-color-rgb: 165, 208, 236;
+
+    --bs-code-color: #9ecbe8;
+    --bs-highlight-color: #ffd88a;
+    --bs-highlight-bg: #2e2409;
+
+    /* Focus ring (keyboard visibility) */
+    --bs-focus-ring-color: rgba(47, 123, 173, 0.45);
+}
+
+/* ==========================================================================
+   Atmosphere — body, content area, scrollbars, selection
+   ========================================================================== */
+
+body {
+    background-color: var(--bsh-bg);
+    background-image:
+        radial-gradient(1100px 520px at 85% -8%, rgba(23, 97, 140, 0.16), transparent 62%),
+        radial-gradient(900px 480px at -10% 108%, rgba(11, 56, 82, 0.26), transparent 60%);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+
+.ta-content h1,
+.ta-content h2,
+.ta-content h3,
+.ta-content h4,
+.ta-content h5,
+.ta-content h6 {
+    color: var(--bsh-text-strong);
+}
+
+a {
+    text-decoration-color: rgba(127, 185, 223, 0.4);
+}
+
+::selection {
+    background: rgba(16, 78, 111, 0.65);
+    color: #ffffff;
+}
+
+*::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: #1d3450;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: #24507a;
+    background-clip: content-box;
+}
+
+/* ==========================================================================
+   Visible keyboard focus everywhere (accessibility requirement)
+   ========================================================================== */
+
+a:focus-visible,
+.btn:focus-visible,
+.dropdown-item:focus-visible,
+.nav-link:focus-visible,
+.page-link:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid #2f7bad;
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* ==========================================================================
+   Layer 2 — TheAdmin shell
+   ========================================================================== */
+
+/* Top navigation bar: .text-bg-theme resolves to rgba(var(--bs-light-rgb)) —
+   the --bs-light-rgb override above already darkens it; make it explicit and
+   add a hairline border + shadow so it reads as a distinct dark chrome. */
+.ta-navbar-top.text-bg-theme {
+    background-color: var(--bsh-topbar) !important;
+    border-bottom: 1px solid var(--bsh-border);
+    box-shadow: 0 1px 0 rgba(148, 180, 212, 0.06);
+}
+
+.ta-navbar-top .ta-navbar-brand,
+.ta-navbar-top .navbar-brand {
+    color: var(--bsh-text-strong);
+    font-weight: 600;
+    letter-spacing: 0.01em;
+}
+
+.ta-navbar-top .ta-navbar-brand:hover,
+.ta-navbar-top .navbar-brand:hover {
+    color: var(--bsh-link-hover);
+}
+
+.ta-navbar-top .nav-link,
+.ta-navbar-top .btn-link {
+    color: #c9d6e4;
+}
+
+.ta-navbar-top .nav-link:hover,
+.ta-navbar-top .btn-link:hover {
+    color: var(--bsh-text-strong);
+}
+
+.ta-navbar-top .dropdown-toggle::after {
+    filter: brightness(1.4);
+}
+
+/* Left sidebar: TheAdmin paints it from --oc-admin-menu-bg-color; pin the
+   brand sidebar color and a matching hairline border (logical side only). */
+#ta-left-sidebar {
+    background-color: var(--bsh-sidebar);
+    border-inline-end: 1px solid rgba(9, 22, 34, 0.9);
+}
+
+/* Sidebar palette (TheAdmin --oc variables). --oc-admin-menu-item-bg-color
+   must stay a SOLID surface: in compact mode it paints the flyout menu. */
+:root,
+html[data-bs-theme="light"],
+html[data-bs-theme="dark"],
+html[data-bs-theme="auto"] {
+    --oc-admin-menu-bg-color: #0b3852;
+    --oc-admin-menu-font-color: #b8d1e3;
+    --oc-admin-menu-font-color-hover: #ffffff;
+    --oc-admin-menu-item-bg-color: #0b3852;
+    --oc-admin-menu-item-font-color: #b8d1e3;
+    --oc-admin-menu-item-font-color-active: #ffffff;
+    --oc-li-hover-bg-color: rgba(16, 78, 111, 0.5);
+    --oc-selected-indicator-color: #104e6f;
+    --oc-border-content: 1px solid var(--bsh-border);
+    --oc-scrollbar-color: #1d4a6e;
+}
+
+/* Sidebar item states — mirrored from TheAdmin's own selectors (equal
+   specificity, later load order wins), re-tinted from rgba(0,0,0,x) overlays
+   (invisible on a dark sidebar) to brand-blue states. */
+
+/* Hover on any item */
+[dir] body:not(.left-sidebar-compact) #ta-left-sidebar li .item-label:hover {
+    background-color: rgba(16, 78, 111, 0.55);
+    color: #ffffff;
+}
+
+/* Active leaf (e.g. "Content Items") — clearly #104E6F */
+[dir] body:not(.left-sidebar-compact) #ta-left-sidebar li > figure > ul > li.active > .item-label {
+    background-color: #104e6f;
+}
+
+/* Active expanded parent (e.g. "Content") */
+[dir] body:not(.left-sidebar-compact) #ta-left-sidebar li.active > figure > figcaption > .item-label {
+    background-color: rgba(16, 78, 111, 0.45);
+}
+
+[dir] body:not(.left-sidebar-compact) #ta-left-sidebar li.active > figure > figcaption > .item-label:hover {
+    background-color: rgba(16, 78, 111, 0.6);
+}
+
+/* Inset rows inside an expanded section: keep a darker depth cue */
+[dir] body:not(.left-sidebar-compact) #ta-left-sidebar li ul > li > .item-label,
+[dir] body:not(.left-sidebar-compact) #ta-left-sidebar li ul > li > figure > figcaption > .item-label {
+    background-color: rgba(6, 24, 38, 0.5);
+}
+
+/* Compact (collapsed) sidebar keeps the same accents */
+.left-sidebar-compact #ta-left-sidebar {
+    background-color: var(--bsh-sidebar);
+}
+
+/* ==========================================================================
+   Layer 3 — Components
+   ========================================================================== */
+
+/* ----- Buttons ------------------------------------------------------------ */
+
+.btn {
+    --bs-btn-border-radius: var(--bsh-radius-sm);
+    --bs-btn-focus-shadow-rgb: 47, 123, 173;
+    font-weight: 500;
+    transition:
+        background-color 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        box-shadow 0.15s ease;
+}
+
+.btn-sm,
+.btn-group-sm > .btn {
+    --bs-btn-border-radius: 8px;
+}
 
 .btn-primary {
     --bs-btn-bg: #104e6f;
     --bs-btn-border-color: #104e6f;
-    --bs-btn-hover-bg: #0b3d58;
-    --bs-btn-hover-border-color: #0a3852;
-    --bs-btn-focus-shadow-rgb: 16, 78, 111;
-    --bs-btn-active-bg: #093249;
-    --bs-btn-active-border-color: #093249;
+    --bs-btn-hover-bg: #16608a;
+    --bs-btn-hover-border-color: #16608a;
+    --bs-btn-active-bg: #0c405c;
+    --bs-btn-active-border-color: #0c405c;
     --bs-btn-disabled-bg: #104e6f;
     --bs-btn-disabled-border-color: #104e6f;
+    --bs-btn-focus-shadow-rgb: 16, 78, 111;
 }
 
 .btn-outline-primary {
-    --bs-btn-color: #104e6f;
-    --bs-btn-border-color: #104e6f;
+    --bs-btn-color: #7fb9df;
+    --bs-btn-border-color: #1d4a6e;
     --bs-btn-hover-bg: #104e6f;
     --bs-btn-hover-border-color: #104e6f;
-    --bs-btn-active-bg: #0b3d58;
-    --bs-btn-active-border-color: #0b3d58;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-active-bg: #0c405c;
+    --bs-btn-active-border-color: #0c405c;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-disabled-color: #1d4a6e;
+    --bs-btn-disabled-border-color: #1d4a6e;
     --bs-btn-focus-shadow-rgb: 16, 78, 111;
-    --bs-btn-disabled-color: #104e6f;
-    --bs-btn-disabled-border-color: #104e6f;
 }
 
-.btn-check:checked + .btn,
-.btn-check + .btn:hover {
-    outline-color: #104e6f;
+.btn-secondary {
+    --bs-btn-bg: #1c2a3d;
+    --bs-btn-border-color: #2a3a50;
+    --bs-btn-color: #d5dee9;
+    --bs-btn-hover-bg: #23344b;
+    --bs-btn-hover-border-color: #2f4460;
+    --bs-btn-hover-color: #f0f6fc;
+    --bs-btn-active-bg: #182538;
+    --bs-btn-active-border-color: #2a3a50;
+    --bs-btn-disabled-bg: #1c2a3d;
+    --bs-btn-disabled-border-color: #2a3a50;
+    --bs-btn-focus-shadow-rgb: 90, 110, 135;
 }
 
-/* ----- Text / background / border utilities ----- */
-
-.text-primary {
-    color: #104e6f !important;
+.btn-outline-secondary {
+    --bs-btn-color: #a5b4c6;
+    --bs-btn-border-color: #2a3a50;
+    --bs-btn-hover-bg: rgba(165, 180, 198, 0.12);
+    --bs-btn-hover-border-color: #3a5273;
+    --bs-btn-hover-color: #f0f6fc;
+    --bs-btn-active-bg: rgba(16, 78, 111, 0.5);
+    --bs-btn-active-border-color: #104e6f;
+    --bs-btn-disabled-color: #55708c;
+    --bs-btn-disabled-border-color: #24354c;
 }
 
-.bg-primary {
-    background-color: #104e6f !important;
+/* btn-light is used by several admin filter dropdowns — dark surface. */
+.btn-light,
+.btn-outline-light {
+    --bs-btn-bg: #182338;
+    --bs-btn-border-color: #263650;
+    --bs-btn-color: #c9d6e4;
+    --bs-btn-hover-bg: #1e2c44;
+    --bs-btn-hover-border-color: #2f4460;
+    --bs-btn-hover-color: #f0f6fc;
+    --bs-btn-active-bg: #16202f;
+    --bs-btn-active-border-color: #263650;
+    --bs-btn-active-color: #f0f6fc;
+    --bs-btn-disabled-bg: #182338;
+    --bs-btn-disabled-color: #55708c;
+    --bs-btn-focus-shadow-rgb: 90, 110, 135;
 }
 
-.border-primary {
-    border-color: #104e6f !important;
+.btn-dark {
+    --bs-btn-bg: #050b14;
+    --bs-btn-border-color: #101b2d;
+    --bs-btn-hover-bg: #101b2d;
+    --bs-btn-hover-border-color: #1d2c40;
 }
 
-.link-primary {
-    color: #104e6f !important;
+.btn-success {
+    --bs-btn-bg: #1f7a4d;
+    --bs-btn-border-color: #1f7a4d;
+    --bs-btn-hover-bg: #248a58;
+    --bs-btn-hover-border-color: #248a58;
+    --bs-btn-active-bg: #1b6a43;
+    --bs-btn-active-border-color: #1b6a43;
+    --bs-btn-disabled-bg: #1f7a4d;
+    --bs-btn-disabled-border-color: #1f7a4d;
+    --bs-btn-focus-shadow-rgb: 46, 158, 99;
 }
 
-/* ----- Badges / alerts / pills ----- */
-
-.badge.text-bg-primary {
-    background-color: #104e6f !important;
+.btn-danger {
+    --bs-btn-bg: #b93548;
+    --bs-btn-border-color: #b93548;
+    --bs-btn-hover-bg: #c43e52;
+    --bs-btn-hover-border-color: #c43e52;
+    --bs-btn-active-bg: #a02c3e;
+    --bs-btn-active-border-color: #a02c3e;
+    --bs-btn-disabled-bg: #b93548;
+    --bs-btn-disabled-border-color: #b93548;
+    --bs-btn-focus-shadow-rgb: 212, 62, 79;
 }
 
-.alert-primary {
-    --bs-alert-color: #0b3852;
-    --bs-alert-bg: #d7e5ed;
-    --bs-alert-border-color: #aecadb;
-    --bs-alert-link-color: #0b3852;
+.btn-outline-danger {
+    --bs-btn-color: #ff97a3;
+    --bs-btn-border-color: #55212b;
+    --bs-btn-hover-bg: #b93548;
+    --bs-btn-hover-border-color: #b93548;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-active-bg: #a02c3e;
+    --bs-btn-active-border-color: #a02c3e;
 }
 
-.list-group-item.active {
-    background-color: #104e6f;
-    border-color: #104e6f;
+/* Preview & friends (btn-info) → harmonised brand blue family. */
+.btn-info {
+    --bs-btn-bg: #17618c;
+    --bs-btn-border-color: #17618c;
+    --bs-btn-color: #ffffff;
+    --bs-btn-hover-bg: #1d74a8;
+    --bs-btn-hover-border-color: #1d74a8;
+    --bs-btn-active-bg: #135478;
+    --bs-btn-active-border-color: #135478;
+    --bs-btn-disabled-bg: #17618c;
+    --bs-btn-disabled-border-color: #17618c;
 }
 
-.nav-link.active,
-.nav-pills .nav-link.active,
-.page-item.active .page-link {
-    background-color: #104e6f;
-    border-color: #104e6f;
-    color: #fff;
+.btn-warning {
+    --bs-btn-bg: #c98f16;
+    --bs-btn-border-color: #c98f16;
+    --bs-btn-color: #201503;
+    --bs-btn-hover-bg: #d9a41b;
+    --bs-btn-hover-border-color: #d9a41b;
+    --bs-btn-active-bg: #a97812;
+    --bs-btn-active-border-color: #a97812;
+    --bs-btn-disabled-bg: #c98f16;
 }
 
-.page-link {
-    color: #104e6f;
+/* Close "×" glyphs are black SVGs in Bootstrap — invert for dark surfaces. */
+.btn-close {
+    filter: invert(1) grayscale(100%) brightness(200%);
 }
 
-.dropdown-item.active,
-.dropdown-item:active {
-    background-color: #104e6f;
+/* ----- Cards / panels ------------------------------------------------------ */
+
+.card {
+    --bs-card-bg: #101b2d;
+    --bs-card-border-color: rgba(148, 180, 212, 0.14);
+    --bs-card-border-radius: var(--bsh-radius);
+    --bs-card-inner-border-radius: calc(var(--bsh-radius) - 1px);
+    --bs-card-cap-bg: #0e1728;
+    box-shadow: var(--bsh-shadow-sm);
 }
 
-.form-check-input:checked,
-.form-check-input[type="checkbox"]:checked {
-    background-color: #104e6f;
-    border-color: #104e6f;
+.card-header,
+.card-footer {
+    border-color: rgba(148, 180, 212, 0.12);
+}
+
+/* The sticky action bars (list toolbars) read as raised dark chrome. */
+.action-bar {
+    background-color: var(--bsh-surface) !important;
+    box-shadow: var(--bsh-shadow-sm);
+}
+
+/* ----- List groups / content lists ---------------------------------------- */
+
+.list-group {
+    --bs-list-group-bg: transparent;
+    --bs-list-group-border-color: rgba(148, 180, 212, 0.12);
+    --bs-list-group-border-width: 1px;
+    --bs-list-group-action-color: #d5dee9;
+    --bs-list-group-action-hover-bg: #131f32;
+    --bs-list-group-action-hover-color: #f0f6fc;
+    --bs-list-group-action-active-bg: rgba(16, 78, 111, 0.35);
+    --bs-list-group-action-active-color: #f0f6fc;
+    --bs-list-group-active-bg: #104e6f;
+    --bs-list-group-active-border-color: #104e6f;
+    --bs-list-group-active-color: #ffffff;
+}
+
+/* ----- Tables -------------------------------------------------------------- */
+
+.table {
+    --bs-table-bg: transparent;
+    --bs-table-color: #d5dee9;
+    --bs-table-border-color: rgba(148, 180, 212, 0.14);
+    --bs-table-striped-bg: rgba(148, 180, 212, 0.035);
+    --bs-table-striped-color: #d5dee9;
+    --bs-table-active-bg: rgba(16, 78, 111, 0.35);
+    --bs-table-active-color: #f0f6fc;
+    --bs-table-hover-bg: rgba(16, 78, 111, 0.22);
+    --bs-table-hover-color: #f0f6fc;
+}
+
+.table > thead th {
+    color: #9aaec2;
+    font-weight: 600;
+}
+
+.table-dark {
+    --bs-table-bg: #0d1524;
+    --bs-table-color: #d5dee9;
+}
+
+/* ----- Pagination ----------------------------------------------------------- */
+
+.pagination {
+    --bs-pagination-bg: #101b2d;
+    --bs-pagination-color: #7fb9df;
+    --bs-pagination-border-color: rgba(148, 180, 212, 0.16);
+    --bs-pagination-hover-bg: #16233a;
+    --bs-pagination-hover-color: #a5d0ec;
+    --bs-pagination-hover-border-color: #2a3d56;
+    --bs-pagination-active-bg: #104e6f;
+    --bs-pagination-active-border-color: #104e6f;
+    --bs-pagination-active-color: #ffffff;
+    --bs-pagination-disabled-bg: #0d1524;
+    --bs-pagination-disabled-color: #55708c;
+    --bs-pagination-disabled-border-color: rgba(148, 180, 212, 0.1);
+    --bs-pagination-border-radius: var(--bsh-radius-sm);
+    --bs-pagination-focus-bg: #16233a;
+    --bs-pagination-focus-box-shadow: 0 0 0 0.25rem rgba(47, 123, 173, 0.3);
+}
+
+/* ----- Dropdown menus ------------------------------------------------------- */
+
+.dropdown-menu {
+    --bs-dropdown-bg: #101b2d;
+    --bs-dropdown-border-color: rgba(148, 180, 212, 0.14);
+    --bs-dropdown-border-radius: var(--bsh-radius);
+    --bs-dropdown-link-color: #c9d6e4;
+    --bs-dropdown-link-hover-color: #f0f6fc;
+    --bs-dropdown-link-hover-bg: rgba(16, 78, 111, 0.55);
+    --bs-dropdown-link-active-color: #ffffff;
+    --bs-dropdown-link-active-bg: #104e6f;
+    --bs-dropdown-header-color: #8fa3b8;
+    --bs-dropdown-divider-bg: rgba(148, 180, 212, 0.12);
+    box-shadow: var(--bsh-shadow-md);
+}
+
+/* ----- Forms ---------------------------------------------------------------- */
+
+.form-control,
+.form-select {
+    background-color: var(--bsh-input-bg);
+    border-color: var(--bsh-input-border);
+    color: #e7eef6;
+    border-radius: var(--bsh-radius-sm);
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease,
+        background-color 0.15s ease;
 }
 
 .form-control:focus,
 .form-select:focus {
-    border-color: #4f81a0;
-    box-shadow: 0 0 0 0.25rem rgba(16, 78, 111, 0.25);
+    background-color: var(--bsh-input-bg);
+    border-color: #2f7bad;
+    color: #f0f6fc;
+    box-shadow: 0 0 0 0.25rem rgba(47, 123, 173, 0.28);
 }
 
-/* ----- TheAdmin shell ----- */
-
-/* Active menu entries: keep the hover/active surfaces on-brand. */
-.oc-menu .nav-item.active > a,
-.oc-menu .nav-item > a.active,
-.oc-menu a.active {
-    color: #ffffff;
-    background-color: #104e6f;
+.form-control::placeholder {
+    color: var(--bsh-text-faint);
+    opacity: 1;
 }
 
-/* The top action bar of the admin shell. */
-.oc-admin-header,
-.admin-header {
-    border-bottom: 3px solid #104e6f;
+.form-control:disabled,
+.form-select:disabled {
+    background-color: #0a111d;
+    border-color: #1a2739;
+    color: #647d99;
 }
 
-/* Selected list rows / tables follow the primary color. */
-.table > :not(caption) > * > * .form-check-input:checked {
+.form-control-plaintext {
+    color: #d5dee9;
+}
+
+/* Bootstrap's light-theme select arrow SVG is near-black — swap for the
+   dark-theme variant so the chevron is visible on the dark input. */
+.form-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%239aaec2' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+}
+
+.input-group-text {
+    background-color: #142133;
+    border-color: var(--bsh-input-border);
+    color: #c9d6e4;
+}
+
+label,
+.form-label {
+    color: #c9d6e4;
+}
+
+/* Field hint/description text (TheAdmin maps .hint to --bs-secondary) */
+.hint {
+    color: #8296ac;
+}
+
+.form-check-input {
+    background-color: var(--bsh-input-bg);
+    border-color: #2a3a50;
+}
+
+.form-check-input:checked {
     background-color: #104e6f;
     border-color: #104e6f;
 }
 
-/* Login screen branding. */
-.oc-login-card .btn-primary {
+.form-check-input[type="checkbox"]:indeterminate {
     background-color: #104e6f;
+    border-color: #104e6f;
+}
+
+.form-switch .form-check-input:not(:checked) {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='3' fill='%23647d99'/%3e%3c/svg%3e");
+}
+
+.form-check-input:focus {
+    border-color: #2f7bad;
+    box-shadow: 0 0 0 0.25rem rgba(47, 123, 173, 0.28);
+}
+
+/* Validation messages — readable on dark */
+.form-control.is-invalid,
+.form-select.is-invalid,
+.was-validated .form-control:invalid,
+.was-validated .form-select:invalid {
+    border-color: #d43e4f;
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' width='12' height='12' fill='none' stroke='%23ff97a3'%3e%3ccircle cx='6' cy='6' r='4.5'/%3e%3cpath stroke-linejoin='round' d='M5.8 3.6h.4L6 6.5z'/%3e%3ccircle cx='6' cy='8.2' r='.6' fill='%23ff97a3' stroke='none'/%3e%3c/svg%3e");
+}
+
+.invalid-feedback,
+.field-validation-error {
+    color: #ff97a3;
+}
+
+.valid-feedback {
+    color: #8fe3b4;
+}
+
+.validation-summary-errors {
+    color: #ff97a3;
+}
+
+/* ----- Alerts / notifications ----------------------------------------------- */
+
+.alert {
+    --bs-alert-border-radius: var(--bsh-radius);
+    border-color: rgba(148, 180, 212, 0.14);
+}
+
+.alert-primary {
+    --bs-alert-color: #a9cfe8;
+    --bs-alert-bg: #0f2c44;
+    --bs-alert-border-color: #1d4a6e;
+    --bs-alert-link-color: #c3e0f2;
+    border-inline-start: 3px solid #17618c;
+}
+
+.alert-secondary {
+    --bs-alert-color: #b9c6d6;
+    --bs-alert-bg: #182334;
+    --bs-alert-border-color: #2a3a50;
+}
+
+.alert-success {
+    --bs-alert-color: #8fe3b4;
+    --bs-alert-bg: #0d2b1e;
+    --bs-alert-border-color: #1d5136;
+}
+
+.alert-danger {
+    --bs-alert-color: #ff97a3;
+    --bs-alert-bg: #2a1017;
+    --bs-alert-border-color: #55212b;
+}
+
+.alert-warning {
+    --bs-alert-color: #ffd88a;
+    --bs-alert-bg: #2e2409;
+    --bs-alert-border-color: #5c4a14;
+}
+
+.alert-info {
+    --bs-alert-color: #9ed7ef;
+    --bs-alert-bg: #0e2a3a;
+    --bs-alert-border-color: #1c5470;
+}
+
+.alert-light {
+    --bs-alert-color: #c9d6e4;
+    --bs-alert-bg: #131e30;
+    --bs-alert-border-color: #263650;
+}
+
+.alert-dark {
+    --bs-alert-color: #f0f6fc;
+    --bs-alert-bg: #050b14;
+    --bs-alert-border-color: #101b2d;
+}
+
+/* ----- Badges --------------------------------------------------------------- */
+
+.badge.text-bg-primary {
+    background-color: #104e6f !important;
+    color: #ffffff !important;
+}
+
+.badge.text-bg-secondary {
+    background-color: #223349 !important;
+    color: #d5dee9 !important;
+}
+
+.badge.text-bg-success {
+    background-color: #1f7a4d !important;
+    color: #ffffff !important;
+}
+
+.badge.text-bg-danger {
+    background-color: #b93548 !important;
+    color: #ffffff !important;
+}
+
+.badge.text-bg-warning {
+    background-color: #c98f16 !important;
+    color: #201503 !important;
+}
+
+.badge.text-bg-info {
+    background-color: #17618c !important;
+    color: #ffffff !important;
+}
+
+.badge.text-bg-light {
+    background-color: #182338 !important;
+    color: #d5dee9 !important;
+}
+
+.badge.text-bg-dark {
+    background-color: #050b14 !important;
+    color: #f0f6fc !important;
+}
+
+/* ----- Modals / dialogs ------------------------------------------------------ */
+
+.modal-content {
+    --bs-modal-bg: #0f1a2c;
+    --bs-modal-border-color: rgba(148, 180, 212, 0.14);
+    --bs-modal-border-radius: var(--bsh-radius-lg);
+    box-shadow: var(--bsh-shadow-lg);
+}
+
+.modal-header,
+.modal-footer {
+    border-color: rgba(148, 180, 212, 0.12);
+}
+
+.modal-title {
+    color: var(--bsh-text-strong);
+}
+
+.modal-backdrop.show {
+    opacity: 0.72;
+}
+
+/* ----- Navs / tabs ------------------------------------------------------------- */
+
+.nav-tabs {
+    --bs-nav-tabs-border-color: rgba(148, 180, 212, 0.14);
+    --bs-nav-link-color: #9aaec2;
+    --bs-nav-link-hover-color: #d5dee9;
+}
+
+.nav-tabs .nav-link:hover {
+    background-color: rgba(16, 78, 111, 0.35);
+}
+
+.nav-tabs .nav-link.active,
+.nav-tabs .nav-link.active:hover {
+    color: #f0f6fc;
+    background-color: #101b2d;
+    border-color: rgba(148, 180, 212, 0.14) rgba(148, 180, 212, 0.14) #101b2d;
+}
+
+.nav-pills {
+    --bs-nav-pills-link-active-bg: #104e6f;
+}
+
+/* ----- Bootstrap-select (list filter pickers) -----------------------------------
+   TheAdmin forces near-black placeholder text with !important; restore
+   readable brand-tinted text on the dark surfaces. */
+
+.bootstrap-select > .dropdown-toggle.bs-placeholder,
+.bootstrap-select > .dropdown-toggle.bs-placeholder:hover,
+.bootstrap-select > .dropdown-toggle.bs-placeholder:focus,
+.bootstrap-select > .dropdown-toggle.bs-placeholder:active {
+    color: #8fb8d6 !important;
+}
+
+.bootstrap-select .dropdown-menu .notify,
+.bootstrap-select .no-results {
+    background: #16223a;
+    border-color: rgba(148, 180, 212, 0.14);
+    color: #c9d6e4;
+}
+
+/* Bootstrap-select's search box inside filter dropdowns */
+.bs-searchbox .form-control {
+    background-color: var(--bsh-input-bg);
+    border-color: var(--bsh-input-border);
+    color: #e7eef6;
+}
+
+/* ----- Progress / misc ----------------------------------------------------------- */
+
+.progress {
+    --bs-progress-bg: #16223a;
+    --bs-progress-bar-bg: #104e6f;
+    --bs-progress-border-radius: 999px;
+}
+
+.text-body {
+    color: #d5dee9 !important;
+}
+
+.text-body-secondary {
+    color: #9aaec2 !important;
+}
+
+.bg-light {
+    background-color: #131e30 !important;
+}
+
+.bg-body-tertiary {
+    background-color: #0d1524 !important;
+}
+
+code,
+pre {
+    color: #9ecbe8;
+}
+
+hr {
+    border-color: rgba(148, 180, 212, 0.14);
+    opacity: 1;
+}
+
+/* ----- Login page (TheAdmin login.css drives it; same dark language) ------- */
+
+.auth-wrapper {
+    background: linear-gradient(180deg, rgba(16, 27, 45, 0.92), rgba(13, 21, 36, 0.92));
+    border: 1px solid rgba(148, 180, 212, 0.14);
+    border-radius: var(--bsh-radius-lg);
+    padding: 2.25rem 2.5rem;
+    box-shadow: var(--bsh-shadow-lg);
+}
+
+@media (max-width: 575.98px) {
+    .auth-wrapper {
+        padding: 1.5rem 1.25rem;
+    }
+}
+
+.auth-wrapper h1 {
+    color: var(--bsh-text-strong);
+}
+
+.auth-wrapper .form-control {
+    border-radius: var(--bsh-radius-sm);
+}
+
+/* ==========================================================================
+   Motion safety
+   TheAdmin animates sidebar/compact toggles; honor reduced-motion without
+   touching anything else.
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+    .ta-content,
+    #ta-left-sidebar,
+    .left-sidebar-compact .ta-content {
+        transition: none !important;
+    }
+
+    .btn,
+    .form-control,
+    .form-select {
+        transition: none !important;
+    }
 }
