@@ -82,7 +82,7 @@ export function NewsGrid({ items }: { items: NewsItemView[] }) {
                   alt={item.title}
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-500 ease-smooth group-hover:scale-105"
+                  className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
                 />
                 <span className="absolute start-4 top-4 rounded-full border border-gold/40 bg-black/40 px-3 py-1 text-[11px] font-semibold text-gold backdrop-blur-sm">
                   {t(`categories.${item.categoryKey}`)}
@@ -100,7 +100,7 @@ export function NewsGrid({ items }: { items: NewsItemView[] }) {
                 </p>
                 <Link
                   href={`/news/${item.slug}`}
-                  className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
+                  className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-gold transition-[gap,color] duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
                 >
                   {t("readMore")}
                   <ForwardIcon className="size-4" aria-hidden="true" />

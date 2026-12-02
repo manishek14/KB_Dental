@@ -96,7 +96,7 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
           size="icon"
           aria-label={t("eyebrow")}
           onClick={() => api?.scrollPrev()}
-          className="size-11 rounded-full border-border/70 transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast"
+          className="size-11 rounded-full border-border/70 transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast"
         >
           <PrevIcon className="size-5" aria-hidden="true" />
         </Button>
@@ -109,7 +109,7 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
               aria-label={`${i + 1}`}
               aria-current={i === selected}
               className={cn(
-                "h-2 rounded-full transition-all duration-400 ease-smooth",
+                "h-2 rounded-full transition-[width] duration-300 ease-smooth",
                 i === selected
                   ? "w-8 bg-gold"
                   : "w-2 bg-border hover:bg-gold/50"
@@ -122,7 +122,7 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
           size="icon"
           aria-label={t("eyebrow")}
           onClick={() => api?.scrollNext()}
-          className="size-11 rounded-full border-border/70 transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast"
+          className="size-11 rounded-full border-border/70 transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast"
         >
           <NextIcon className="size-5" aria-hidden="true" />
         </Button>

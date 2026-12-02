@@ -76,7 +76,7 @@ export function GalleryGrid({ items }: { items: GalleryItemView[] }) {
                   alt={item.title}
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-500 ease-smooth group-hover:scale-105"
+                  className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
                 />
                 <div
                   aria-hidden="true"

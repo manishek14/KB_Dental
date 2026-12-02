@@ -432,6 +432,17 @@
       background-image: none;
       -webkit-text-fill-color: currentColor;
     }
+    /* Catch-all: any Tailwind transition/animation not covered above
+       (hover moves, drawer slides, Framer Motion) collapses to an instant,
+       non-distracting state for users who prefer reduced motion. */
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      scroll-behavior: auto !important;
+    }
   }
 
   /* Fine dotted pattern used on premium dark bands */

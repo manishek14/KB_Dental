@@ -16,6 +16,36 @@ export interface SessionUser {
 }
 
 /**
+ * Orchard roles that grant access to the Next.js admin area.
+ * Mirrors ClinicConstants.Roles + OrchardCoreConstants.Roles.Administrator.
+ */
+export const ADMIN_ROLES = [
+  "Administrator",
+  "SuperAdmin",
+  "Admin",
+  "ContentManager",
+] as const;
+
+export function isAdminUser(user: SessionUser | null | undefined): boolean {
+  if (!user) return false;
+  return user.roles.some((role) =>
+    (ADMIN_ROLES as readonly string[]).includes(role)
+  );
+}
+
+/**
+ * Resolve the current session user and enforce a real manager role.
+ * Returns null when the visitor is not signed in OR is not an admin —
+ * both cases must be treated as "no access" (never fall back to a
+ * patient-only session for admin surfaces).
+ */
+export async function requireAdminUser(): Promise<SessionUser | null> {
+  const user = await getSessionUser();
+  if (!user) return null;
+  return isAdminUser(user) ? user : null;
+}
+
+/**
  * Resolve the current session user from the Orchard backend.
  * Safe to call anywhere on the server (layouts, pages, route handlers).
  * Returns null when the visitor has no valid Orchard session.

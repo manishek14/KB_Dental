@@ -1,29 +1,17 @@
 import {
-  Activity,
   ArrowLeft,
   ArrowRight,
-  Baby,
-  ShieldCheck,
-  Smile,
-  Sparkles,
-  Stethoscope,
 } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { ServiceIcon } from "@/components/shared/service-icon";
 import { Card, CardContent } from "@/components/ui/card";
+import { db } from "@/lib/db";
+import { pickLocalized } from "@/lib/utils/localize";
 import { serviceOptions } from "@/lib/utils/constants";
-
-const serviceIcons = {
-  implant: Stethoscope,
-  orthodontics: Smile,
-  endodontics: Activity,
-  cosmetic: Sparkles,
-  pediatric: Baby,
-  preventive: ShieldCheck,
-} as const;
 
 export async function ServicesSection() {
   const t = await getTranslations("home.services");
@@ -32,6 +20,25 @@ export async function ServicesSection() {
   const locale = await getLocale();
   const dir = getDirection(locale);
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
+
+  /** Same published content the /services page and admin panel manage. */
+  const published = await db.contentService.findMany({
+    where: { published: true },
+    orderBy: { order: "asc" },
+    take: 6,
+  });
+
+  const services = published.length
+    ? published.map((service, i) => ({
+        key: service.icon || serviceOptions[i % serviceOptions.length],
+        name: pickLocalized(service, "title", locale),
+        description: pickLocalized(service, "desc", locale),
+      }))
+    : serviceOptions.map((key) => ({
+        key,
+        name: ts(`${key}.name`),
+        description: ts(`${key}.description`),
+      }));
 
   return (
     <section
@@ -52,10 +59,9 @@ export async function ServicesSection() {
         </Reveal>
 
         <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-          {serviceOptions.map((key, i) => {
-            const Icon = serviceIcons[key];
+          {services.map((service, i) => {
             return (
-              <Reveal key={key} delay={(i % 3) * 120}>
+              <Reveal key={service.name} delay={(i % 3) * 120}>
                 <Card className="group relative h-full overflow-hidden border-border/70 transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg">
                   <span
                     aria-hidden="true"
@@ -68,21 +74,20 @@ export async function ServicesSection() {
                   />
                   <CardContent className="relative flex h-full flex-col gap-5 p-7 sm:p-8">
                     <span className="flex size-16 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-[transform,background-color,box-shadow] duration-300 ease-smooth group-hover:scale-105 group-hover:bg-gold group-hover:shadow-gold">
-                      <Icon
-                        strokeWidth={1.5}
+                      <ServiceIcon
+                        name={service.key}
                         className="size-7 text-gold transition-colors duration-300 ease-smooth group-hover:text-gold-contrast sm:size-8"
-                        aria-hidden="true"
                       />
                     </span>
                     <h3 className="text-xl font-extrabold transition-colors duration-300 ease-smooth group-hover:text-gold">
-                      {ts(`${key}.name`)}
+                      {service.name}
                     </h3>
                     <p className="text-sm leading-relaxed text-muted-foreground">
-                      {ts(`${key}.description`)}
+                      {service.description}
                     </p>
                     <Link
                       href="/services"
-                      className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
+                      className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-gold transition-colors duration-300 ease-smooth hover:text-gold-soft"
                     >
                       {tc("learnMore")}
                       <ForwardIcon className="size-4" aria-hidden="true" />

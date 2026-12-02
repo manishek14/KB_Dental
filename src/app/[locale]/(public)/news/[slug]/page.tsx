@@ -131,7 +131,7 @@ export default async function NewsDetailPage({
                 <Link
                   key={item.id}
                   href={`/news/${item.slug}`}
-                  className="group overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-all duration-500 ease-smooth hover:-translate-y-1.5 hover:border-gold/50 hover:shadow-gold"
+                  className="group overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1.5 hover:border-gold/50 hover:shadow-gold"
                 >
                   <div className="relative aspect-[16/10] overflow-hidden">
                     <Image
@@ -139,7 +139,7 @@ export default async function NewsDetailPage({
                       alt={item.title}
                       fill
                       sizes="(max-width: 640px) 100vw, 33vw"
-                      className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                      className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
                     />
                   </div>
                   <div className="flex flex-col gap-2 p-5">
@@ -149,7 +149,7 @@ export default async function NewsDetailPage({
                     <h3 className="line-clamp-2 font-bold leading-snug transition-colors duration-300 ease-smooth group-hover:text-gold">
                       {item.title}
                     </h3>
-                    <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-gold transition-all duration-300 ease-smooth group-hover:gap-2.5">
+                    <span className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-gold transition-[gap] duration-300 ease-smooth group-hover:gap-2.5">
                       {t("readMore")}
                       <ForwardIcon className="size-3.5" aria-hidden="true" />
                     </span>

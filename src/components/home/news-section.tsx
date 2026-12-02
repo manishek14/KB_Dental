@@ -5,6 +5,9 @@ import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { db } from "@/lib/db";
+import { pickLocalized } from "@/lib/utils/localize";
+import { formatDate } from "@/lib/utils/format-date";
 
 const newsImages = ["/images/news-1.png", "/images/news-2.png", "/images/news-3.png"];
 
@@ -15,12 +18,31 @@ type NewsItem = {
   excerpt: string;
 };
 
+/**
+ * Homepage news teaser — reads the SAME published articles the /news page
+ * and the admin panel manage (single source of truth). Falls back to the
+ * localized static copy only when the content store is empty.
+ */
 export async function NewsSection() {
   const t = await getTranslations("home.news");
-  const items = t.raw("items") as NewsItem[];
   const locale = await getLocale();
   const dir = getDirection(locale);
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
+
+  const articles = await db.contentArticle.findMany({
+    where: { published: true },
+    orderBy: { publishedAt: "desc" },
+    take: 3,
+  });
+
+  const items: NewsItem[] = articles.length
+    ? articles.map((article) => ({
+        category: article.categoryKey,
+        date: formatDate(article.publishedAt, locale),
+        title: pickLocalized(article, "title", locale),
+        excerpt: pickLocalized(article, "excerpt", locale),
+      }))
+    : ((t.raw("items") ?? []) as NewsItem[]);
 
   return (
     <section
@@ -42,11 +64,11 @@ export async function NewsSection() {
               <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold">
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <Image
-                    src={newsImages[i]}
+                    src={newsImages[i % newsImages.length]}
                     alt={item.title}
                     fill
                     sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover transition-transform duration-500 ease-smooth group-hover:scale-105"
+                    className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
                   />
                   <div
                     aria-hidden="true"
@@ -69,7 +91,7 @@ export async function NewsSection() {
                   </p>
                   <Link
                     href="/news"
-                    className="mt-auto inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
+                    className="mt-auto inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-gold transition-colors duration-300 ease-smooth hover:text-gold-soft"
                   >
                     {t("readMore")}
                     <ForwardIcon className="size-4" aria-hidden="true" />

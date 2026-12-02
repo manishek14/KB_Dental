@@ -143,7 +143,7 @@ export function HeroSlider({
               asChild
               size="lg"
               variant="gold"
-              className="h-12 px-8 text-base font-bold transition-all duration-300 ease-smooth hover:scale-[1.03] hover:shadow-gold-lg sm:h-14 sm:px-10 sm:text-lg"
+              className="h-12 px-8 text-base font-bold transition-[transform,box-shadow] duration-300 ease-smooth hover:scale-[1.03] hover:shadow-gold-lg sm:h-14 sm:px-10 sm:text-lg"
             >
               <Link href="/#appointment">
                 <CalendarPlus className="me-2 size-5" aria-hidden="true" />
@@ -154,7 +154,7 @@ export function HeroSlider({
               asChild
               size="lg"
               variant="outline"
-              className="h-12 border-white/40 bg-white/10 px-8 text-base text-white backdrop-blur-sm transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:h-14 sm:px-10"
+              className="h-12 border-white/40 bg-white/10 px-8 text-base text-white backdrop-blur-sm transition-[border-color,background-color,color,box-shadow] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:h-14 sm:px-10"
             >
               <Link href="/services">{t("ctaSecondary")}</Link>
             </Button>
@@ -176,7 +176,7 @@ export function HeroSlider({
             onClick={() => setAutoplay((v) => !v)}
             aria-label={autoplay ? t("pauseAutoplay") : t("playAutoplay")}
             aria-pressed={autoplay}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-gold transition-all duration-300 ease-smooth hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:size-11"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-gold transition-[border-color,background-color,color,box-shadow] duration-300 ease-smooth hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:size-11"
           >
             {autoplay ? (
               <Pause className="size-4 fill-current" aria-hidden="true" />
@@ -192,7 +192,7 @@ export function HeroSlider({
             type="button"
             onClick={goPrev}
             aria-label={t("prevSlide")}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
           >
             <PrevIcon className="size-4.5" aria-hidden="true" />
           </button>
@@ -242,7 +242,7 @@ export function HeroSlider({
             type="button"
             onClick={goNext}
             aria-label={t("nextSlide")}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-all duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
+            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
           >
             <NextIcon className="size-4.5" aria-hidden="true" />
           </button>

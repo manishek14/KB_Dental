@@ -137,12 +137,12 @@ export default async function AdminDashboardPage({
             <Link
               key={stat.key}
               href={stat.href}
-              className="group flex flex-col gap-3 rounded-card border border-border/70 bg-card p-6 shadow-card transition-all duration-500 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg"
+              className="group flex flex-col gap-3 rounded-card border border-border/70 bg-card p-6 shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg"
             >
-              <span className="flex size-11 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-all duration-500 ease-smooth group-hover:bg-gold">
+              <span className="flex size-11 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-[background-color] duration-300 ease-smooth group-hover:bg-gold">
                 <Icon
                   strokeWidth={1.5}
-                  className="size-5 text-gold transition-colors duration-500 ease-smooth group-hover:text-gold-contrast"
+                  className="size-5 text-gold transition-colors duration-300 ease-smooth group-hover:text-gold-contrast"
                   aria-hidden="true"
                 />
               </span>
@@ -290,7 +290,7 @@ export default async function AdminDashboardPage({
               <Link
                 key={message.id}
                 href="/admin/messages"
-                className="flex items-center gap-3 rounded-input border border-border/60 bg-muted/30 px-4 py-3 transition-all duration-300 ease-smooth hover:border-gold/40 hover:bg-muted/60"
+                className="flex items-center gap-3 rounded-input border border-border/60 bg-muted/30 px-4 py-3 transition-[border-color,background-color] duration-300 ease-smooth hover:border-gold/40 hover:bg-muted/60"
               >
                 <span
                   aria-hidden="true"

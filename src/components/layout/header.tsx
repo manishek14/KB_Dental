@@ -147,7 +147,9 @@ export function Header() {
                 </Button>
               </SheetTrigger>
               <SheetContent
-                side={dir === "rtl" ? "left" : "right"}
+                // The drawer mirrors the sidebar/menu position: RTL opens
+                // from the right (inline-start), LTR from the left.
+                side={dir === "rtl" ? "right" : "left"}
                 className="w-72"
               >
                 <SheetHeader>

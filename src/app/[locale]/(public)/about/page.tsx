@@ -134,11 +134,11 @@ export default async function AboutPage({
               const Icon = valueIcons[i % valueIcons.length];
               return (
                 <Reveal key={item.title} delay={(i % 4) * 120}>
-                  <div className="group flex h-full flex-col gap-4 rounded-card border border-border/70 bg-card p-7 transition-all duration-500 ease-smooth hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-gold">
-                    <span className="flex size-12 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-all duration-500 ease-smooth group-hover:bg-gold">
+                  <div className="group flex h-full flex-col gap-4 rounded-card border border-border/70 bg-card p-7 transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-gold">
+                    <span className="flex size-12 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-[background-color] duration-300 ease-smooth group-hover:bg-gold">
                       <Icon
                         strokeWidth={1.5}
-                        className="size-6 text-gold transition-colors duration-500 ease-smooth group-hover:text-gold-contrast"
+                        className="size-6 text-gold transition-colors duration-300 ease-smooth group-hover:text-gold-contrast"
                         aria-hidden="true"
                       />
                     </span>
@@ -207,7 +207,7 @@ export default async function AboutPage({
                 </div>
                 <Link
                   href="/doctors"
-                  className="inline-flex items-center gap-2 rounded-input bg-gold px-6 py-3 text-sm font-bold text-gold-contrast shadow-gold transition-all duration-500 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg"
+                  className="inline-flex items-center gap-2 rounded-input bg-gold px-6 py-3 text-sm font-bold text-gold-contrast shadow-gold transition-[transform,background-color,box-shadow] duration-300 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg"
                 >
                   {t("teamCtaButton")}
                   <ForwardIcon className="size-4" aria-hidden="true" />

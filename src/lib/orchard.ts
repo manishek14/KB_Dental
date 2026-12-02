@@ -11,10 +11,17 @@
 const ORCHARD_BASE =
   process.env.ORCHARD_BASE_URL ?? "http://127.0.0.1:3005/orchard";
 
-const ORCHARD_ADMIN_IDENTIFIER =
-  process.env.ORCHARD_ADMIN_IDENTIFIER ?? "admin@banafshehdentalclinic.ir";
-const ORCHARD_ADMIN_PASSWORD =
-  process.env.ORCHARD_ADMIN_PASSWORD ?? "<removed-credential>";
+/**
+ * Service-account credentials for the Next.js -> Orchard admin data calls.
+ * MANDATORY environment variables — no source-code fallback (the previous
+ * hardcoded password was leaked in a public repository and must be treated
+ * as compromised; it was rotated and now lives only in the environment).
+ * Provide ORCHARD_ADMIN_IDENTIFIER + ORCHARD_ADMIN_PASSWORD in .env
+ * (local) / platform environment (deploy) or the admin dashboard will
+ * report "disconnected" rather than silently using leaked defaults.
+ */
+const ORCHARD_ADMIN_IDENTIFIER = process.env.ORCHARD_ADMIN_IDENTIFIER ?? "";
+const ORCHARD_ADMIN_PASSWORD = process.env.ORCHARD_ADMIN_PASSWORD ?? "";
 
 const ORCHARD_VERSION = "2.1.0 (.NET 8)";
 
@@ -27,6 +34,9 @@ let cachedToken: OrchardToken | null = null;
 let inFlightLogin: Promise<OrchardToken | null> | null = null;
 
 async function login(): Promise<OrchardToken | null> {
+  // Credentials are mandatory; never attempt an anonymous/partial login.
+  if (!ORCHARD_ADMIN_IDENTIFIER || !ORCHARD_ADMIN_PASSWORD) return null;
+
   if (cachedToken && cachedToken.expiresAtMs > Date.now() + 60_000) {
     return cachedToken;
   }

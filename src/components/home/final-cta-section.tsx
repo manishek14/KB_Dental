@@ -110,7 +110,7 @@ export async function FinalCtaSection() {
                   </div>
                   <Link
                     href="/services"
-                    className="inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
+                    className="inline-flex items-center gap-1.5 pt-1 text-sm font-semibold text-gold transition-[gap,color] duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
                   >
                     {t("eyebrow")}
                     <ForwardIcon className="size-4" aria-hidden="true" />

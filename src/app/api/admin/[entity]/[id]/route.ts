@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminEntity } from "@/lib/admin/entities";
+import { guardAdminApi } from "@/lib/auth/admin-guard";
 
 type Ctx = { params: Promise<{ entity: string; id: string }> };
 
@@ -7,8 +8,12 @@ type Ctx = { params: Promise<{ entity: string; id: string }> };
  * Generic Orchard-style item endpoint:
  *   PATCH  /api/admin/{entity}/{id} — partial update (fields validated per entity)
  *   DELETE /api/admin/{entity}/{id} — permanent delete
+ * ADMIN ROLE REQUIRED for every mutation.
  */
 export async function PATCH(request: Request, ctx: Ctx) {
+  const denied = await guardAdminApi();
+  if (denied) return denied;
+
   const { entity, id } = await ctx.params;
   const config = getAdminEntity(entity);
 
@@ -38,6 +43,9 @@ export async function PATCH(request: Request, ctx: Ctx) {
 }
 
 export async function DELETE(_request: Request, ctx: Ctx) {
+  const denied = await guardAdminApi();
+  if (denied) return denied;
+
   const { entity, id } = await ctx.params;
   const config = getAdminEntity(entity);
 

@@ -1,8 +1,10 @@
 import Image from "next/image";
-import { Instagram, Phone, Send, Stethoscope } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { Phone, Stethoscope } from "lucide-react";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { db } from "@/lib/db";
+import { pickLocalized } from "@/lib/utils/localize";
 import { clinicContact } from "@/lib/utils/constants";
 
 const doctorImages = [
@@ -12,8 +14,31 @@ const doctorImages = [
   "/images/doctor-4.png",
 ];
 
+/**
+ * Homepage doctors teaser — reads the SAME published content the /doctors
+ * page and the admin panel manage (single source of truth for display
+ * content). Falls back to the localized static copy only when the content
+ * store is empty, so the section never renders blank.
+ */
 export async function DoctorsSection() {
   const t = await getTranslations("home.doctors");
+  const locale = await getLocale();
+
+  const doctors = await db.contentDoctor.findMany({
+    where: { published: true },
+    orderBy: { order: "asc" },
+    take: 4,
+  });
+
+  const items = doctors.length
+    ? doctors.map((doctor, i) => ({
+        name: pickLocalized(doctor, "name", locale),
+        specialty: pickLocalized(doctor, "specialty", locale),
+        bio: pickLocalized(doctor, "bio", locale),
+        image: doctor.image || doctorImages[i % doctorImages.length],
+      }))
+    : ((t.raw("items") ?? []) as { name: string; specialty: string; bio: string }[])
+        .map((doctor, i) => ({ ...doctor, image: doctorImages[i] }));
 
   return (
     <section id="doctors" className="scroll-mt-24 py-24 sm:py-32">
@@ -27,9 +52,9 @@ export async function DoctorsSection() {
         </Reveal>
 
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {t.raw("items").map(
+          {items.map(
             (
-              doctor: { name: string; specialty: string; bio: string },
+              doctor: { name: string; specialty: string; bio: string; image: string },
               i: number
             ) => (
               <Reveal key={doctor.name} delay={(i % 4) * 120}>
@@ -37,11 +62,11 @@ export async function DoctorsSection() {
                   {/* Photo */}
                   <div className="relative aspect-[3/4] overflow-hidden">
                     <Image
-                      src={doctorImages[i]}
+                      src={doctor.image}
                       alt={doctor.name}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      className="object-cover transition-transform duration-500 ease-smooth group-hover:scale-105"
+                      className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
                     />
                     <div
                       aria-hidden="true"
@@ -52,7 +77,7 @@ export async function DoctorsSection() {
                       <Stethoscope className="size-3.5" aria-hidden="true" />
                       {doctor.specialty}
                     </span>
-                    {/* Social row revealed on hover */}
+                    {/* Phone action revealed on hover (no fake social links) */}
                     <div className="absolute bottom-3 end-3 flex translate-y-3 items-center gap-2 opacity-0 transition-[transform,opacity] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
                       <a
                         href={`tel:${clinicContact.phoneE164}`}
@@ -61,27 +86,8 @@ export async function DoctorsSection() {
                       >
                         <Phone className="size-4" aria-hidden="true" />
                       </a>
-                      <a
-                        href="https://instagram.com"
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={doctor.name}
-                        className="flex size-9 items-center justify-center rounded-full border border-gold/50 bg-black/40 text-gold backdrop-blur-sm transition-colors duration-300 hover:bg-gold hover:text-gold-contrast"
-                      >
-                        <Instagram className="size-4" aria-hidden="true" />
-                      </a>
-                      <a
-                        href="https://telegram.org"
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={doctor.name}
-                        className="flex size-9 items-center justify-center rounded-full border border-gold/50 bg-black/40 text-gold backdrop-blur-sm transition-colors duration-300 hover:bg-gold hover:text-gold-contrast"
-                      >
-                        <Send className="size-4" aria-hidden="true" />
-                      </a>
                     </div>
                   </div>
-
                   {/* Info */}
                   <div className="relative -mt-9 flex flex-col gap-1.5 px-5 pb-5">
                     <h3 className="text-lg font-extrabold text-white drop-shadow-sm">

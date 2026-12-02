@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { clinicContact } from "@/lib/utils/constants";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -96,7 +97,7 @@ export function DashboardView({
     : "";
 
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    "Banafsheh Dental Clinic Tehran"
+    clinicContact.mapsQuery
   )}`;
 
   const quickItems: {
@@ -294,7 +295,7 @@ export function DashboardView({
 
       {/* Recent appointments + latest messages */}
       <div className="grid gap-5 lg:grid-cols-3">
-        <Card className="border-border/60 bg-card/70 shadow-card lg:col-span-2">
+        <Card className="min-w-0 border-border/60 bg-card/70 shadow-card lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="text-lg font-black">
               {t("dashboard.recent.title")}
@@ -355,7 +356,7 @@ export function DashboardView({
                   key={msg.id}
                   type="button"
                   onClick={() => onNavigate("messages")}
-                  className="w-full rounded-xl border border-gold/30 bg-gold/5 p-3.5 text-start transition-all duration-300 ease-smooth hover:border-gold/60 hover:bg-gold/10"
+                  className="w-full rounded-xl border border-gold/30 bg-gold/5 p-3.5 text-start transition-[border-color,background-color] duration-300 ease-smooth hover:border-gold/60 hover:bg-gold/10"
                 >
                   <span className="flex items-center justify-between gap-2">
                     <span className="truncate text-sm font-bold">

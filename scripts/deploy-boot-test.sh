@@ -47,8 +47,12 @@ tail -20 "$R/boot.log"
 echo "[test] killing test tree..."
 kill -TERM "$BOOTPID" 2>/dev/null
 sleep 2
-pkill -TERM -f "deploy-test" 2>/dev/null
-pkill -TERM -f "Banafsheh.Web" 2>/dev/null
+# SAFETY: never pkill by process name here — the LIVE Orchard process in the
+# sandbox also matches "Banafsheh.Web" (pkill would kill the real :3005
+# backend). The boot tree dies via BOOTPID's cleanup trap (orchard.pid), and
+# any leftover is scoped to the /tmp/deploy-test path only.
+if [ -f "$R/orchard.pid" ]; then kill -TERM "$(cat "$R/orchard.pid")" 2>/dev/null; fi
+pkill -TERM -f "/tmp/deploy-test" 2>/dev/null
 sleep 1
-pkill -KILL -f "deploy-test" 2>/dev/null
+pkill -KILL -f "/tmp/deploy-test" 2>/dev/null
 echo "[test] done"

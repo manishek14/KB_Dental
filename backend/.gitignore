@@ -25,3 +25,7 @@ TestResults/
 publish-production/App_Data/logs/
 publish-production/**/*.db-shm
 publish-production/**/*.db-wal
+# runtime site database must never be committed (repo is PUBLIC: it holds the
+# admin account record and live site content). Deploy packaging reads it from
+# disk; fresh checkouts auto-setup via the Banafsheh recipe on first request.
+publish-production/App_Data/**/*.db

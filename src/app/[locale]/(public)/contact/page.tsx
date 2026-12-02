@@ -25,7 +25,7 @@ import { clinicContact } from "@/lib/utils/constants";
 
 const mapsUrl =
   "https://www.google.com/maps/search/?api=1&query=" +
-  encodeURIComponent("کلینیک دندانپزشکی بنفشه مشهد فرامرز عباسی");
+  encodeURIComponent(clinicContact.mapsQuery);
 
 
 export async function generateMetadata({
@@ -154,7 +154,7 @@ export default async function ContactPage({
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Instagram"
-                  className="flex size-10 items-center justify-center rounded-input border border-border bg-card text-muted-foreground transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
+                  className="flex size-10 items-center justify-center rounded-input border border-border bg-card text-muted-foreground transition-[transform,border-color,color] duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
                 >
                   <Instagram className="size-4" aria-hidden="true" />
                 </a>
@@ -163,7 +163,7 @@ export default async function ContactPage({
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Telegram"
-                  className="flex size-10 items-center justify-center rounded-input border border-border bg-card text-muted-foreground transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
+                  className="flex size-10 items-center justify-center rounded-input border border-border bg-card text-muted-foreground transition-[transform,border-color,color] duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
                 >
                   <Send className="size-4" aria-hidden="true" />
                 </a>
@@ -209,7 +209,7 @@ export default async function ContactPage({
                   href={mapsUrl}
                   target="_blank"
                   rel="noreferrer"
-                  className="relative inline-flex items-center gap-2 rounded-input bg-gold px-6 py-3 text-sm font-bold text-gold-contrast shadow-gold transition-all duration-500 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg"
+                  className="relative inline-flex items-center gap-2 rounded-input bg-gold px-6 py-3 text-sm font-bold text-gold-contrast shadow-gold transition-[transform,background-color,box-shadow] duration-300 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg"
                 >
                   <MapPin className="size-4" aria-hidden="true" />
                   {t("map.button")}

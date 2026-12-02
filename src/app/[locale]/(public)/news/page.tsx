@@ -77,7 +77,7 @@ export default async function NewsPage({
             <Reveal>
               <Link
                 href={`/news/${featuredView.slug}`}
-                className="group grid overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-all duration-500 ease-smooth hover:border-gold/50 hover:shadow-gold-lg lg:grid-cols-2"
+                className="group grid overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:border-gold/50 hover:shadow-gold-lg lg:grid-cols-2"
               >
                 <div className="relative aspect-[16/10] lg:aspect-auto lg:min-h-[22rem]">
                   <Image
@@ -85,7 +85,7 @@ export default async function NewsPage({
                     alt={featuredView.title}
                     fill
                     sizes="(max-width: 1024px) 100vw, 50vw"
-                    className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                    className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
                   />
                 </div>
                 <div className="flex flex-col justify-center gap-4 p-8 sm:p-10">
@@ -106,7 +106,7 @@ export default async function NewsPage({
                   <p className="leading-relaxed text-muted-foreground">
                     {featuredView.excerpt}
                   </p>
-                  <span className="mt-2 inline-flex w-fit items-center gap-2 text-sm font-bold text-gold transition-all duration-300 ease-smooth group-hover:gap-3.5">
+                  <span className="mt-2 inline-flex w-fit items-center gap-2 text-sm font-bold text-gold transition-[gap] duration-300 ease-smooth group-hover:gap-3.5">
                     {t("readMore")}
                     <ForwardIcon className="size-4" aria-hidden="true" />
                   </span>

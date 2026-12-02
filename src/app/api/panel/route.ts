@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import type { PanelOverview } from "@/lib/panel-types";
+import { clinicContact } from "@/lib/utils/constants";
+import { getSessionUser } from "@/lib/auth/session";
 import {
   getOrchardDoctors,
   getValidAccessToken,
@@ -11,16 +13,21 @@ import {
 export const dynamic = "force-dynamic";
 
 /**
- * Patient panel endpoint.
+ * Patient panel endpoint — PERSONAL DATA, SESSION REQUIRED.
  *
- * Appointments now come from the REAL Orchard backend
- * (Banafsheh.Appointment, GET /api/appointments/mine with the visitor's JWT)
- * whenever the user is signed in; cancellation is forwarded to
- * POST /api/appointments/{id}/cancel with Orchard's policy
- * (1-hour cutoff, 15% penalty / 85% refund) enforced server-side.
- *
- * Invoices, messages, treatment sessions and settings remain on the SQLite
- * demo store, which is also the fallback when the visitor is not signed in.
+ * Every request must carry a valid Orchard session; the visitor only ever
+ * sees their own records:
+ *  - Appointments come from the REAL Orchard backend
+ *    (GET /api/appointments/mine with the visitor's JWT; cancellation is
+ *    forwarded to POST /api/appointments/{id}/cancel with Orchard's policy
+ *    (1-hour cutoff, 15% penalty / 85% refund) enforced server-side).
+ *  - Invoices, messages, treatment sessions and settings live in the local
+ *    demo store and are matched to the session user by normalized phone
+ *    number. Guests and unmatched accounts get an empty panel — never
+ *    another patient's data (the old unscoped findFirst() is gone).
+ *  - Marking an invoice paid is a SANDBOX-only simulation
+ *    (PAYMENTS_SANDBOX=true); it is rejected in production unless a real
+ *    payment gateway flow sets the flag explicitly.
  */
 
 const actionSchema = z.discriminatedUnion("type", [
@@ -33,6 +40,20 @@ const actionSchema = z.discriminatedUnion("type", [
     emailNotices: z.boolean().optional(),
   }),
 ]);
+
+/** Payments sandbox switch: invoice "pay" is a demo simulation ONLY. */
+const PAYMENTS_SANDBOX = process.env.PAYMENTS_SANDBOX === "true";
+
+/**
+ * Normalize Iranian mobile numbers for matching (09123456789 / +98915... /
+ * 0removals) — keeps Orchard's stored phone format and the demo store's
+ * format comparable.
+ */
+function normalizePhone(raw: string | null | undefined): string {
+  if (!raw) return "";
+  const digits = raw.replace(/\D/g, "");
+  return digits.length >= 10 ? digits.slice(-10) : digits;
+}
 
 interface OrchardAppointment {
   appointmentId: string;
@@ -123,27 +144,40 @@ async function getRealAppointments(
 }
 
 const CLINIC_INFO: PanelOverview["clinic"] = {
-  phone: "+989154771175",
-  emergencyPhone: "+989154771175",
-  address: "مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
+  phone: clinicContact.phoneE164,
+  emergencyPhone: clinicContact.phoneE164,
+  address: clinicContact.addressFa,
   hours: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 };
 
-async function getOverview(): Promise<PanelOverview | null> {
-  const patient = await db.panelPatient.findFirst({
-    include: {
-      appointments: { orderBy: { startAt: "desc" } },
-      invoices: { orderBy: { createdAt: "desc" } },
-      messages: { orderBy: { createdAt: "desc" } },
-      sessions: { orderBy: { number: "asc" } },
-      settings: true,
-    },
-  });
+async function getOverview(
+  sessionPhone: string
+): Promise<PanelOverview | null> {
+  // Demo store is matched to the signed-in patient only — an unscoped
+  // findFirst() would leak the first patient's records to anyone.
+  const patient = sessionPhone
+    ? (await db.panelPatient.findMany()).find(
+        (p) => normalizePhone(p.phone) === sessionPhone
+      ) ?? null
+    : null;
+
+  const enriched = patient
+    ? await db.panelPatient.findUnique({
+        where: { id: patient.id },
+        include: {
+          appointments: { orderBy: { startAt: "desc" } },
+          invoices: { orderBy: { createdAt: "desc" } },
+          messages: { orderBy: { createdAt: "desc" } },
+          sessions: { orderBy: { number: "asc" } },
+          settings: true,
+        },
+      })
+    : null;
 
   // Real appointments win over the demo store whenever the visitor has a
-  // valid Orchard session; the demo rows remain the fallback for guests.
-  let appointments: PanelOverview["appointments"] | null = patient
-    ? patient.appointments.map((a) => ({
+  // valid Orchard session; the demo rows remain a per-patient fallback.
+  let appointments: PanelOverview["appointments"] | null = enriched
+    ? enriched.appointments.map((a) => ({
         id: a.id,
         code: a.code,
         service: a.service,
@@ -163,19 +197,19 @@ async function getOverview(): Promise<PanelOverview | null> {
     }
   }
 
-  if (!patient && !appointments) {
-    // No demo store and no Orchard session: nothing to show.
+  if (!enriched && !appointments) {
+    // Signed in, but no demo store linked and no Orchard appointments.
     return null;
   }
 
-  const profile: PanelOverview["profile"] = patient
+  const profile: PanelOverview["profile"] = enriched
     ? {
-        fullName: patient.fullName,
-        phone: patient.phone,
-        email: patient.email,
-        nationalId: patient.nationalId,
-        birthDate: patient.birthDate,
-        loyaltyPoints: patient.loyaltyPoints,
+        fullName: enriched.fullName,
+        phone: enriched.phone,
+        email: enriched.email,
+        nationalId: enriched.nationalId,
+        birthDate: enriched.birthDate,
+        loyaltyPoints: enriched.loyaltyPoints,
       }
     : {
         fullName: "",
@@ -189,8 +223,8 @@ async function getOverview(): Promise<PanelOverview | null> {
   return {
     profile,
     appointments: appointments ?? [],
-    invoices: patient
-      ? patient.invoices.map((i) => ({
+    invoices: enriched
+      ? enriched.invoices.map((i) => ({
           id: i.id,
           code: i.code,
           title: i.title,
@@ -200,8 +234,8 @@ async function getOverview(): Promise<PanelOverview | null> {
           status: i.status as PanelOverview["invoices"][number]["status"],
         }))
       : [],
-    messages: patient
-      ? patient.messages.map((m) => ({
+    messages: enriched
+      ? enriched.messages.map((m) => ({
           id: m.id,
           subject: m.subject,
           body: m.body,
@@ -210,8 +244,8 @@ async function getOverview(): Promise<PanelOverview | null> {
           createdAt: m.createdAt.toISOString(),
         }))
       : [],
-    sessions: patient
-      ? patient.sessions.map((s) => ({
+    sessions: enriched
+      ? enriched.sessions.map((s) => ({
           id: s.id,
           planTitle: s.planTitle,
           number: s.number,
@@ -222,17 +256,25 @@ async function getOverview(): Promise<PanelOverview | null> {
         }))
       : [],
     settings: {
-      smsReminder: patient?.settings?.smsReminder ?? true,
-      emailNotices: patient?.settings?.emailNotices ?? false,
-      darkMode: patient?.settings?.darkMode ?? true,
+      smsReminder: enriched?.settings?.smsReminder ?? true,
+      emailNotices: enriched?.settings?.emailNotices ?? false,
+      darkMode: enriched?.settings?.darkMode ?? true,
     },
     clinic: CLINIC_INFO,
   };
 }
 
 export async function GET() {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { ok: false, error: "AUTH_REQUIRED" },
+      { status: 401 }
+    );
+  }
+
   try {
-    const data = await getOverview();
+    const data = await getOverview(normalizePhone(user.phone));
     if (!data) {
       return NextResponse.json(
         { ok: false, error: "PANEL_NOT_SEEDED" },
@@ -250,6 +292,14 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  const user = await getSessionUser();
+  if (!user) {
+    return NextResponse.json(
+      { ok: false, error: "AUTH_REQUIRED" },
+      { status: 401 }
+    );
+  }
+
   const body: unknown = await request.json().catch(() => null);
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success) {
@@ -259,6 +309,14 @@ export async function POST(request: NextRequest) {
   }
 
   const action = parsed.data;
+  // Demo-store records are owned by the phone-matched patient; every action
+  // below is scoped to that patient so patients cannot touch each other's
+  // messages, invoices or settings.
+  const owner = normalizePhone(user.phone)
+    ? (await db.panelPatient.findMany({ select: { id: true, phone: true } }))
+        .find((p) => normalizePhone(p.phone) === normalizePhone(user.phone)) ??
+      null
+    : null;
 
   switch (action.type) {
     case "appointment.cancel": {
@@ -297,40 +355,63 @@ export async function POST(request: NextRequest) {
       break;
     }
     case "message.read": {
-      await db.panelMessage.update({
-        where: { id: action.id },
+      if (!owner) {
+        return NextResponse.json(
+          { ok: false, error: "MESSAGE_NOT_FOUND" },
+          { status: 404 }
+        );
+      }
+      const result = await db.panelMessage.updateMany({
+        where: { id: action.id, patientId: owner.id },
         data: { isRead: true },
       });
+      if (result.count === 0) {
+        return NextResponse.json(
+          { ok: false, error: "MESSAGE_NOT_FOUND" },
+          { status: 404 }
+        );
+      }
       break;
     }
     case "invoice.pay": {
-      const invoice = await db.panelInvoice.findUnique({
-        where: { id: action.id },
-      });
-      if (!invoice || invoice.status !== "unpaid") {
+      // Marking an invoice "paid" without a real payment gateway must stay a
+      // sandbox-only simulation; production keeps unpaid until a payment
+      // provider confirms the transaction.
+      if (!PAYMENTS_SANDBOX) {
+        return NextResponse.json(
+          { ok: false, error: "PAYMENTS_DISABLED" },
+          { status: 409 }
+        );
+      }
+      if (!owner) {
         return NextResponse.json(
           { ok: false, error: "INVOICE_NOT_PAYABLE" },
           { status: 409 }
         );
       }
-      await db.panelInvoice.update({
-        where: { id: action.id },
+      const result = await db.panelInvoice.updateMany({
+        where: { id: action.id, patientId: owner.id, status: "unpaid" },
         data: { status: "paid", paidAt: new Date() },
       });
+      if (result.count === 0) {
+        return NextResponse.json(
+          { ok: false, error: "INVOICE_NOT_PAYABLE" },
+          { status: 409 }
+        );
+      }
       break;
     }
     case "settings.update": {
-      const patient = await db.panelPatient.findFirst({ select: { id: true } });
-      if (!patient) {
+      if (!owner) {
         return NextResponse.json(
           { ok: false, error: "PANEL_NOT_SEEDED" },
           { status: 404 }
         );
       }
       await db.panelSettings.upsert({
-        where: { patientId: patient.id },
+        where: { patientId: owner.id },
         create: {
-          patientId: patient.id,
+          patientId: owner.id,
           smsReminder: action.smsReminder ?? true,
           emailNotices: action.emailNotices ?? false,
         },

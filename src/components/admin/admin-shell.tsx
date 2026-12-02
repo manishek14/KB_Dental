@@ -160,7 +160,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                 </Button>
               </SheetTrigger>
               <SheetContent
-                side={dir === "rtl" ? "left" : "right"}
+                // Mirrors the desktop sidebar position: RTL sidebar sits on
+                // the right (start-0), LTR on the left.
+                side={dir === "rtl" ? "right" : "left"}
                 className="w-72"
               >
                 <SheetHeader>

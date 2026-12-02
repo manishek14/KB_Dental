@@ -9,6 +9,13 @@ import type {
 
 async function fetchOverview(): Promise<PanelOverview> {
   const res = await fetch("/api/panel", { cache: "no-store" });
+  // Session expired or anonymous visitor: send to login instead of showing
+  // a generic error screen on the personal-data page.
+  if (res.status === 401 && typeof window !== "undefined") {
+    const locale = window.location.pathname.split("/")[1] || "fa";
+    window.location.assign(`/${locale}/login`);
+    throw new Error("AUTH_REQUIRED");
+  }
   const json = (await res.json()) as { ok: boolean; data?: PanelOverview };
   if (!res.ok || !json.ok || !json.data) {
     throw new Error("PANEL_UNAVAILABLE");

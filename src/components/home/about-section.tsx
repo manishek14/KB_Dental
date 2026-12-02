@@ -51,7 +51,7 @@ export async function AboutSection() {
                 width={1024}
                 height={768}
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="h-auto w-full object-cover transition-transform duration-500 ease-smooth hover:scale-[1.03]"
+                className="h-auto w-full object-cover transition-transform duration-300 ease-smooth hover:scale-[1.03]"
               />
               <div
                 aria-hidden="true"
@@ -100,7 +100,7 @@ export async function AboutSection() {
                   return (
                     <li
                       key={key}
-                      className="group flex items-start gap-3 rounded-input border border-border/60 bg-background/40 p-3.5 transition-all duration-300 ease-smooth hover:border-gold/40 hover:bg-card"
+                      className="group flex items-start gap-3 rounded-input border border-border/60 bg-background/40 p-3.5 transition-[border-color,background-color] duration-300 ease-smooth hover:border-gold/40 hover:bg-card"
                     >
                       <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full bg-gold/10 ring-1 ring-gold/30 transition-colors duration-300 group-hover:bg-gold">
                         <Icon

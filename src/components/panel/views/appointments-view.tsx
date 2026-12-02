@@ -57,7 +57,9 @@ export function AppointmentsView({
         }
       />
 
-      <Card className="border-border/60 bg-card/70 shadow-card">
+      {/* min-w-0: lets the card shrink inside the grid so the table's
+          overflow-x-auto wrapper actually scrolls on narrow viewports. */}
+      <Card className="min-w-0 border-border/60 bg-card/70 shadow-card">
         <CardContent className="p-6">
           <Tabs defaultValue="all">
             <TabsList className="w-full max-w-sm">

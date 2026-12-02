@@ -56,14 +56,14 @@ export default async function DoctorsPage({
                 const bio = pickLocalized(doctor, "bio", locale);
                 return (
                   <Reveal key={doctor.id} delay={(i % 4) * 120}>
-                    <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/40 hover:shadow-gold">
+                    <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-2 hover:border-gold/40 hover:shadow-gold">
                       <div className="relative aspect-[3/4] overflow-hidden">
                         <Image
                           src={doctor.image}
                           alt={name}
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                          className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                          className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
                         />
                         <div
                           aria-hidden="true"

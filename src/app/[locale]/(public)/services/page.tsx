@@ -66,20 +66,20 @@ export default async function ServicesPage({
                 const description = pickLocalized(service, "desc", locale);
                 return (
                   <Reveal key={service.id} delay={(i % 3) * 120}>
-                    <Card className="group relative h-full overflow-hidden border-border/70 transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/50 hover:shadow-gold-lg">
+                    <Card className="group relative h-full overflow-hidden border-border/70 transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-2 hover:border-gold/50 hover:shadow-gold-lg">
                       <span
                         aria-hidden="true"
-                        className="absolute -end-12 -top-12 size-36 rounded-full bg-gold/15 opacity-0 blur-2xl transition-opacity duration-500 ease-smooth group-hover:opacity-100"
+                        className="absolute -end-12 -top-12 size-36 rounded-full bg-gold/15 opacity-0 blur-2xl transition-opacity duration-300 ease-smooth group-hover:opacity-100"
                       />
                       <span
                         aria-hidden="true"
-                        className="absolute inset-x-0 top-0 h-px origin-center scale-x-0 bg-linear-to-r from-transparent via-gold to-transparent transition-transform duration-500 ease-smooth group-hover:scale-x-100"
+                        className="absolute inset-x-0 top-0 h-px origin-center scale-x-0 bg-linear-to-r from-transparent via-gold to-transparent transition-transform duration-300 ease-smooth group-hover:scale-x-100"
                       />
                       <CardContent className="relative flex h-full flex-col gap-5 p-7 sm:p-8">
-                        <span className="flex size-16 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-all duration-500 ease-smooth group-hover:scale-105 group-hover:bg-gold group-hover:shadow-gold">
+                        <span className="flex size-16 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-[transform,background-color,box-shadow] duration-300 ease-smooth group-hover:scale-105 group-hover:bg-gold group-hover:shadow-gold">
                           <ServiceIcon
                             name={service.icon}
-                            className="size-7 text-gold transition-colors duration-500 ease-smooth group-hover:text-gold-contrast sm:size-8"
+                            className="size-7 text-gold transition-colors duration-300 ease-smooth group-hover:text-gold-contrast sm:size-8"
                           />
                         </span>
                         <h2 className="text-xl font-extrabold transition-colors duration-300 ease-smooth group-hover:text-gold">
@@ -102,7 +102,7 @@ export default async function ServicesPage({
                           )}
                           <Link
                             href="/#appointment"
-                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold transition-all duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold transition-[gap,color] duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
                           >
                             {t("book")}
                             <ForwardIcon
@@ -134,7 +134,7 @@ export default async function ServicesPage({
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {processSteps.map((step, i) => (
               <Reveal key={step.title} delay={(i % 4) * 120}>
-                <div className="relative flex h-full flex-col gap-3 rounded-card border border-border/70 bg-card p-7 transition-all duration-500 ease-smooth hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-gold">
+                <div className="relative flex h-full flex-col gap-3 rounded-card border border-border/70 bg-card p-7 transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-gold">
                   <span className="flex size-11 items-center justify-center rounded-full border border-gold/40 bg-gold/10 text-lg font-black text-gold">
                     {numberFormat.format(i + 1)}
                   </span>

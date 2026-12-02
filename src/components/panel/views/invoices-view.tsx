@@ -84,7 +84,7 @@ export function InvoicesView({ data }: { data: PanelOverview }) {
         />
       </div>
 
-      <Card className="border-border/60 bg-card/70 shadow-card">
+      <Card className="min-w-0 border-border/60 bg-card/70 shadow-card">
         <CardContent className="p-6">
           <div className="overflow-x-auto pb-1">
             <Table>

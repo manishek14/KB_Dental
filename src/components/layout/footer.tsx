@@ -1,11 +1,4 @@
-import {
-  Clock,
-  Instagram,
-  Mail,
-  MapPin,
-  Phone,
-  Send,
-} from "lucide-react";
+import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
@@ -63,26 +56,6 @@ export function Footer() {
             <p className="text-sm leading-relaxed text-muted-foreground">
               {t("aboutText")}
             </p>
-            <div className="flex items-center gap-2">
-              <a
-                href="https://instagram.com"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Instagram"
-                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-[transform,color,border-color] duration-200 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
-              >
-                <Instagram className="size-4" aria-hidden="true" />
-              </a>
-              <a
-                href="https://telegram.org"
-                target="_blank"
-                rel="noreferrer"
-                aria-label="Telegram"
-                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-[transform,color,border-color] duration-200 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
-              >
-                <Send className="size-4" aria-hidden="true" />
-              </a>
-            </div>
           </div>
 
           {/* Quick links */}

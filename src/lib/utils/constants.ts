@@ -96,4 +96,10 @@ export const clinicContact = {
   phoneE164: "+989154771175",
   phoneDisplay: "0915 477 1175",
   email: "bahar.sepehr98898@gmail.com",
+  /** Persian display address (the clinic is in Mashhad, not Tehran). */
+  addressFa: "مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
+  /** Google Maps search query — use the real Mashhad area, never "Tehran". */
+  mapsQuery: "Mashhad, Faramarz Abbasi, Banafsheh Dental Clinic",
+  /** Opening hours (display string, fa). */
+  hoursFa: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 } as const;

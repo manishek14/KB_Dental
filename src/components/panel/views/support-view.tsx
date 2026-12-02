@@ -12,6 +12,7 @@ import {
 import { PanelPageHeader } from "@/components/panel/panel-ui";
 import type { PanelOverview } from "@/lib/panel-types";
 import { panelPhone } from "@/lib/utils/panel-format";
+import { clinicContact } from "@/lib/utils/constants";
 
 function ContactCard({
   icon: Icon,
@@ -59,7 +60,7 @@ export function SupportView({ data }: { data: PanelOverview }) {
   const locale = useLocale();
 
   const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    "Banafsheh Dental Clinic Tehran"
+    clinicContact.mapsQuery
   )}`;
 
   return (

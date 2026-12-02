@@ -43,7 +43,7 @@ all Banafsheh features enabled, roles created, sample content seedable via the R
 | --- | --- |
 | Orchard REST API base | `http://127.0.0.1:3005/orchard/api` |
 | **Real Orchard Admin UI** | `http://127.0.0.1:3005/orchard/Admin` (also proxied at `/orchard/Admin` through the Next.js origin / gateway) |
-| Admin account | `admin` / `<removed-credential>` (change for production) |
+| Admin account | `admin` — password comes from the environment (`OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword` on fresh setups); it is never stored in the repository. Rotate any credential that was ever committed.
 
 ### RBAC roles
 
@@ -143,7 +143,7 @@ bash run-dev.sh            # یا: dotnet run --project src/Banafsheh.Web
 | --- | --- |
 | مبنای REST API | `http://127.0.0.1:3005/orchard/api` |
 | **پنل مدیریت واقعی Orchard** | `http://127.0.0.1:3005/orchard/Admin` (از طریق دامنه Next.js هم روی `/orchard/Admin` در دسترس است) |
-| حساب مدیر | `admin` / `<removed-credential>` (در محیط تولید عوض کنید) |
+| حساب مدیر | `admin` — رمز عبور فقط از متغیر محیطی خوانده می‌شود (`OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword` برای راه‌اندازی اولیه)؛ هرگز در مخزن ذخیره نمی‌شود و اعتبارنامه افشاشده قبلی باید تعویض شده باشد. |
 
 ### نقش‌ها (RBAC)
 
