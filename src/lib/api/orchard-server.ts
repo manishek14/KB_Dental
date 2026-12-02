@@ -233,7 +233,33 @@ export async function getOrchardServices(): Promise<OrchardService[]> {
   return status === 200 && Array.isArray(data) ? data : [];
 }
 
+/** Status-aware variant: lets callers distinguish "Orchard down" from "empty". */
+export async function getOrchardServicesWithStatus(): Promise<{
+  status: number;
+  services: OrchardService[];
+}> {
+  const { status, data } = await orchardFetch<OrchardService[]>(
+    "/clinic/services",
+  );
+  return {
+    status,
+    services: status === 200 && Array.isArray(data) ? data : [],
+  };
+}
+
 export async function getOrchardDoctors(): Promise<OrchardDoctor[]> {
   const { status, data } = await orchardFetch<OrchardDoctor[]>("/clinic/doctors");
   return status === 200 && Array.isArray(data) ? data : [];
+}
+
+/** Status-aware variant: lets callers distinguish "Orchard down" from "empty". */
+export async function getOrchardDoctorsWithStatus(): Promise<{
+  status: number;
+  doctors: OrchardDoctor[];
+}> {
+  const { status, data } = await orchardFetch<OrchardDoctor[]>("/clinic/doctors");
+  return {
+    status,
+    doctors: status === 200 && Array.isArray(data) ? data : [],
+  };
 }
