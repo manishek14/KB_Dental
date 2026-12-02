@@ -11,6 +11,13 @@ namespace Banafsheh.Appointment.Services;
 /// <summary>
 /// Appointment booking, listing, status management and the cancellation policy
 /// (no cancellation within 60 minutes of the start time, 15% penalty within 24 hours).
+///
+/// Trust model: the service name, duration and price are ALWAYS resolved server-side
+/// from the published clinic content (IClinicDirectory); values submitted by the
+/// client are ignored. The doctor must exist and the requested start must be in the
+/// future. Slot booking, appointment persistence and cancellation are kept
+/// consistent atomically (single session flush) with compensation for the
+/// slot-first booking order.
 /// </summary>
 public interface IAppointmentService
 {
@@ -42,6 +49,7 @@ public class AppointmentService : IAppointmentService
     private readonly ITimeSlotService _timeSlotService;
     private readonly IPaymentService _paymentService;
     private readonly INotificationService _notificationService;
+    private readonly IClinicDirectory _clinicDirectory;
     private readonly ILogger<AppointmentService> _logger;
 
     public AppointmentService(
@@ -49,12 +57,14 @@ public class AppointmentService : IAppointmentService
         ITimeSlotService timeSlotService,
         IPaymentService paymentService,
         INotificationService notificationService,
+        IClinicDirectory clinicDirectory,
         ILogger<AppointmentService> logger)
     {
         _session = session;
         _timeSlotService = timeSlotService;
         _paymentService = paymentService;
         _notificationService = notificationService;
+        _clinicDirectory = clinicDirectory;
         _logger = logger;
     }
 
@@ -82,11 +92,6 @@ public class AppointmentService : IAppointmentService
             return new SubmitResult(false, "patient_phone_required", null);
         }
 
-        if (input.DurationMinutes <= 0)
-        {
-            return new SubmitResult(false, "invalid_duration", null);
-        }
-
         if (input.StartMinutes < 0 || input.StartMinutes >= 24 * 60)
         {
             return new SubmitResult(false, "invalid_start_minutes", null);
@@ -98,14 +103,38 @@ public class AppointmentService : IAppointmentService
             return new SubmitResult(false, "invalid_date", null);
         }
 
-        var appointmentId = Guid.NewGuid().ToString("N");
+        // ----- Server-side trust boundary -----
+        // The service must exist, be published and bookable; its name, duration and
+        // price come from the trusted content, never from the client payload.
+        var service = await _clinicDirectory.FindServiceAsync(input.ServiceId);
+        if (service is null)
+        {
+            return new SubmitResult(false, "service_not_found", null);
+        }
+
+        var durationMinutes = service.DurationMinutes!.Value;
+        var price = service.Price!.Value;
+
+        // The doctor must be a real, published clinic doctor linked to a user account.
+        if (!await _clinicDirectory.DoctorExistsAsync(input.DoctorUserId))
+        {
+            return new SubmitResult(false, "doctor_not_found", null);
+        }
+
+        // The requested start must be in the future (small clock-skew tolerance).
         var startTimeUtc = AppointmentMapper.ToUtc(dateLocal, input.StartMinutes);
-        var endTimeUtc = startTimeUtc.AddMinutes(input.DurationMinutes);
+        if (startTimeUtc <= DateTime.UtcNow.AddMinutes(-1))
+        {
+            return new SubmitResult(false, "slot_in_past", null);
+        }
+
+        var appointmentId = Guid.NewGuid().ToString("N");
+        var endTimeUtc = startTimeUtc.AddMinutes(durationMinutes);
         var now = DateTime.UtcNow;
 
         // Atomically book the slot; the caller maps "slot_unavailable" to 409.
         var booked = await _timeSlotService.TryBookSlotAsync(
-            input.DoctorUserId, dateLocal, input.StartMinutes, input.StartMinutes + input.DurationMinutes, appointmentId);
+            input.DoctorUserId, dateLocal, input.StartMinutes, input.StartMinutes + durationMinutes, appointmentId);
         if (!booked)
         {
             return new SubmitResult(false, "slot_unavailable", null);
@@ -121,12 +150,12 @@ public class AppointmentService : IAppointmentService
             PatientName = input.PatientName.Trim(),
             PatientPhone = input.PatientPhone.Trim(),
             DoctorUserId = input.DoctorUserId,
-            ServiceId = input.ServiceId,
-            ServiceName = input.ServiceName ?? string.Empty,
+            ServiceId = service.ContentItemId,
+            ServiceName = service.Title,
             StartTime = startTimeUtc,
             EndTime = endTimeUtc,
             Status = status,
-            Price = input.Price,
+            Price = price,
             Source = source,
             CreatedAtUtc = now,
         };
@@ -139,7 +168,7 @@ public class AppointmentService : IAppointmentService
             GuestName = input.PatientName.Trim(),
             GuestPhone = input.PatientPhone.Trim(),
             GuestEmail = string.IsNullOrWhiteSpace(input.GuestEmail) ? null : input.GuestEmail.Trim(),
-            ServiceId = input.ServiceId,
+            ServiceId = service.ContentItemId,
             DoctorUserId = input.DoctorUserId,
             Date = input.Date,
             StartMinutes = input.StartMinutes,
@@ -148,10 +177,31 @@ public class AppointmentService : IAppointmentService
             CreatedAtUtc = now,
         };
 
-        await _session.SaveAsync(appointment);
-        await _session.SaveAsync(request);
-        await _session.SaveAsync(NewHistory(appointmentId, null, status, currentUserId, input.Note, now));
-        await _session.SaveChangesAsync();
+        try
+        {
+            await _session.SaveAsync(appointment);
+            await _session.SaveAsync(request);
+            await _session.SaveAsync(NewHistory(appointmentId, null, status, currentUserId, input.Note, now));
+            await _session.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            // Compensation: the slot was already committed; release it so no orphaned
+            // occupied slot can outlive a failed appointment registration.
+            _logger.LogError(ex, "Failed to persist appointment {AppointmentId}; releasing its slot", appointmentId);
+            try
+            {
+                await _timeSlotService.ReleaseSlotAsync(appointmentId);
+            }
+            catch (Exception releaseEx)
+            {
+                _logger.LogError(releaseEx,
+                    "CRITICAL: failed to release slot of failed appointment {AppointmentId}; manual cleanup required",
+                    appointmentId);
+            }
+
+            return new SubmitResult(false, "booking_failed", null);
+        }
 
         // Notify the patient (only when logged in); never fail the booking on a notification error.
         if (currentUserId is not null)
@@ -171,16 +221,21 @@ public class AppointmentService : IAppointmentService
             }
         }
 
-        // Ensure the invoice exists; an invoice failure must never block the booking.
+        // Ensure the invoice exists; an invoice failure must never block the booking,
+        // but it must be traceable — a history note is written for staff visibility.
         try
         {
             await _paymentService.EnsureAppointmentInvoiceAsync(
                 appointmentId, currentUserId, appointment.PatientName, appointment.PatientPhone,
-                input.Price, $"Appointment {appointment.ServiceName} {input.Date} {input.StartMinutes}");
+                price, $"Appointment {appointment.ServiceName} {input.Date} {input.StartMinutes}");
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to ensure invoice for appointment {AppointmentId}", appointmentId);
+            await _session.SaveAsync(NewHistory(
+                appointmentId, status, status, currentUserId,
+                "invoice_creation_failed", DateTime.UtcNow));
+            await _session.SaveChangesAsync();
         }
 
         return new SubmitResult(true, null, AppointmentMapper.ToDto(appointment));
@@ -292,17 +347,19 @@ public class AppointmentService : IAppointmentService
         record.CancellationReason = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         record.UpdatedAtUtc = now;
 
+        // Atomic: appointment update + status history + slot release in ONE flush, so
+        // a cancelled appointment can never keep its slot occupied (or vice versa).
+        var slotMarked = await _timeSlotService.PrepareSlotReleaseAsync(appointmentId);
         await _session.SaveAsync(record);
         await _session.SaveAsync(NewHistory(appointmentId, oldStatus, newStatus, currentUserId, note, now));
         await _session.SaveChangesAsync();
 
-        try
+        if (!slotMarked)
         {
-            await _timeSlotService.ReleaseSlotAsync(appointmentId);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "Failed to release slot for appointment {AppointmentId}", appointmentId);
+            // No slot document existed for this appointment (e.g. seeded/legacy data);
+            // the occupancy provider now excludes it because the status is terminal.
+            _logger.LogInformation(
+                "No slot document to release for cancelled appointment {AppointmentId}", appointmentId);
         }
 
         try
@@ -312,6 +369,10 @@ public class AppointmentService : IAppointmentService
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to apply cancellation to the invoice of appointment {AppointmentId}", appointmentId);
+            await _session.SaveAsync(NewHistory(
+                appointmentId, newStatus, newStatus, currentUserId,
+                "invoice_cancellation_failed", DateTime.UtcNow));
+            await _session.SaveChangesAsync();
         }
 
         var dto = AppointmentMapper.ToDto(record);
@@ -380,6 +441,12 @@ public class AppointmentService : IAppointmentService
             record.CancellationReason = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
         }
 
+        // Atomic: status change + history + (on cancellation) slot release in ONE flush.
+        if (isCancellation)
+        {
+            await _timeSlotService.PrepareSlotReleaseAsync(appointmentId);
+        }
+
         await _session.SaveAsync(record);
         await _session.SaveAsync(NewHistory(appointmentId, oldStatus, newStatus, changedByUserId, note, now));
         await _session.SaveChangesAsync();
@@ -390,20 +457,15 @@ public class AppointmentService : IAppointmentService
         {
             try
             {
-                await _timeSlotService.ReleaseSlotAsync(appointmentId);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogWarning(ex, "Failed to release slot for appointment {AppointmentId}", appointmentId);
-            }
-
-            try
-            {
                 await _paymentService.ApplyCancellationAsync(appointmentId, record.PenaltyAmount, record.RefundAmount);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to apply cancellation to the invoice of appointment {AppointmentId}", appointmentId);
+                await _session.SaveAsync(NewHistory(
+                    appointmentId, newStatus, newStatus, changedByUserId,
+                    "invoice_cancellation_failed", DateTime.UtcNow));
+                await _session.SaveChangesAsync();
             }
 
             if (record.PatientUserId is not null)

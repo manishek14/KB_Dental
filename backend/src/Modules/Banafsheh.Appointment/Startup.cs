@@ -22,6 +22,7 @@ public class Startup : StartupBase
 
         services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<IPatientDashboardService, PatientDashboardService>();
+        services.AddScoped<Banafsheh.Shared.Abstractions.IAppointmentOccupancyProvider, AppointmentOccupancyProvider>();
 
         // Idempotent demo-data seeding on shell activation.
         services.AddScoped<OrchardCore.Modules.IModularTenantEvents, AppointmentSeeder>();
