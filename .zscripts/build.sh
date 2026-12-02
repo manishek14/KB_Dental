@@ -29,7 +29,13 @@ export NEXT_TELEMETRY_DISABLED=1
 
 BUILD_DIR="/tmp/build_fullstack_$BUILD_ID"
 echo "📁 清理并创建构建目录: $BUILD_DIR"
-# 上一次失败构建可能留下残缺目录（线上出现过只剩空目录的案例），进入前彻底清场
+# ---------------------------------------------------------------------------
+# 磁盘泄漏根治：构建失败时脚本中途退出，走不到末尾的清理逻辑，而 BUILD_ID
+# 每次构建都不同 → 每次失败的部署都会永久残留一个 ~400MB 的构建目录。
+# 反复 Publish 后磁盘被吃满 → bun install NoSpaceLeft → 后续所有部署必然
+# 失败（这正是"部署反复失败"的根因）。构建前先清场所有历史残留。
+# ---------------------------------------------------------------------------
+rm -rf /tmp/build_fullstack_* 2>/dev/null || true
 rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
@@ -293,8 +299,9 @@ gzip -t "$PACKAGE_FILE" && echo "✅ 归档完整性校验通过 (gzip -t)" || {
 
 echo "📊 构建目录体积: $(du -sh "$BUILD_DIR" | cut -f1)"
 
-# # 清理临时目录
-# rm -rf "$BUILD_DIR"
+# 成功出包后清理构建目录（tar.gz 保留在 /tmp 供平台取走，构建目录不再需要）。
+# 不清理的话每次成功部署也残留 ~400MB，同样会累积到磁盘满。
+rm -rf "$BUILD_DIR"
 
 echo ""
 echo "✅ 构建完成！所有产物已打包到 $PACKAGE_FILE"
