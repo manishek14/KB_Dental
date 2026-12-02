@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { orchardFetch } from "@/lib/api/orchard-server";
+import { isSaneClinicDate } from "@/lib/api/date-sanity";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +22,7 @@ export async function GET(request: NextRequest) {
   const date = request.nextUrl.searchParams.get("date");
   const rawDuration = Number(request.nextUrl.searchParams.get("durationMinutes")) || 30;
 
-  if (!doctorUserId || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (!doctorUserId || !isSaneClinicDate(date)) {
     return NextResponse.json(
       { ok: false, error: "APPOINTMENT_VALIDATION_FAILED" },
       { status: 400 }

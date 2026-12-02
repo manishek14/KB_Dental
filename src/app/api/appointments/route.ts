@@ -6,6 +6,7 @@ import {
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { normalizePhone } from "@/lib/auth/phone";
+import { isSaneClinicDate } from "@/lib/api/date-sanity";
 
 export const dynamic = "force-dynamic";
 
@@ -66,6 +67,15 @@ export async function POST(request: NextRequest) {
 
   const { fullName, phone, email, serviceId, doctorUserId, date, startMinutes, notes } =
     parsed.data;
+
+  // Format alone is not enough: reject absurd dates (e.g. 8009-09-09) before
+  // they can create real appointments on the backend.
+  if (!isSaneClinicDate(date)) {
+    return NextResponse.json(
+      { ok: false, error: "APPOINTMENT_VALIDATION_FAILED" },
+      { status: 400 }
+    );
+  }
 
   const services = await getOrchardServices();
   const service = services.find((s) => s.contentItemId === serviceId);

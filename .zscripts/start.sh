@@ -132,7 +132,23 @@ fi
 
 # 启动 Orchard Core 后端（自带 .NET 运行时，端口 3005，PathBase=/orchard）。
 # Caddyfile 把 /orchard/* 反代到 localhost:3005；缺失时后端路径为 502。
-if [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
+# 内存守卫：小规格实例上 .NET 运行时可能触发 OOM，把整个容器（连同 Next/Caddy）
+# 一起拖死 → 平台健康检查失败 → "deploy failed" 页。可用内存不足时跳过 Orchard，
+# 保住站点主体（Next + Caddy），/orchard/* 降级为 502。
+ORCHARD_MEM_OK=0
+if [ -r /proc/meminfo ]; then
+    mem_avail_kb=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)
+    if [ -n "$mem_avail_kb" ] && [ "$mem_avail_kb" -ge 700000 ]; then
+        ORCHARD_MEM_OK=1
+    fi
+else
+    # 读不到内存信息时按有内存处理，保持原有行为
+    ORCHARD_MEM_OK=1
+fi
+
+if [ "$ORCHARD_MEM_OK" != "1" ]; then
+    echo "⚠️  可用内存不足（<700MB），跳过 Orchard Core 后端以保住站点主体；/orchard/* 将返回 502"
+elif [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
     echo "🚀 启动 Orchard Core 后端..."
     chmod +x ./orchard-service-dist/dotnet-runtime/dotnet 2>/dev/null || true
 

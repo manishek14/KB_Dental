@@ -31,13 +31,40 @@ BUILD_DIR="/tmp/build_fullstack_$BUILD_ID"
 echo "📁 清理并创建构建目录: $BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
-# 安装依赖
+# 安装依赖。
+# 平台构建是一次性的，任何瞬时失败（网络抖动、内存压力、并发磁盘争用）都会让
+# BUILD_DIR 只剩一个空目录、部署直接判死（线上出现过 09:06 空目录案例）。
+# 因此对 install/build 加有限次重试；注意 set -e 下 if 条件内的失败不会中断脚本。
 echo "📦 安装依赖..."
-bun install
+install_ok=0
+for attempt in 1 2 3; do
+    if bun install; then
+        install_ok=1
+        break
+    fi
+    echo "⚠️  bun install 第 $attempt 次失败，${attempt}/3，稍后重试..."
+    sleep 3
+done
+if [ "$install_ok" != "1" ]; then
+    echo "❌ bun install 连续 3 次失败，终止构建"
+    exit 1
+fi
 
-# 构建 Next.js 应用
+# 构建 Next.js 应用（同样允许一次重试，避免偶发抖动直接判死）
 echo "🔨 构建 Next.js 应用..."
-bun run build
+build_ok=0
+for attempt in 1 2; do
+    if bun run build; then
+        build_ok=1
+        break
+    fi
+    echo "⚠️  next build 第 $attempt 次失败，重试..."
+    sleep 3
+done
+if [ "$build_ok" != "1" ]; then
+    echo "❌ next build 连续 2 次失败，终止构建"
+    exit 1
+fi
 
 # 校验 standalone 服务端入口是否生成（部署成功率守卫）。
 # Next 仅在 next.config 含 output:"standalone" 时产出 .next/standalone/server.js。
@@ -199,6 +226,16 @@ if [ -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ]; then
     cp -r "$ORCHARD_PUBLISH_DIR/." "$BUILD_DIR/orchard-service-dist/"
     # 去掉 pdb 调试符号，控制部署包体积
     find "$BUILD_DIR/orchard-service-dist" -name "*.pdb" -delete 2>/dev/null || true
+    # 修剪 Orchard 本地化卫星资源：站点只面向 fa/ar（英语资源编译在主 DLL 内），
+    # 其余语言目录各约 2MB、合计约 40MB，纯瘦身不影响任何功能。
+    for loc_dir in "$BUILD_DIR/orchard-service-dist/Localization"/*/; do
+        [ -d "$loc_dir" ] || continue
+        lang=$(basename "$loc_dir")
+        case "$lang" in
+            fa|ar) ;;
+            *) rm -rf "$loc_dir" ;;
+        esac
+    done
     chmod +x "$BUILD_DIR/orchard-service-dist/dotnet-runtime/dotnet" 2>/dev/null || true
     echo "✅ Orchard 后端已入包 ($(du -sh "$BUILD_DIR/orchard-service-dist" | cut -f1))"
 else
