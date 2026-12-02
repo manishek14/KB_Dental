@@ -222,25 +222,30 @@ fi
 if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -z "$DOTNET_BIN" ]; then
     echo "⚙️  构建机未预装 dotnet SDK，尝试自举安装（dotnet-install.sh）..."
     DOTNET_BOOTSTRAP_DIR="/tmp/dotnet-sdk-8"
-    mkdir -p "$DOTNET_BOOTSTRAP_DIR"
-    if { curl -fsSL https://builds.dotnet.microsoft.com/dotnet/scripts/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
-            || curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh; } \
-        && sh /tmp/dotnet-install.sh --channel 8.0 --install-dir "$DOTNET_BOOTSTRAP_DIR" --no-path; then
-        DOTNET_BIN="$DOTNET_BOOTSTRAP_DIR/dotnet"
-        echo "✅ dotnet SDK 自举完成: $DOTNET_BIN"
-    else
-        echo "⚠️  dotnet SDK 自举失败（无外网或下载失败），将跳过 Orchard 后端"
+    # 复用已有自举 SDK：/tmp 在同一构建环境内可能残留上次部署装好的 SDK，
+    # 每次重下 220MB 既慢又可能碰上 CDN 抽风。
+    if [ ! -x "$DOTNET_BOOTSTRAP_DIR/dotnet" ]; then
+        mkdir -p "$DOTNET_BOOTSTRAP_DIR"
+        # 注意必须用 bash：dotnet-install.sh 含 bash 专有语法，dash/sh 直接
+        # 报 "Syntax error: redirection unexpected"（实测教训）。
+        if { curl -fsSL https://builds.dotnet.microsoft.com/dotnet/scripts/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+                || curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh; } \
+            && bash /tmp/dotnet-install.sh --channel 8.0 --install-dir "$DOTNET_BOOTSTRAP_DIR" --no-path; then
+            echo "✅ dotnet SDK 自举完成"
+        else
+            echo "⚠️  dotnet SDK 自举失败（无外网或下载失败），将跳过 Orchard 后端"
+        fi
     fi
+    [ -x "$DOTNET_BOOTSTRAP_DIR/dotnet" ] && DOTNET_BIN="$DOTNET_BOOTSTRAP_DIR/dotnet"
 fi
 
 if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -n "$DOTNET_BIN" ]; then
     echo "🔨 未找到 Orchard 预发布产物，使用 $DOTNET_BIN 现场 self-contained 发布..."
     (
         cd "$NEXTJS_PROJECT_DIR/backend" || exit 1
-        # 沙箱时钟超前于真实时间，已签名 runtime 包的 countersignature 证书会被
-        # 判为过期（NU3018/NU3037/NU3028），restore 直接失败 → 部署构建卡死在
-        # 发布步骤 → 平台判定 Deploy Failed。包完整性仍由 hash 校验，
-        # 与 backend/run-dev.sh 的既有 workaround 保持一致。
+        # 若构建机时钟异常，已签名包的 countersignature 可能被误判（NU3018/NU3037/
+        # NU3028）。实测本环境时钟是准的、fresh restore 可直接成功；此开关仅作为
+        # 兼容异常时钟宿主机的保险，正常宿主机上无副作用。包完整性仍由 hash 校验。
         DOTNET_NUGET_SIGNATURE_VERIFICATION=false \
         DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
             "$DOTNET_BIN" publish src/Banafsheh.Web -c Release -r linux-x64 --self-contained true -o publish-production
