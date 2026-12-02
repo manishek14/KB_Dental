@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   CalendarCheck,
   CheckCircle2,
   Loader2,
+  RefreshCw,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -46,6 +48,15 @@ import {
  *   slots      -> GET /api/appointments/slots   (Banafsheh.Appointment)
  *   booking    -> POST /api/appointments        (Banafsheh.Appointment)
  * The backend assigns the tracking id (APT-XXXXXXXX) shown on success.
+ *
+ * State rules enforced here:
+ *   - changing service / doctor / date invalidates loaded slots and the
+ *     selected time, so a booking can never be made with stale data;
+ *   - out-of-order slot responses are discarded (monotonic request id);
+ *   - the confirm step re-validates the whole form before submitting;
+ *   - a ref guard blocks double submits from rapid clicks;
+ *   - "today" is computed in the clinic time zone (Asia/Tehran), not the
+ *     browser's, so past dates are impossible to select from any locale.
  */
 
 interface OrchardService {
@@ -86,12 +97,23 @@ function formatSlotTime(minutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
-function todayLocalIso(): string {
-  const now = new Date();
-  const y = now.getFullYear();
-  const m = String(now.getMonth() + 1).padStart(2, "0");
-  const d = String(now.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
+/** Today's date in the clinic's time zone (Asia/Tehran), as yyyy-MM-dd. */
+export function tehranTodayIso(): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Tehran",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  } catch {
+    // en-CA/timeZone are universally supported; this is a defensive fallback.
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, "0");
+    const d = String(now.getDate()).padStart(2, "0");
+    return `${y}-${m}-${d}`;
+  }
 }
 
 export function AppointmentForm() {
@@ -108,8 +130,15 @@ export function AppointmentForm() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const [slotError, setSlotError] = useState<string | null>(null);
+  const [slotsLoadedFor, setSlotsLoadedFor] = useState<string | null>(null);
 
-  const schema = useMemo(() => createAppointmentSchema(tv), [tv]);
+  // Monotonic request id: only the latest slots request may update state.
+  const slotsReqRef = useRef(0);
+  // Ref-based guard: rapid double clicks must never fire two bookings.
+  const bookingRef = useRef(false);
+
+  const todayIso = tehranTodayIso();
+  const schema = useMemo(() => createAppointmentSchema(tv, todayIso), [tv, todayIso]);
 
   const form = useForm<AppointmentFormValues>({
     resolver: zodResolver(schema),
@@ -128,12 +157,14 @@ export function AppointmentForm() {
     queryKey: ["booking-services"],
     queryFn: () => getJson<OrchardService[]>("/api/clinic/services"),
     staleTime: 5 * 60_000,
+    retry: 1,
   });
 
   const doctorsQuery = useQuery({
     queryKey: ["booking-doctors"],
     queryFn: () => getJson<OrchardDoctor[]>("/api/clinic/doctors"),
     staleTime: 5 * 60_000,
+    retry: 1,
   });
 
   const services = servicesQuery.data ?? [];
@@ -141,13 +172,28 @@ export function AppointmentForm() {
     (d) => Boolean(d.doctorUserId)
   );
 
-  const selectedService = services.find(
-    (s) => s.contentItemId === form.watch("serviceId")
-  );
+  // watched values used for invalidation and slot loading
+  const serviceId = form.watch("serviceId");
+  const doctorUserId = form.watch("doctorUserId");
+  const dateValue = form.watch("date");
+
+  const selectedService = services.find((s) => s.contentItemId === serviceId);
 
   const isSubmitting = form.formState.isSubmitting;
 
+  // ----- invalidation: any scheduling-relevant change clears stale slot state -----
+  useEffect(() => {
+    // Called whenever serviceId / doctorUserId / date changes after user input;
+    // previously loaded slots, the selected time and stale errors become invalid.
+    setSlots(null);
+    setSelectedSlot(null);
+    setSlotError(null);
+    setSlotsLoadedFor(null);
+    setStatus((prev) => (prev === "error" ? "idle" : prev));
+  }, [serviceId, doctorUserId, dateValue]);
+
   async function loadSlots(values: AppointmentFormValues): Promise<boolean> {
+    const reqId = ++slotsReqRef.current;
     setSlotsLoading(true);
     setSlotError(null);
     setSelectedSlot(null);
@@ -161,13 +207,22 @@ export function AppointmentForm() {
           values.doctorUserId
         )}&date=${values.date}&durationMinutes=${duration || 30}`
       );
+      if (slotsReqRef.current !== reqId) {
+        return false; // a newer request superseded this one
+      }
       setSlots(data);
+      setSlotsLoadedFor(`${values.serviceId}|${values.doctorUserId}|${values.date}`);
       return true;
     } catch {
+      if (slotsReqRef.current !== reqId) {
+        return false;
+      }
       setSlotError(t("slotsLoadError"));
       return false;
     } finally {
-      setSlotsLoading(false);
+      if (slotsReqRef.current === reqId) {
+        setSlotsLoading(false);
+      }
     }
   }
 
@@ -176,6 +231,8 @@ export function AppointmentForm() {
   });
 
   async function book(values: AppointmentFormValues, startMinutes: number) {
+    if (bookingRef.current) return;
+    bookingRef.current = true;
     setBooking(true);
     setSlotError(null);
     try {
@@ -204,14 +261,37 @@ export function AppointmentForm() {
       form.reset();
       setSlots(null);
       setSelectedSlot(null);
+      setSlotError(null);
+      setSlotsLoadedFor(null);
     } catch {
       setSlotError(null);
       setStatus("error");
       toast.error(t("errorTitle"), { description: t("errorMessage") });
     } finally {
+      bookingRef.current = false;
       setBooking(false);
     }
   }
+
+  /** Confirm step: re-validate everything, then book the selected slot. */
+  const onConfirm = async () => {
+    const valid = await form.trigger();
+    if (!valid || selectedSlot === null) return;
+    // Defensive: the slots shown must belong to the current scheduling inputs.
+    const values = form.getValues();
+    const fingerprint = `${values.serviceId}|${values.doctorUserId}|${values.date}`;
+    if (slotsLoadedFor !== fingerprint) {
+      setSlotError(t("slotsLoadError"));
+      await loadSlots(values);
+      return;
+    }
+    await book(values, selectedSlot);
+  };
+
+  const slotsFingerprint =
+    serviceId && doctorUserId && dateValue
+      ? `${serviceId}|${doctorUserId}|${dateValue}`
+      : null;
 
   if (status === "success") {
     return (
@@ -362,7 +442,7 @@ export function AppointmentForm() {
                       <Input
                         {...field}
                         type="date"
-                        min={todayLocalIso()}
+                        min={todayIso}
                         value={field.value ?? ""}
                       />
                     </FormControl>
@@ -390,6 +470,50 @@ export function AppointmentForm() {
                 )}
               />
             </div>
+
+            {/* Services load failure — never show a silent empty list */}
+            {servicesQuery.isError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2"
+              >
+                <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+                  <AlertTriangle className="size-4" aria-hidden="true" />
+                  {t("servicesError")}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void servicesQuery.refetch()}
+                >
+                  <RefreshCw className="me-2 size-3.5" aria-hidden="true" />
+                  {t("retry")}
+                </Button>
+              </div>
+            )}
+
+            {/* Doctors load failure — never show a silent empty list */}
+            {doctorsQuery.isError && (
+              <div
+                role="alert"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2"
+              >
+                <p className="flex items-center gap-2 text-sm font-semibold text-destructive">
+                  <AlertTriangle className="size-4" aria-hidden="true" />
+                  {t("doctorsError")}
+                </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void doctorsQuery.refetch()}
+                >
+                  <RefreshCw className="me-2 size-3.5" aria-hidden="true" />
+                  {t("retry")}
+                </Button>
+              </div>
+            )}
 
             {/* Available slots (loaded after the info step validates) */}
             {(slotsLoading || slots) && (
@@ -437,12 +561,26 @@ export function AppointmentForm() {
             )}
 
             {slotError && (
-              <p
+              <div
                 role="alert"
-                className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-semibold text-destructive"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2"
               >
-                {slotError}
-              </p>
+                <p className="text-sm font-semibold text-destructive">{slotError}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={slotsLoading || slotsFingerprint === null}
+                  onClick={async () => {
+                    const valid = await form.trigger(["serviceId", "doctorUserId", "date"]);
+                    if (!valid) return;
+                    await loadSlots(form.getValues());
+                  }}
+                >
+                  <RefreshCw className="me-2 size-3.5" aria-hidden="true" />
+                  {t("retry")}
+                </Button>
+              </div>
             )}
 
             {status === "error" && (
@@ -480,9 +618,7 @@ export function AppointmentForm() {
               <Button
                 type="button"
                 variant="gold"
-                onClick={() =>
-                  void book(form.getValues(), selectedSlot)
-                }
+                onClick={() => void onConfirm()}
                 disabled={booking}
                 className="w-full sm:w-auto"
               >
