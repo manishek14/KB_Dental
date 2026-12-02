@@ -5,9 +5,7 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // TypeScript errors are fixed and must fail the build (no silent type drift).
   reactStrictMode: false,
   // Proxy the real Orchard Core backend (admin UI + REST API) through the
   // Next.js origin. The backend serves everything under its PathBase

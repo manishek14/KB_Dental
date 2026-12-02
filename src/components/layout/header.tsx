@@ -15,6 +15,7 @@ import {
 import { Link, usePathname } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { clinicContact } from "@/lib/utils/constants";
 import { Logo } from "@/components/shared/logo";
 import { LocaleSwitcher } from "./locale-switcher";
 import { ThemeToggle } from "./theme-toggle";
@@ -53,7 +54,7 @@ export function Header() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 w-full transition-[background-color,border-color,box-shadow,backdrop-filter] duration-700 ease-smooth",
+        "fixed inset-x-0 top-0 z-50 w-full pt-[env(safe-area-inset-top,0px)] transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-smooth",
         scrolled
           ? "border-b border-border/60 bg-background/85 shadow-soft backdrop-blur-xl"
           : "border-b border-transparent bg-transparent"
@@ -61,7 +62,7 @@ export function Header() {
     >
       <div
         className={cn(
-          "mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 transition-[height] duration-700 ease-smooth sm:px-6",
+          "mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 transition-[height] duration-300 ease-smooth sm:px-6",
           overlay ? "h-20" : "h-16"
         )}
       >
@@ -106,9 +107,9 @@ export function Header() {
 
         <div className="flex items-center gap-1.5">
           <a
-            href="tel:+982191008877"
+            href={`tel:${clinicContact.phoneE164}`}
             className={cn(
-              "hidden items-center gap-2 rounded-input px-3 py-2 text-sm font-bold transition-colors xl:inline-flex",
+              "hidden items-center gap-2 rounded-input px-3 py-2 text-sm font-bold transition-colors duration-200 xl:inline-flex",
               overlay ? "text-white hover:text-gold" : "text-foreground hover:text-gold"
             )}
           >
@@ -200,7 +201,7 @@ export function Header() {
           <Button
             asChild
             variant="gold"
-            className="hidden font-bold shadow-gold transition-all duration-500 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg sm:inline-flex"
+            className="hidden font-bold shadow-gold transition-[background-color,box-shadow] duration-200 ease-smooth hover:bg-gold-soft hover:shadow-gold-lg sm:inline-flex"
           >
             <Link href="/#appointment">
               <CalendarPlus className="me-2 size-4" aria-hidden="true" />

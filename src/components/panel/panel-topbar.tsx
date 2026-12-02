@@ -82,7 +82,7 @@ export function PanelTopbar({
         <button
           type="button"
           onClick={() => onNavigate("profile")}
-          className="flex items-center gap-2.5 rounded-full border border-border/60 bg-card/60 py-1.5 pe-4 ps-1.5 transition-all duration-300 ease-smooth hover:border-gold/50 hover:shadow-gold"
+          className="flex items-center gap-2.5 rounded-full border border-border/60 bg-card/60 py-1.5 pe-4 ps-1.5 transition-[border-color,box-shadow] duration-200 ease-smooth hover:border-gold/50 hover:shadow-gold"
           aria-label={t("account")}
         >
           <span

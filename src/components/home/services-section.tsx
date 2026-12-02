@@ -56,21 +56,21 @@ export async function ServicesSection() {
             const Icon = serviceIcons[key];
             return (
               <Reveal key={key} delay={(i % 3) * 120}>
-                <Card className="group relative h-full overflow-hidden border-border/70 transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/50 hover:shadow-gold-lg">
+                <Card className="group relative h-full overflow-hidden border-border/70 transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg">
                   <span
                     aria-hidden="true"
-                    className="absolute -end-12 -top-12 size-36 rounded-full bg-gold/15 opacity-0 blur-2xl transition-opacity duration-500 ease-smooth group-hover:opacity-100"
+                    className="absolute -end-12 -top-12 size-36 rounded-full bg-gold/15 opacity-0 blur-2xl transition-opacity duration-300 ease-smooth group-hover:opacity-100"
                   />
                   {/* Faint gold hairline on top edge revealed on hover */}
                   <span
                     aria-hidden="true"
-                    className="absolute inset-x-0 top-0 h-px origin-center scale-x-0 bg-linear-to-r from-transparent via-gold to-transparent transition-transform duration-500 ease-smooth group-hover:scale-x-100"
+                    className="absolute inset-x-0 top-0 h-px origin-center scale-x-0 bg-linear-to-r from-transparent via-gold to-transparent transition-transform duration-300 ease-smooth group-hover:scale-x-100"
                   />
                   <CardContent className="relative flex h-full flex-col gap-5 p-7 sm:p-8">
-                    <span className="flex size-16 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-all duration-500 ease-smooth group-hover:scale-105 group-hover:bg-gold group-hover:shadow-gold">
+                    <span className="flex size-16 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-[transform,background-color,box-shadow] duration-300 ease-smooth group-hover:scale-105 group-hover:bg-gold group-hover:shadow-gold">
                       <Icon
                         strokeWidth={1.5}
-                        className="size-7 text-gold transition-colors duration-500 ease-smooth group-hover:text-gold-contrast sm:size-8"
+                        className="size-7 text-gold transition-colors duration-300 ease-smooth group-hover:text-gold-contrast sm:size-8"
                         aria-hidden="true"
                       />
                     </span>

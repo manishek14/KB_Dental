@@ -51,7 +51,7 @@ export async function AboutSection() {
                 width={1024}
                 height={768}
                 sizes="(max-width: 1024px) 100vw, 50vw"
-                className="h-auto w-full object-cover transition-transform duration-700 ease-smooth hover:scale-[1.03]"
+                className="h-auto w-full object-cover transition-transform duration-500 ease-smooth hover:scale-[1.03]"
               />
               <div
                 aria-hidden="true"

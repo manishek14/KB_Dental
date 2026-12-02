@@ -39,14 +39,14 @@ export async function NewsSection() {
         <div className="grid gap-6 md:grid-cols-3">
           {items.map((item, i) => (
             <Reveal key={item.title} delay={(i % 3) * 120}>
-              <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/40 hover:shadow-gold">
+              <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold">
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <Image
                     src={newsImages[i]}
                     alt={item.title}
                     fill
                     sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                    className="object-cover transition-transform duration-500 ease-smooth group-hover:scale-105"
                   />
                   <div
                     aria-hidden="true"

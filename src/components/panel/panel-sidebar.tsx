@@ -104,7 +104,7 @@ export function PanelSidebarContent({
               onClick={() => onSelect(view)}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "relative flex w-full items-center gap-3 rounded-input px-3.5 py-2.5 text-sm transition-all duration-300 ease-smooth",
+                "relative flex w-full items-center gap-3 rounded-input px-3.5 py-2.5 text-sm transition-[background-color,color] duration-200 ease-smooth",
                 active
                   ? "bg-gold/10 font-bold text-gold shadow-gold ring-1 ring-gold/30"
                   : "font-medium text-muted-foreground hover:bg-accent hover:text-foreground"

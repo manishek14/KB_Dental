@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
@@ -14,6 +14,18 @@ type Props = {
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
 }
+
+/**
+ * Mobile platform layer: per-scheme status-bar color + edge-to-edge viewport
+ * so env(safe-area-inset-*) is meaningful on notch devices (see Header).
+ */
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: dark)", color: "#071e17" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f7f2" },
+  ],
+};
 
 export async function generateMetadata({
   params,

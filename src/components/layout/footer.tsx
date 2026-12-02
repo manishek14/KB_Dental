@@ -10,7 +10,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
 import { NewsletterForm } from "@/components/home/newsletter-form";
-import { serviceOptions } from "@/lib/utils/constants";
+import { clinicContact, serviceOptions } from "@/lib/utils/constants";
 
 const quickLinks = [
   { href: "/", label: "home" },
@@ -69,7 +69,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Instagram"
-                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
+                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-[transform,color,border-color] duration-200 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
               >
                 <Instagram className="size-4" aria-hidden="true" />
               </a>
@@ -78,7 +78,7 @@ export function Footer() {
                 target="_blank"
                 rel="noreferrer"
                 aria-label="Telegram"
-                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-all duration-300 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
+                className="flex size-9 items-center justify-center rounded-input border border-border bg-background/30 text-muted-foreground transition-[transform,color,border-color] duration-200 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:text-gold"
               >
                 <Send className="size-4" aria-hidden="true" />
               </a>
@@ -95,7 +95,7 @@ export function Footer() {
                 <li key={item.label}>
                   <Link
                     href={item.href}
-                    className="inline-flex items-center text-muted-foreground transition-all duration-300 ease-smooth hover:ps-1 hover:text-gold"
+                    className="inline-flex items-center text-muted-foreground transition-[color,padding] duration-200 ease-smooth hover:ps-1 hover:text-gold"
                   >
                     {tn(item.label)}
                   </Link>
@@ -114,7 +114,7 @@ export function Footer() {
                 <li key={service}>
                   <Link
                     href="/services"
-                    className="inline-flex items-center text-muted-foreground transition-all duration-300 ease-smooth hover:ps-1 hover:text-gold"
+                    className="inline-flex items-center text-muted-foreground transition-[color,padding] duration-200 ease-smooth hover:ps-1 hover:text-gold"
                   >
                     {ts(`${service}.name`)}
                   </Link>
@@ -135,7 +135,13 @@ export function Footer() {
               </li>
               <li className="flex items-center gap-2.5">
                 <Mail className="size-4 shrink-0 text-gold" aria-hidden="true" />
-                <span dir="ltr">info@banafshehdentalclinic.ir</span>
+                <a
+                  href={`mailto:${clinicContact.email}`}
+                  className="transition-colors duration-200 hover:text-gold"
+                  dir="ltr"
+                >
+                  {tc("emailValue")}
+                </a>
               </li>
               <li className="flex items-start gap-2.5">
                 <MapPin

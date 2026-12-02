@@ -2,6 +2,7 @@ import { ArrowLeft, ArrowRight, Phone } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
+import { clinicContact } from "@/lib/utils/constants";
 import { Button } from "@/components/ui/button";
 
 /**
@@ -41,7 +42,7 @@ export async function CtaBand() {
               <Button
                 asChild
                 variant="gold"
-                className="font-bold shadow-gold transition-all duration-500 ease-smooth hover:-translate-y-0.5"
+                className="font-bold shadow-gold transition-[background-color,box-shadow] duration-200 ease-smooth"
               >
                 <Link href="/#appointment">
                   {t("button")}
@@ -53,7 +54,7 @@ export async function CtaBand() {
                 variant="outline"
                 className="border-white/25 bg-white/5 font-bold text-white hover:bg-white/10 hover:text-white"
               >
-                <a href="tel:+982191008877">
+                <a href={`tel:${clinicContact.phoneE164}`}>
                   <Phone className="me-2 size-4 text-gold" aria-hidden="true" />
                   <span dir="ltr">{tc("phoneValue")}</span>
                 </a>

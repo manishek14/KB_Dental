@@ -57,6 +57,10 @@ function SheetContent({
       <SheetOverlay />
       <SheetPrimitive.Content
         data-slot="sheet-content"
+        /* Radix warns when no SheetDescription is rendered; opting out explicitly
+           (the documented escape hatch) keeps the console clean for consumers
+           that don't need a description, while callers may still pass their own. */
+        aria-describedby={undefined}
         className={cn(
           "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-[90] flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
           side === "right" &&

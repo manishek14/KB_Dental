@@ -86,3 +86,14 @@ export const brand = {
   domain: "banafshehdentalclinic.ir",
   url: "https://banafshehdentalclinic.ir",
 } as const;
+
+/**
+ * Canonical clinic contact details (single source of truth).
+ * Keep every tel:/mailto:/display usage pointed at these constants;
+ * localized display strings live in src/messages/{fa,en,ar}.json (contact.*).
+ */
+export const clinicContact = {
+  phoneE164: "+989154771175",
+  phoneDisplay: "0915 477 1175",
+  email: "bahar.sepehr98898@gmail.com",
+} as const;

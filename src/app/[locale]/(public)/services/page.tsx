@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { db } from "@/lib/db";
@@ -12,6 +13,17 @@ import { ServiceIcon } from "@/components/shared/service-icon";
 import { Card, CardContent } from "@/components/ui/card";
 
 export const dynamic = "force-dynamic";
+
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "pages.services" });
+  return { title: t("title"), description: t("subtitle") };
+}
 
 export default async function ServicesPage({
   params,

@@ -14,6 +14,17 @@ cleanup() {
     echo ""
     echo "🛑 正在关闭所有服务..."
 
+    # Orchard 由 supervisor 后台拉起，主脚本 pid 列表里没有它；
+    # 通过 pidfile 精确关闭，避免容器停止后 .NET 残留。
+    if [ -f "./orchard.pid" ]; then
+        ORCHARD_CHILD=$(cat ./orchard.pid 2>/dev/null)
+        if [ -n "$ORCHARD_CHILD" ] && kill -0 "$ORCHARD_CHILD" 2>/dev/null; then
+            echo "   关闭 Orchard 子进程 $ORCHARD_CHILD..."
+            kill -TERM "$ORCHARD_CHILD" 2>/dev/null
+        fi
+        rm -f ./orchard.pid
+    fi
+
     # 发送 SIGTERM 信号给所有子进程
     for pid in $pids; do
         if kill -0 "$pid" 2>/dev/null; then
@@ -162,46 +173,70 @@ fi
 
 # 启动 Orchard Core 后端（自带 .NET 运行时，端口 3005，PathBase=/orchard）。
 # Caddyfile 把 /orchard/* 反代到 localhost:3005；缺失时后端路径为 502。
-# 内存守卫：小规格实例上 .NET 运行时可能触发 OOM，把整个容器（连同 Next/Caddy）
-# 一起拖死 → 平台健康检查失败 → "deploy failed" 页。可用内存不足时跳过 Orchard，
-# 保住站点主体（Next + Caddy），/orchard/* 降级为 502。
-ORCHARD_MEM_OK=0
-if [ -r /proc/meminfo ]; then
-    mem_avail_kb=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)
-    if [ -n "$mem_avail_kb" ] && [ "$mem_avail_kb" -ge 700000 ]; then
-        ORCHARD_MEM_OK=1
-    fi
-else
-    # 读不到内存信息时按有内存处理，保持原有行为
-    ORCHARD_MEM_OK=1
-fi
-
-if [ "$ORCHARD_MEM_OK" != "1" ]; then
-    echo "⚠️  可用内存不足（<700MB），跳过 Orchard Core 后端以保住站点主体；/orchard/* 将返回 502"
-elif [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
-    echo "🚀 启动 Orchard Core 后端... [$(date '+%H:%M:%S')]"
+#
+# 部署加固（针对线上“前端正常但 /api/* 与 /orchard/* 全部 502”的事故）：
+#  1. 后台常驻 supervisor 循环——启动时内存暂时不足不再直接放弃（Next 冷启动
+#     抢占内存的场景），而是等待内存回落后再拉起；
+#  2. Orchard 进程若中途被 OOM kill 或崩溃，supervisor 自动重启（最多 5 次），
+#     不再出现“上线时活着、几分钟后永久 502”；
+#  3. 内存上限保险丝：DOTNET_gcServer=0（工作站 GC，小实例内存占用骤降）+
+#     DOTNET_GCHeapHardLimit=512MB——宁可 Orchard 自身请求报错，也不让 .NET
+#     把整个容器（连同 Next/Caddy）拖死。
+if [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
+    echo "🚀 启动 Orchard Core 后端 supervisor... [$(date '+%H:%M:%S')]"
     chmod +x ./orchard-service-dist/dotnet-runtime/dotnet 2>/dev/null || true
 
-    cd orchard-service-dist/ || exit 1
-    export ASPNETCORE_URLS="http://127.0.0.1:3005"
-    export ASPNETCORE_ENVIRONMENT=Production
-    export DOTNET_ENVIRONMENT=Production
+    (
+        # supervisor 子 shell 收到平台的 SIGTERM 时直接退出，不再重启子进程
+        trap 'exit 0' TERM INT
 
-    ./dotnet-runtime/dotnet Banafsheh.Web.dll > ../orchard.log 2>&1 &
-    ORCHARD_PID=$!
-    pids="$pids $ORCHARD_PID"
+        ORCHARD_ATTEMPTS=0
+        while [ "$ORCHARD_ATTEMPTS" -lt 5 ]; do
+            mem_avail_kb=$(awk '/^MemAvailable:/{print $2}' /proc/meminfo 2>/dev/null)
+            if [ -n "$mem_avail_kb" ] && [ "$mem_avail_kb" -lt 700000 ]; then
+                echo "⏳ [orchard-supervisor] 可用内存不足（${mem_avail_kb}KB < 700MB），20s 后重试..."
+                sleep 20
+                continue
+            fi
 
+            ORCHARD_ATTEMPTS=$((ORCHARD_ATTEMPTS + 1))
+            echo "🚀 [orchard-supervisor] 启动 Orchard（第 $ORCHARD_ATTEMPTS/5 次） [$(date '+%H:%M:%S')]"
+
+            cd orchard-service-dist/ || exit 0
+            export ASPNETCORE_URLS="http://127.0.0.1:3005"
+            export ASPNETCORE_ENVIRONMENT=Production
+            export DOTNET_ENVIRONMENT=Production
+            export DOTNET_gcServer=0
+            export DOTNET_GCHeapHardLimit=0x20000000
+
+            ./dotnet-runtime/dotnet Banafsheh.Web.dll > ../orchard.log 2>&1 &
+            ORCHARD_CHILD=$!
+            echo "$ORCHARD_CHILD" > ../orchard.pid
+            echo "✅ [orchard-supervisor] Orchard 已启动 (PID: $ORCHARD_CHILD, Port: 3005)"
+            cd .. || exit 0
+
+            # 首个请求会触发 AutoSetup（SQLite + Banafsheh.Setup recipe）。
+            # 主动预热一次，避免首个访客承担 30-60s 的建站等待。
+            ( sleep 8; bun -e "fetch('http://127.0.0.1:3005/orchard/').then(r=>console.log('orchard warmup:',r.status)).catch(e=>console.log('orchard warmup skipped'))" >/dev/null 2>&1 ) &
+
+            wait "$ORCHARD_CHILD"
+            ORCHARD_EXIT=$?
+            if [ "$ORCHARD_ATTEMPTS" -lt 5 ]; then
+                echo "⚠️  [orchard-supervisor] Orchard 进程退出（code=$ORCHARD_EXIT，详见 /app/orchard.log），15s 后重启"
+                sleep 15
+            else
+                echo "❌ [orchard-supervisor] Orchard 已连续失败 5 次，停止重启（/orchard/* 将保持 502）"
+            fi
+        done
+    ) &
+    ORCHARD_SUP_PID=$!
+    pids="$pids $ORCHARD_SUP_PID"
     sleep 1
-    if kill -0 "$ORCHARD_PID" 2>/dev/null; then
-        echo "✅ Orchard Core 已启动 (PID: $ORCHARD_PID, Port: 3005)"
-        # 首个请求会触发 AutoSetup（SQLite + Banafsheh.Setup recipe）。
-        # 部署启动后主动预热一次，避免首个访客承担 30-60s 的建站等待。
-        # curl 在部署宿主机上不保证存在，bun 一定存在。
-        ( sleep 8; bun -e "fetch('http://127.0.0.1:3005/orchard/').then(r=>console.log('orchard warmup:',r.status)).catch(e=>console.log('orchard warmup skipped'))" >/dev/null 2>&1 ) &
+    if kill -0 "$ORCHARD_SUP_PID" 2>/dev/null; then
+        echo "✅ Orchard supervisor 已启动 (PID: $ORCHARD_SUP_PID)"
     else
-        echo "⚠️  Orchard Core 启动失败（详见 /app/orchard.log），/orchard/* 将返回 502"
+        echo "⚠️  Orchard supervisor 启动失败（详见 /app/orchard.log），/orchard/* 将返回 502"
     fi
-    cd ../
 else
     echo "ℹ️  未包含 Orchard Core 后端（orchard-service-dist 缺失），跳过"
 fi

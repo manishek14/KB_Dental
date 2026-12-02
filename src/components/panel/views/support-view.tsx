@@ -33,7 +33,7 @@ function ContactCard({
   } as const;
 
   return (
-    <Card className="relative overflow-hidden border-border/60 bg-card/70 shadow-card transition-all duration-500 ease-smooth hover:border-gold/40">
+    <Card className="relative overflow-hidden border-border/60 bg-card/70 shadow-card transition-[border-color,box-shadow] duration-200 ease-smooth hover:border-gold/40">
       <CardHeader className="flex-row items-center gap-3.5 space-y-0">
         <span
           className={`flex size-12 shrink-0 items-center justify-center rounded-xl ring-1 ${toneClasses[tone]}`}

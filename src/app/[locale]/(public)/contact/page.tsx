@@ -8,6 +8,7 @@ import {
   Send,
 } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { Metadata } from "next";
 import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
 import { ContactForm } from "@/components/pages/contact-form";
@@ -20,10 +21,22 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Card, CardContent } from "@/components/ui/card";
+import { clinicContact } from "@/lib/utils/constants";
 
 const mapsUrl =
   "https://www.google.com/maps/search/?api=1&query=" +
-  encodeURIComponent("کلینیک دندانپزشکی بنفشه تهران خیابان ولیعصر");
+  encodeURIComponent("کلینیک دندانپزشکی بنفشه مشهد فرامرز عباسی");
+
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "pages.contact" });
+  return { title: t("title"), description: t("subtitle") };
+}
 
 export default async function ContactPage({
   params,
@@ -52,8 +65,8 @@ export default async function ContactPage({
               <h2 className="text-2xl font-black">{tc("title")}</h2>
 
               <a
-                href="tel:+982191008877"
-                className="group flex items-center gap-4 rounded-card border border-border/70 bg-card p-5 transition-all duration-500 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold"
+                href={`tel:${clinicContact.phoneE164}`}
+                className="group flex items-center gap-4 rounded-card border border-border/70 bg-card p-5 transition-[transform,border-color,box-shadow] duration-200 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30">
                   <Phone
@@ -76,8 +89,8 @@ export default async function ContactPage({
               </a>
 
               <a
-                href="mailto:info@banafshehdentalclinic.ir"
-                className="group flex items-center gap-4 rounded-card border border-border/70 bg-card p-5 transition-all duration-500 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold"
+                href={`mailto:${clinicContact.email}`}
+                className="group flex items-center gap-4 rounded-card border border-border/70 bg-card p-5 transition-[transform,border-color,box-shadow] duration-200 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold"
               >
                 <span className="flex size-12 shrink-0 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30">
                   <Mail
@@ -90,9 +103,9 @@ export default async function ContactPage({
                   <span className="text-xs text-muted-foreground">Email</span>
                   <span
                     dir="ltr"
-                    className="text-sm font-bold transition-colors duration-300 group-hover:text-gold"
+                    className="text-sm font-bold transition-colors duration-200 group-hover:text-gold"
                   >
-                    info@banafshehdentalclinic.ir
+                    {tc("emailValue")}
                   </span>
                 </span>
               </a>

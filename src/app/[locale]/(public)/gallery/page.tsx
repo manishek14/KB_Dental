@@ -1,4 +1,5 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -7,6 +8,17 @@ import { Reveal } from "@/components/home/reveal";
 import { GalleryGrid, type GalleryItemView } from "@/components/pages/gallery-grid";
 
 export const dynamic = "force-dynamic";
+
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "pages.gallery" });
+  return { title: t("title"), description: t("subtitle") };
+}
 
 export default async function GalleryPage({
   params,

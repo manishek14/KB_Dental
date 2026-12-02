@@ -44,7 +44,7 @@ export function MessagesView({ data }: { data: PanelOverview }) {
               <Card
                 key={msg.id}
                 className={cn(
-                  "border transition-all duration-500 ease-smooth",
+                  "border transition-[border-color,box-shadow] duration-200 ease-smooth",
                   unread
                     ? "border-gold/40 bg-gold/5 shadow-gold"
                     : "border-border/60 bg-card/60"

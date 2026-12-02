@@ -106,11 +106,11 @@ export function LoginForm() {
             .refine((value) => detectIdentifier(value) !== "invalid", {
               message: ve("AUTH_INVALID_IDENTIFIER"),
             }),
-          password: z.string().optional(),
+          password: z.string(),
         })
         .superRefine((value, ctx) => {
           if (step !== "password") return;
-          const password = value.password ?? "";
+          const password = value.password;
           if (password.length < 8) {
             ctx.addIssue({
               code: "custom",

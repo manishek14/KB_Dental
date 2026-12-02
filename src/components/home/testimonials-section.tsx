@@ -17,7 +17,7 @@ type Testimonial = { name: string; role: string; text: string };
 
 function TestimonialCard({ item }: { item: Testimonial }) {
   return (
-    <figure className="flex h-full flex-col gap-4 rounded-card border border-border/70 bg-card p-6 shadow-card transition-all duration-500 ease-smooth hover:-translate-y-1.5 hover:border-gold/40 hover:shadow-gold sm:p-7">
+    <figure className="flex h-full flex-col gap-4 rounded-card border border-border/70 bg-card p-6 shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold sm:p-7">
       <div className="flex items-center justify-between">
         <span className="flex size-10 items-center justify-center rounded-full bg-gold/10 ring-1 ring-gold/30">
           <Quote className="size-5 text-gold" aria-hidden="true" />
@@ -49,7 +49,7 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
   const locale = useLocale();
   const dir = getDirection(locale);
 
-  const [api, setApi] = useState<EmblaCarouselType | null>(null);
+  const [api, setApi] = useState<EmblaCarouselType>();
   const [selected, setSelected] = useState(0);
 
   const onSelect = useCallback((emblaApi: EmblaCarouselType) => {

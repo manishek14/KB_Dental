@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   panelHashFor,
   usePanelStore,
@@ -20,6 +20,7 @@ export function PatientPanelRoot() {
   const view = usePanelStore((s) => s.view);
   const openPanel = usePanelStore((s) => s.openPanel);
   const closePanel = usePanelStore((s) => s.closePanel);
+  const reduceMotion = useReducedMotion();
 
   /* Initialize from URL and keep in sync with browser history. */
   useEffect(() => {
@@ -67,10 +68,13 @@ export function PatientPanelRoot() {
     <AnimatePresence>
       {open && (
         <motion.div
-          initial={{ opacity: 0, scale: 0.985 }}
+          initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.985 }}
-          transition={{ duration: 0.35, ease: [0.4, 0, 0.2, 1] }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.985 }}
+          transition={{
+            duration: reduceMotion ? 0.15 : 0.35,
+            ease: [0.4, 0, 0.2, 1],
+          }}
           className="fixed inset-0 z-[80] bg-background"
           role="dialog"
           aria-modal="true"

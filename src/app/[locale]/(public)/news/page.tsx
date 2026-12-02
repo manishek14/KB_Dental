@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
+import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { db } from "@/lib/db";
@@ -12,6 +13,17 @@ import { Reveal } from "@/components/home/reveal";
 import { NewsGrid, type NewsItemView } from "@/components/pages/news-grid";
 
 export const dynamic = "force-dynamic";
+
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "pages.news" });
+  return { title: t("title"), description: t("subtitle") };
+}
 
 export default async function NewsPage({
   params,

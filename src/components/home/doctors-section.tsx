@@ -3,6 +3,7 @@ import { Instagram, Phone, Send, Stethoscope } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { clinicContact } from "@/lib/utils/constants";
 
 const doctorImages = [
   "/images/doctor-1.png",
@@ -32,7 +33,7 @@ export async function DoctorsSection() {
               i: number
             ) => (
               <Reveal key={doctor.name} delay={(i % 4) * 120}>
-                <article className="group relative overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/40 hover:shadow-gold">
+                <article className="group relative overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold">
                   {/* Photo */}
                   <div className="relative aspect-[3/4] overflow-hidden">
                     <Image
@@ -40,7 +41,7 @@ export async function DoctorsSection() {
                       alt={doctor.name}
                       fill
                       sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                      className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                      className="object-cover transition-transform duration-500 ease-smooth group-hover:scale-105"
                     />
                     <div
                       aria-hidden="true"
@@ -52,11 +53,11 @@ export async function DoctorsSection() {
                       {doctor.specialty}
                     </span>
                     {/* Social row revealed on hover */}
-                    <div className="absolute bottom-3 end-3 flex translate-y-3 items-center gap-2 opacity-0 transition-all duration-500 ease-smooth group-hover:translate-y-0 group-hover:opacity-100">
+                    <div className="absolute bottom-3 end-3 flex translate-y-3 items-center gap-2 opacity-0 transition-[transform,opacity] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
                       <a
-                        href="tel:+982191008877"
+                        href={`tel:${clinicContact.phoneE164}`}
                         aria-label={doctor.name}
-                        className="flex size-9 items-center justify-center rounded-full border border-gold/50 bg-black/40 text-gold backdrop-blur-sm transition-colors duration-300 hover:bg-gold hover:text-gold-contrast"
+                        className="flex size-9 items-center justify-center rounded-full border border-gold/50 bg-black/40 text-gold backdrop-blur-sm transition-colors duration-200 hover:bg-gold hover:text-gold-contrast"
                       >
                         <Phone className="size-4" aria-hidden="true" />
                       </a>

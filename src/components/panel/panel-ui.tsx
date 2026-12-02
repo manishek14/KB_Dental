@@ -122,7 +122,7 @@ export function PanelStatCard({
   valueClassName?: string;
 }) {
   return (
-    <Card className="border-border/60 bg-card/70 shadow-soft transition-all duration-500 ease-smooth hover:border-gold/40 hover:shadow-gold">
+    <Card className="border-border/60 bg-card/70 shadow-soft transition-[border-color,box-shadow] duration-200 ease-smooth hover:border-gold/40 hover:shadow-gold">
       <CardContent className="flex items-center justify-between gap-4 p-5">
         <div className="min-w-0 space-y-1.5">
           <p className="truncate text-xs font-medium text-muted-foreground sm:text-sm">

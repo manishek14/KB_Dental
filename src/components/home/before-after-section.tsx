@@ -79,7 +79,7 @@ function CompareSlider({
       onPointerUp={stopDragging}
       onPointerCancel={stopDragging}
       className={cn(
-        "group relative aspect-square w-full cursor-ew-resize touch-none select-none overflow-hidden rounded-card shadow-card ring-1 ring-border/70 transition-shadow duration-500 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
+        "group relative aspect-square w-full cursor-ew-resize touch-none select-none overflow-hidden rounded-card shadow-card ring-1 ring-border/70 transition-shadow duration-300 ease-smooth focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold",
         dragging && "cursor-grabbing"
       )}
     >

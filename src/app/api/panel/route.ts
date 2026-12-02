@@ -123,10 +123,10 @@ async function getRealAppointments(
 }
 
 const CLINIC_INFO: PanelOverview["clinic"] = {
-  phone: "+982191008877",
-  emergencyPhone: "+989120000000",
-  address: "تهران، الهیه، خیابان میرعماد، پلاک ۱۲، طبقه دوم",
-  hours: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۰:۰۰",
+  phone: "+989154771175",
+  emergencyPhone: "+989154771175",
+  address: "مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
+  hours: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 };
 
 async function getOverview(): Promise<PanelOverview | null> {

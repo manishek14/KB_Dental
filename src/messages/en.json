@@ -311,11 +311,12 @@
   "contact": {
     "title": "Contact information",
     "phone": "Clinic phone",
-    "phoneValue": "+98 21 9100 8877",
+    "phoneValue": "+98 915 477 1175",
     "address": "Address",
-    "addressValue": "No. 120, Valiasr St., above Parkway, Tehran",
+    "addressValue": "Mashhad, Farāmārz Abbasi area, between Mehdi and Samaneh, No. 203",
     "hours": "Working hours",
-    "hoursValue": "Sat – Thu | 9 AM – 9 PM"
+    "hoursValue": "Sat – Thu | 9 AM – 9 PM",
+    "emailValue": "bahar.sepehr98898@gmail.com"
   },
   "pages": {
     "common": {
@@ -360,7 +361,7 @@
     },
     "about": {
       "title": "About Banafsheh Clinic",
-      "subtitle": "A story of fifteen years of excellence in Tehran dentistry",
+      "subtitle": "A story of fifteen years of excellence in Mashhad dentistry",
       "introEyebrow": "Our story",
       "introTitle": "Where health and beauty meet",
       "p1": "Banafsheh Dental Clinic was founded in 1388 with one clear goal: a different kind of dental experience — one where treatment quality, patient comfort and transparent communication come together. Today, with a team of specialists across every field of dentistry, a luxurious space and state-of-the-art equipment, we welcome thousands of loyal patients.",

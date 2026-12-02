@@ -20,9 +20,10 @@ interface OrchardSlot {
 export async function GET(request: NextRequest) {
   const doctorUserId = request.nextUrl.searchParams.get("doctorUserId");
   const date = request.nextUrl.searchParams.get("date");
-  const rawDuration = Number(request.nextUrl.searchParams.get("durationMinutes")) || 30;
+  const rawDuration =
+    Number(request.nextUrl.searchParams.get("durationMinutes")) || 30;
 
-  if (!doctorUserId || !isSaneClinicDate(date)) {
+  if (!doctorUserId || !date || !isSaneClinicDate(date)) {
     return NextResponse.json(
       { ok: false, error: "APPOINTMENT_VALIDATION_FAILED" },
       { status: 400 }

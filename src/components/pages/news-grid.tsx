@@ -37,12 +37,13 @@ export function NewsGrid({ items }: { items: NewsItemView[] }) {
         aria-label={t("title")}
         className="flex flex-wrap items-center gap-2.5"
       >
-        {[{ key: "all", label: t("filterAll") } as const].concat(
-          newsCategoryKeys.map((key) => ({
+        {[
+          { key: "all", label: t("filterAll") },
+          ...newsCategoryKeys.map((key) => ({
             key,
             label: t(`categories.${key}`),
-          }))
-        ).map((chip) => {
+          })),
+        ].map((chip) => {
           const isActive = active === chip.key;
           return (
             <button
@@ -51,7 +52,7 @@ export function NewsGrid({ items }: { items: NewsItemView[] }) {
               onClick={() => setActive(chip.key)}
               aria-pressed={isActive}
               className={cn(
-                "rounded-full border px-4 py-2 text-sm font-semibold transition-all duration-300 ease-smooth",
+                "rounded-full border px-4 py-2 text-sm font-semibold transition-[color,background-color,border-color] duration-200 ease-smooth",
                 isActive
                   ? "border-gold bg-gold text-gold-contrast shadow-gold"
                   : "border-border bg-card/60 text-muted-foreground hover:border-gold/50 hover:text-gold"
@@ -73,7 +74,7 @@ export function NewsGrid({ items }: { items: NewsItemView[] }) {
           {filtered.map((item) => (
             <article
               key={item.id}
-              className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-all duration-500 ease-smooth hover:-translate-y-2 hover:border-gold/50 hover:shadow-gold-lg"
+              className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg"
             >
               <div className="relative aspect-[16/10] overflow-hidden">
                 <Image
@@ -81,7 +82,7 @@ export function NewsGrid({ items }: { items: NewsItemView[] }) {
                   alt={item.title}
                   fill
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-700 ease-smooth group-hover:scale-105"
+                  className="object-cover transition-transform duration-500 ease-smooth group-hover:scale-105"
                 />
                 <span className="absolute start-4 top-4 rounded-full border border-gold/40 bg-black/40 px-3 py-1 text-[11px] font-semibold text-gold backdrop-blur-sm">
                   {t(`categories.${item.categoryKey}`)}

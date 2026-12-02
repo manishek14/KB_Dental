@@ -108,7 +108,7 @@ export function TreatmentView({ data }: { data: PanelOverview }) {
               <li
                 key={session.id}
                 className={cn(
-                  "flex items-start gap-4 rounded-2xl border p-4 transition-all duration-500 ease-smooth sm:p-5",
+                  "flex items-start gap-4 rounded-2xl border p-4 transition-[border-color,box-shadow] duration-200 ease-smooth sm:p-5",
                   isNext
                     ? "border-gold/40 bg-gold/5 shadow-gold"
                     : "border-border/60 bg-card/60"

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { CalendarPlus, Stethoscope } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
 import { pickLocalized } from "@/lib/utils/localize";
@@ -10,6 +11,17 @@ import { Reveal } from "@/components/home/reveal";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
+
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "pages.doctors" });
+  return { title: t("title"), description: t("subtitle") };
+}
 
 export default async function DoctorsPage({
   params,

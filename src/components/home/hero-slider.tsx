@@ -212,8 +212,8 @@ export function HeroSlider({
               className="relative h-0.5 w-10 overflow-hidden rounded-full bg-white/20 sm:w-28"
             >
               <span
-                className="absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft transition-[width] duration-700 ease-smooth"
-                style={{ width: `${((index + 1) / count) * 100}%` }}
+                className="absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft transition-transform duration-700 ease-smooth origin-left rtl:origin-right"
+                style={{ transform: `scaleX(${(index + 1) / count})` }}
               />
             </div>
           </div>
@@ -228,10 +228,10 @@ export function HeroSlider({
                 aria-label={t("goToSlide", { n: i + 1 })}
                 aria-current={i === index}
                 className={cn(
-                  "h-1.5 rounded-full transition-all duration-500 ease-smooth",
+                  "h-1.5 w-1.5 origin-center rounded-full transition-[transform,background-color,box-shadow] duration-200 ease-smooth",
                   i === index
-                    ? "w-3.5 bg-gold shadow-gold"
-                    : "w-1.5 bg-white/35 hover:bg-white/70"
+                    ? "scale-x-[2.33] bg-gold shadow-gold"
+                    : "bg-white/35 hover:bg-white/70"
                 )}
               />
             ))}

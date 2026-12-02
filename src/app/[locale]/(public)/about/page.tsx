@@ -8,6 +8,7 @@ import {
   HeartHandshake,
 } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -17,6 +18,17 @@ import { StatsBand } from "@/components/home/stats-counter";
 import { SectionHeading } from "@/components/shared/section-heading";
 
 const valueIcons = [Gem, FileCheck2, Flower2, HeartHandshake] as const;
+
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "pages.about" });
+  return { title: t("title"), description: t("subtitle") };
+}
 
 export default async function AboutPage({
   params,

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { Loader2, RefreshCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
  */
 export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
   const t = useTranslations("panel");
+  const reduceMotion = useReducedMotion();
   const locale = useLocale();
   const router = useRouter();
   const view = usePanelStore((s) => s.view);
@@ -113,9 +114,12 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
         >
           <motion.div
             key={view}
-            initial={{ opacity: 0, y: 16 }}
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
+            transition={{
+              duration: reduceMotion ? 0.15 : 0.22,
+              ease: [0.4, 0, 0.2, 1],
+            }}
             className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10"
           >
             {isLoading && <PanelLoading />}
