@@ -22,5 +22,6 @@ public class Startup : StartupBase
 
         services.AddScoped<IClinicService, ClinicService>();
         services.AddScoped<Banafsheh.Shared.Abstractions.ITimeSlotService, TimeSlotService>();
+        services.AddScoped<Banafsheh.Shared.Abstractions.IClinicDirectory, ClinicDirectory>();
     }
 }

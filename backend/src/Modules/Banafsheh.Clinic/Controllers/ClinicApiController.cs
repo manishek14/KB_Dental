@@ -12,7 +12,7 @@ namespace Banafsheh.Clinic.Controllers;
 /// Read endpoints are public; management endpoints require JWT + ManageClinic.
 /// </summary>
 [ApiController]
-    [IgnoreAntiforgeryToken]
+[IgnoreAntiforgeryToken]
 [Route("api/clinic")]
 [Produces("application/json")]
 public class ClinicApiController : ControllerBase
