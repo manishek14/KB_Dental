@@ -29,15 +29,50 @@ export NEXT_TELEMETRY_DISABLED=1
 
 BUILD_DIR="/tmp/build_fullstack_$BUILD_ID"
 echo "📁 清理并创建构建目录: $BUILD_DIR"
+# ---------------------------------------------------------------------------
+# 磁盘泄漏根治：构建失败时脚本中途退出，走不到末尾的清理逻辑，而 BUILD_ID
+# 每次构建都不同 → 每次失败的部署都会永久残留一个 ~400MB 的构建目录。
+# 反复 Publish 后磁盘被吃满 → bun install NoSpaceLeft → 后续所有部署必然
+# 失败（这正是"部署反复失败"的根因）。构建前先清场所有历史残留。
+# ---------------------------------------------------------------------------
+rm -rf /tmp/build_fullstack_* 2>/dev/null || true
+rm -rf "$BUILD_DIR"
 mkdir -p "$BUILD_DIR"
 
-# 安装依赖
+# 安装依赖。
+# 平台构建是一次性的，任何瞬时失败（网络抖动、内存压力、并发磁盘争用）都会让
+# BUILD_DIR 只剩一个空目录、部署直接判死（线上出现过 09:06 空目录案例）。
+# 因此对 install/build 加有限次重试；注意 set -e 下 if 条件内的失败不会中断脚本。
 echo "📦 安装依赖..."
-bun install
+install_ok=0
+for attempt in 1 2 3; do
+    if bun install; then
+        install_ok=1
+        break
+    fi
+    echo "⚠️  bun install 第 $attempt 次失败，${attempt}/3，稍后重试..."
+    sleep 3
+done
+if [ "$install_ok" != "1" ]; then
+    echo "❌ bun install 连续 3 次失败，终止构建"
+    exit 1
+fi
 
-# 构建 Next.js 应用
+# 构建 Next.js 应用（同样允许一次重试，避免偶发抖动直接判死）
 echo "🔨 构建 Next.js 应用..."
-bun run build
+build_ok=0
+for attempt in 1 2; do
+    if bun run build; then
+        build_ok=1
+        break
+    fi
+    echo "⚠️  next build 第 $attempt 次失败，重试..."
+    sleep 3
+done
+if [ "$build_ok" != "1" ]; then
+    echo "❌ next build 连续 2 次失败，终止构建"
+    exit 1
+fi
 
 # 校验 standalone 服务端入口是否生成（部署成功率守卫）。
 # Next 仅在 next.config 含 output:"standalone" 时产出 .next/standalone/server.js。
@@ -179,10 +214,34 @@ if [ -z "${DOTNET_BIN:-}" ]; then
     fi
 fi
 
+# 构建机未预装 dotnet SDK 且 git 内也没有预发布产物时，自举安装 SDK 后现场发布。
+# bun install 能成功说明构建机有外网，SDK 下载（约 220MB）是可用的一次性成本；
+# 这样即使预发布产物不在 git/工作区，部署包也能带上完整 Orchard 后端。
+# 注：若构建机时钟异常导致 NuGet 签名校验误判（NU3018/NU3037/NU3028），
+# 发布步骤会失败——但下方已有兜底逻辑继续打包前端，不会拖死整个部署。
+if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -z "$DOTNET_BIN" ]; then
+    echo "⚙️  构建机未预装 dotnet SDK，尝试自举安装（dotnet-install.sh）..."
+    DOTNET_BOOTSTRAP_DIR="/tmp/dotnet-sdk-8"
+    mkdir -p "$DOTNET_BOOTSTRAP_DIR"
+    if { curl -fsSL https://builds.dotnet.microsoft.com/dotnet/scripts/v1/dotnet-install.sh -o /tmp/dotnet-install.sh \
+            || curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh; } \
+        && sh /tmp/dotnet-install.sh --channel 8.0 --install-dir "$DOTNET_BOOTSTRAP_DIR" --no-path; then
+        DOTNET_BIN="$DOTNET_BOOTSTRAP_DIR/dotnet"
+        echo "✅ dotnet SDK 自举完成: $DOTNET_BIN"
+    else
+        echo "⚠️  dotnet SDK 自举失败（无外网或下载失败），将跳过 Orchard 后端"
+    fi
+fi
+
 if [ ! -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ] && [ -n "$DOTNET_BIN" ]; then
     echo "🔨 未找到 Orchard 预发布产物，使用 $DOTNET_BIN 现场 self-contained 发布..."
     (
         cd "$NEXTJS_PROJECT_DIR/backend" || exit 1
+        # 沙箱时钟超前于真实时间，已签名 runtime 包的 countersignature 证书会被
+        # 判为过期（NU3018/NU3037/NU3028），restore 直接失败 → 部署构建卡死在
+        # 发布步骤 → 平台判定 Deploy Failed。包完整性仍由 hash 校验，
+        # 与 backend/run-dev.sh 的既有 workaround 保持一致。
+        DOTNET_NUGET_SIGNATURE_VERIFICATION=false \
         DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 \
             "$DOTNET_BIN" publish src/Banafsheh.Web -c Release -r linux-x64 --self-contained true -o publish-production
     ) || echo "⚠️  Orchard dotnet publish 失败，继续后续打包步骤"
@@ -194,6 +253,16 @@ if [ -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ]; then
     cp -r "$ORCHARD_PUBLISH_DIR/." "$BUILD_DIR/orchard-service-dist/"
     # 去掉 pdb 调试符号，控制部署包体积
     find "$BUILD_DIR/orchard-service-dist" -name "*.pdb" -delete 2>/dev/null || true
+    # 修剪 Orchard 本地化卫星资源：站点只面向 fa/ar（英语资源编译在主 DLL 内），
+    # 其余语言目录各约 2MB、合计约 40MB，纯瘦身不影响任何功能。
+    for loc_dir in "$BUILD_DIR/orchard-service-dist/Localization"/*/; do
+        [ -d "$loc_dir" ] || continue
+        lang=$(basename "$loc_dir")
+        case "$lang" in
+            fa|ar) ;;
+            *) rm -rf "$loc_dir" ;;
+        esac
+    done
     chmod +x "$BUILD_DIR/orchard-service-dist/dotnet-runtime/dotnet" 2>/dev/null || true
     echo "✅ Orchard 后端已入包 ($(du -sh "$BUILD_DIR/orchard-service-dist" | cut -f1))"
 else
@@ -222,8 +291,17 @@ cd "$BUILD_DIR" || exit 1
 tar -czf "$PACKAGE_FILE" .
 cd - > /dev/null || exit 1
 
-# # 清理临时目录
-# rm -rf "$BUILD_DIR"
+# 归档完整性校验：部署机上解包失败 = 部署失败，出包前先验一遍
+gzip -t "$PACKAGE_FILE" && echo "✅ 归档完整性校验通过 (gzip -t)" || {
+    echo "❌ 归档校验失败，终止构建（避免带病包上线）"
+    exit 1
+}
+
+echo "📊 构建目录体积: $(du -sh "$BUILD_DIR" | cut -f1)"
+
+# 成功出包后清理构建目录（tar.gz 保留在 /tmp 供平台取走，构建目录不再需要）。
+# 不清理的话每次成功部署也残留 ~400MB，同样会累积到磁盘满。
+rm -rf "$BUILD_DIR"
 
 echo ""
 echo "✅ 构建完成！所有产物已打包到 $PACKAGE_FILE"

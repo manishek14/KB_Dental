@@ -11,3 +11,17 @@ App_Data/
 *.db-wal
 logs/
 TestResults/
+
+# dotnet publish output used by deploy packaging (.zscripts/build.sh).
+# It IS tracked in git (slimmed: fa/ar localizations only, no pdb) so that any
+# build mechanism — fresh git checkout or workspace snapshot — ships the
+# Orchard backend without needing a dotnet SDK / NuGet restore on the build
+# host (fresh envs cannot restore: clock skew trips NuGet signature
+# verification NU3018/NU3037/NU3028).
+!publish-production/
+!publish-production/App_Data/
+!publish-production/App_Data/**
+# transient artifacts must never be committed
+publish-production/App_Data/logs/
+publish-production/**/*.db-shm
+publish-production/**/*.db-wal
