@@ -19,8 +19,7 @@ interface OrchardSlot {
 export async function GET(request: NextRequest) {
   const doctorUserId = request.nextUrl.searchParams.get("doctorUserId");
   const date = request.nextUrl.searchParams.get("date");
-  const durationMinutes =
-    Number(request.nextUrl.searchParams.get("durationMinutes")) || 30;
+  const rawDuration = Number(request.nextUrl.searchParams.get("durationMinutes")) || 30;
 
   if (!doctorUserId || !date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return NextResponse.json(
@@ -28,6 +27,9 @@ export async function GET(request: NextRequest) {
       { status: 400 }
     );
   }
+
+  // Clamp to sane bounds before forwarding (the Orchard side clamps too).
+  const durationMinutes = Math.min(Math.max(rawDuration, 5), 240);
 
   const params = new URLSearchParams({
     doctorUserId,

@@ -290,7 +290,9 @@
       "serviceRequired": "Please select a service.",
       "notesTooLong": "Notes must be 500 characters or less.",
       "doctorRequired": "Please choose a doctor.",
-      "dateRequired": "Please choose an appointment date."
+      "dateRequired": "Please choose an appointment date.",
+      "emailInvalid": "The email address is not valid.",
+      "datePast": "The appointment date cannot be in the past."
     },
     "doctor": "Doctor",
     "doctorPlaceholder": "Choose a doctor",
@@ -301,7 +303,10 @@
     "slotUnavailable": "This time is no longer available.",
     "slotsLoadError": "Could not load available times. Please try again.",
     "reloadSlots": "Show available times",
-    "confirmBooking": "Book at {time}"
+    "confirmBooking": "Book at {time}",
+    "servicesError": "Could not load services. Please try again.",
+    "doctorsError": "Could not load doctors. Please try again.",
+    "retry": "Retry"
   },
   "contact": {
     "title": "Contact information",

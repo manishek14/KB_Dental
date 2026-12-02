@@ -16,11 +16,15 @@ namespace Banafsheh.Appointment.Controllers;
 /// slot availability, patient self-service endpoints and staff management endpoints.
 /// </summary>
 [ApiController]
-    [IgnoreAntiforgeryToken]
+[IgnoreAntiforgeryToken]
 [Route("api/appointments")]
 [Produces("application/json")]
 public class AppointmentsApiController : ControllerBase
 {
+    /// <summary>Sanity bounds for the treatment duration on the slots endpoint.</summary>
+    private const int MinDurationMinutes = BookingLimits.MinSlotDurationMinutes;
+    private const int MaxDurationMinutes = BookingLimits.MaxSlotDurationMinutes;
+
     private readonly IAppointmentService _appointmentService;
     private readonly IAuthorizationService _authorizationService;
 
@@ -78,6 +82,9 @@ public class AppointmentsApiController : ControllerBase
         {
             durationMinutes = 30;
         }
+
+        // Clamp to sane bounds so absurd values cannot pressure the backend.
+        durationMinutes = Math.Clamp(durationMinutes, MinDurationMinutes, MaxDurationMinutes);
 
         var slots = await _appointmentService.GetAvailableSlotsAsync(doctorUserId, dateLocal, durationMinutes);
         return Ok(slots);

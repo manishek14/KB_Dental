@@ -112,6 +112,34 @@ export async function POST(request: NextRequest) {
   if (status !== 200 || !data?.appointmentId) {
     const error = (data as { error?: string } | null)?.error;
     console.error("[appointments] orchard error", status, error);
+
+    // Trusted-backend rejections surface as validation failures so the UI can
+    // prompt the user to correct their selection (price/name/duration sent by
+    // the client are ignored by Orchard; see AppointmentService.SubmitAsync).
+    if (
+      error === "service_not_found" ||
+      error === "doctor_not_found" ||
+      error === "slot_in_past" ||
+      error === "invalid_start_minutes" ||
+      error === "invalid_date" ||
+      error === "service_required" ||
+      error === "doctor_required" ||
+      error === "patient_name_required" ||
+      error === "patient_phone_required"
+    ) {
+      return NextResponse.json(
+        { ok: false, error: "APPOINTMENT_VALIDATION_FAILED" },
+        { status: 400 }
+      );
+    }
+
+    if (error === "booking_failed") {
+      return NextResponse.json(
+        { ok: false, error: "APPOINTMENT_SERVER_ERROR" },
+        { status: 502 }
+      );
+    }
+
     return NextResponse.json(
       { ok: false, error: "APPOINTMENT_SERVER_ERROR" },
       { status: status === 0 ? 502 : status === 200 ? 400 : status }

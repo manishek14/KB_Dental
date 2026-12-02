@@ -290,7 +290,9 @@
       "serviceRequired": "يرجى اختيار الخدمة المطلوبة.",
       "notesTooLong": "يجب ألا تتجاوز الملاحظات ٥٠٠ حرف.",
       "doctorRequired": "الرجاء اختيار الطبيب.",
-      "dateRequired": "الرجاء اختيار تاريخ الموعد."
+      "dateRequired": "الرجاء اختيار تاريخ الموعد.",
+      "emailInvalid": "البريد الإلكتروني غير صالح.",
+      "datePast": "لا يمكن أن يكون موعد الزيارة في الماضي."
     },
     "doctor": "الطبيب",
     "doctorPlaceholder": "اختر الطبيب",
@@ -301,7 +303,10 @@
     "slotUnavailable": "هذا الوقت غير متاح الآن.",
     "slotsLoadError": "فشل تحميل الأوقات المتاحة. حاول مرة أخرى.",
     "reloadSlots": "عرض الأوقات المتاحة",
-    "confirmBooking": "حجز الساعة {time}"
+    "confirmBooking": "حجز الساعة {time}",
+    "servicesError": "تعذر تحميل الخدمات. حاول مرة أخرى.",
+    "doctorsError": "تعذر تحميل الأطباء. حاول مرة أخرى.",
+    "retry": "إعادة المحاولة"
   },
   "contact": {
     "title": "معلومات الاتصال",
