@@ -1,12 +1,14 @@
 using Banafsheh.Clinic.Models;
 using Banafsheh.Shared;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
 using OrchardCore.Environment.Shell.Removing;
 using OrchardCore.Modules;
 using OrchardCore.Users;
+using System.Security.Cryptography;
 using System.Text.Json.Nodes;
 using YesSql;
 
@@ -22,7 +24,12 @@ namespace Banafsheh.Clinic.Services;
 /// </summary>
 public class ClinicContentSeeder : IModularTenantEvents
 {
-    private const string DoctorUserPassword = "<removed-credential>";
+    // SECURITY: the seeded doctor-account password is NEVER hard-coded (the
+    // previous literal was leaked in a public repository and had to be
+    // rotated). It comes from configuration (Banafsheh:Seeding:DoctorUserPassword
+    // / env Banafsheh__Seeding__DoctorUserPassword); when unset a random
+    // password is generated and intentionally not logged.
+    private readonly string _doctorUserPassword;
 
     private readonly IContentManager _contentManager;
     private readonly ISession _session;
@@ -33,12 +40,34 @@ public class ClinicContentSeeder : IModularTenantEvents
         IContentManager contentManager,
         ISession session,
         UserManager<IUser> userManager,
+        Microsoft.Extensions.Configuration.IConfiguration configuration,
         ILogger<ClinicContentSeeder> logger)
     {
         _contentManager = contentManager;
         _session = session;
         _userManager = userManager;
         _logger = logger;
+        _doctorUserPassword = ResolveSeededPassword(
+            configuration, "Banafsheh:Seeding:DoctorUserPassword");
+    }
+
+    /// <summary>
+    /// Resolves a seeded-account password from configuration. When the key is
+    /// absent a strong random password is generated instead — its value is
+    /// never written to configuration or logs; set the environment variable
+    /// explicitly when a known password is required for local testing.
+    /// </summary>
+    private static string ResolveSeededPassword(
+        Microsoft.Extensions.Configuration.IConfiguration configuration,
+        string key)
+    {
+        var value = configuration[key];
+        if (!string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        return Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
     }
 
     public Task ActivatingAsync() => Task.CompletedTask;
@@ -164,7 +193,7 @@ public class ClinicContentSeeder : IModularTenantEvents
             EmailConfirmed = true,
         };
 
-        var result = await _userManager.CreateAsync(user, DoctorUserPassword);
+        var result = await _userManager.CreateAsync(user, _doctorUserPassword);
         if (!result.Succeeded)
         {
             _logger.LogWarning(

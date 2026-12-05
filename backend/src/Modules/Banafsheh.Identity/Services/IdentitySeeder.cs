@@ -16,14 +16,17 @@ namespace Banafsheh.Identity.Services;
 ///
 ///   mobile  : 09123456789   (login identifier, e.g. in the OTP flow)
 ///   email   : patient.demo@banafshehdentalclinic.ir
-///   password: <removed-credential>
+///   password: from configuration (Banafsheh:Seeding:DemoPatientPassword /
+///             env Banafsheh__Seeding__DemoPatientPassword). Never hard-coded
+///             — when unset a random password is generated (not logged).
 /// </summary>
 public class IdentitySeeder : IModularTenantEvents
 {
     public const string DemoUserName = "patient.demo";
     public const string DemoEmail = "patient.demo@banafshehdentalclinic.ir";
-    public const string DemoPassword = "<removed-credential>";
     public const string DemoPhone = "09123456789";
+
+    private readonly string _demoPassword;
 
     private readonly UserManager<IUser> _userManager;
     private readonly ISession _session;
@@ -32,11 +35,20 @@ public class IdentitySeeder : IModularTenantEvents
     public IdentitySeeder(
         UserManager<IUser> userManager,
         ISession session,
+        Microsoft.Extensions.Configuration.IConfiguration configuration,
         ILogger<IdentitySeeder> logger)
     {
         _userManager = userManager;
         _session = session;
         _logger = logger;
+
+        // SECURITY: the previous hard-coded demo password was leaked in a
+        // public repository and had to be rotated. Passwords now come from
+        // configuration only; a random value is generated when unset.
+        var configured = configuration["Banafsheh:Seeding:DemoPatientPassword"];
+        _demoPassword = string.IsNullOrWhiteSpace(configured)
+            ? Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))
+            : configured;
     }
 
     public Task ActivatingAsync() => Task.CompletedTask;
@@ -62,7 +74,7 @@ public class IdentitySeeder : IModularTenantEvents
                     EmailConfirmed = true,
                 };
 
-                var result = await _userManager.CreateAsync(user, DemoPassword);
+                var result = await _userManager.CreateAsync(user, _demoPassword);
                 if (!result.Succeeded)
                 {
                     _logger.LogWarning(

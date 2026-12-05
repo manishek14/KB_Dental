@@ -165,8 +165,10 @@ docker compose up --build
 | `caddy`   | `caddy:2-alpine`          | 8080 → 80     | single entrypoint / reverse proxy |
 
 - Frontend: <http://localhost:8080>
-- Orchard Admin: <http://localhost:8080/orchard/Admin> — `admin` /
-  `<removed-credential>` (auto-setup on first boot)
+- Orchard Admin: <http://localhost:8080/orchard/Admin> — the admin password
+  comes from the environment on first AutoSetup (`OrchardCore__OrchardCore_…
+  Tenants__0__AdminPassword`; see `.env.example`). It is never hard-coded in
+  this repository.
 - Data persists in the `web-db` (Prisma SQLite) and `orchard-data` (Orchard
   `App_Data`) named volumes; the web entrypoint runs `prisma db push` on every
   boot so the schema stays in sync.

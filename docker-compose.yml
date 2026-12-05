@@ -8,7 +8,9 @@
 #
 # After startup:
 #   Frontend      http://localhost:8080
-#   Orchard Admin http://localhost:8080/orchard/Admin   (admin / <removed-credential>)
+#   Orchard Admin http://localhost:8080/orchard/Admin
+#   (admin credentials come from the environment on first AutoSetup — never
+#    hard-coded here; see .env.example for the required variables)
 
 name: banafsheh
 
@@ -20,6 +22,8 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: file:/app/db/custom.db
+      ORCHARD_ADMIN_IDENTIFIER: ${ORCHARD_ADMIN_IDENTIFIER:?set ORCHARD_ADMIN_IDENTIFIER in .env}
+      ORCHARD_ADMIN_PASSWORD: ${ORCHARD_ADMIN_PASSWORD:?set ORCHARD_ADMIN_PASSWORD in .env}
     volumes:
       - web-db:/app/db
     expose:
@@ -30,6 +34,12 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # MANDATORY: without it the backend refuses to start (public dev key is
+      # not acceptable for JWT signing in production). Generate: openssl rand -hex 64
+      Banafsheh__Jwt__SigningKey: ${Banafsheh__Jwt__SigningKey:?set Banafsheh__Jwt__SigningKey in .env}
+      OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword: ${OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword:?set AutoSetup admin password in .env}
     volumes:
       - orchard-data:/app/App_Data
     expose:

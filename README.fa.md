@@ -165,8 +165,10 @@ docker compose up --build
 | `caddy`   | `caddy:2-alpine`          | ۸۰۸۰ → ۸۰     | نقطه ورود واحد / ریورس پراکسی    |
 
 - فرانت‌اند: <http://localhost:8080>
-- پنل ادمین Orchard: <http://localhost:8080/orchard/Admin> — نام کاربری
-  `admin` / گذرواژه `<removed-credential>` (راه‌اندازی خودکار در اولین اجرا)
+- پنل ادمین Orchard: <http://localhost:8080/orchard/Admin> — گذرواژه مدیر در
+  اولین راه‌اندازی خودکار (AutoSetup) از متغیر محیطی
+  `OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword` خوانده می‌شود
+  (نمونه در `.env.example`)؛ هیچ گذرواژه‌ای در این مخزن هاردکد نشده است.
 - داده‌ها در والیوم‌های نام‌دار `web-db` (SQLite با Prisma) و `orchard-data`
   (`App_Data` در Orchard) ذخیره می‌شوند؛ اسکریپت ورود سرویس وب در هر بار اجرا
   `prisma db push` را می‌زند تا اسکیما همیشه همگام باشد.
