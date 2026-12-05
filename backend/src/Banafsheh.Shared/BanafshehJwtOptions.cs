@@ -19,6 +19,31 @@ public static class BanafshehJwtOptions
             return key;
         }
 
+        // Fail-safe: the dev key is public (documented in this repository), so a
+        // production deployment missing the mandatory variable must refuse to
+        // sign/validate JWTs rather than silently accept forgeable tokens.
+        if (IsProduction)
+        {
+            throw new InvalidOperationException(
+                "Banafsheh__Jwt__SigningKey is not configured. Production refuses the "
+                + "public development signing key — set the environment variable "
+                + "(Banafsheh__Jwt__SigningKey) to a long random secret and restart.");
+        }
+
         return DefaultDevSigningKey;
+    }
+
+    /// <summary>
+    /// True when the backend runs in a production environment. Mirrors ASP.NET
+    /// Core's default: an unset environment name means Production.
+    /// </summary>
+    private static bool IsProduction
+    {
+        get
+        {
+            var env = System.Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT")
+                      ?? System.Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT");
+            return string.IsNullOrWhiteSpace(env) || env.Equals("Production", StringComparison.OrdinalIgnoreCase);
+        }
     }
 }
