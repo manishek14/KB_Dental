@@ -997,6 +997,7 @@
       "AUTH_SERVER_ERROR": "Unexpected server error. Please try again.",
       "NETWORK": "Could not reach the server. Check your connection.",
       "AUTH_INVALID_OTP": "The verification code is invalid or expired.",
+      "AUTH_OTP_RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
       "AUTH_ACCOUNT_NOT_VERIFIED": "Your account is not verified yet; verify the code first.",
       "AUTH_ALREADY_VERIFIED": "This account is already verified; please sign in."
     }

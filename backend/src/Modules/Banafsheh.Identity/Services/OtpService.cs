@@ -30,7 +30,11 @@ public class LoggingSmsSender : ISmsSender
 
     public Task SendAsync(string phoneNumber, string message)
     {
-        _logger.LogInformation("SMS to {PhoneNumber}: {Message}", phoneNumber, message);
+        // SECURITY: OTP codes must never be written to logs (Phase 14).
+        // The message body contains the code, so only the destination is
+        // logged. In Development the code is available via the API response
+        // (OtpIssueResult.DebugCode); a real SMS provider will deliver it.
+        _logger.LogInformation("SMS to {PhoneNumber}: [body suppressed — OTP codes are never logged]", phoneNumber);
         return Task.CompletedTask;
     }
 }

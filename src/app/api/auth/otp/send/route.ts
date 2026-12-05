@@ -4,6 +4,8 @@ import {
   mapAuthError,
   orchardFetch,
 } from "@/lib/api/orchard-server";
+import { clientIpFrom, rateLimit } from "@/lib/utils/rate-limit";
+import { normalizePhone } from "@/lib/auth/phone";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +15,18 @@ export const dynamic = "force-dynamic";
  * (purpose "register" re-issues the registration verification code, purpose
  * "login" sends a passwordless login code). The dev OTP code comes back as
  * `devCode` while no SMS provider is configured.
+ *
+ * SECURITY (Phase 14):
+ *  - Rate limited per phone number (burst cooldown + window quota) and per
+ *    client IP, BEFORE any upstream call, to deter SMS bombing and brute
+ *    forcing. The limiter is in-memory: this deployment runs a single
+ *    Next.js instance, which keeps it correct here; multi-instance deploys
+ *    would need a shared store.
+ *  - Account-existence signals from the backend (unknown phone, already
+ *    registered, unverified) are normalized to an indistinguishable generic
+ *    "accepted" response so the endpoint cannot be used to enumerate
+ *    patients. The actual verification step still reports real errors.
+ *  - OTP values are never logged (the backend SMS sender redacts them too).
  */
 
 const otpSendSchema = z
@@ -28,11 +42,47 @@ interface OrchardOtpResponse {
   expiresAtUtc?: string;
 }
 
+/** Standard OTP lifetime on the backend (OtpService): 5 minutes. */
+const GENERIC_OTP_TTL_SECONDS = 300;
+
+// Cooldown: at most ONE send per phone per minute (the UI enforces a 60s
+// resend countdown as well; this is the server-side backstop).
+const PHONE_COOLDOWN_LIMIT = 1;
+const PHONE_COOLDOWN_WINDOW_MS = 60_000;
+
+// Quota: at most FIVE sends per phone per 10 minutes.
+const PHONE_QUOTA_LIMIT = 5;
+const PHONE_QUOTA_WINDOW_MS = 10 * 60_000;
+
+// IP quota: at most TWENTY sends per client IP per 10 minutes.
+const IP_QUOTA_LIMIT = 20;
+const IP_QUOTA_WINDOW_MS = 10 * 60_000;
+
+/** Existence-revealing Orchard errors normalized to a generic response. */
+const ENUMERATION_ERRORS = new Set([
+  "user_not_found",
+  "profile_not_found",
+  "phone_taken",
+  "account_not_verified",
+  "already_verified",
+]);
+
+function tooManyRequests(retryAfterSeconds: number): NextResponse {
+  return NextResponse.json(
+    { ok: false, error: "AUTH_OTP_RATE_LIMITED" },
+    {
+      status: 429,
+      headers: { "Retry-After": String(Math.max(1, retryAfterSeconds)) },
+    }
+  );
+}
+
 export async function POST(request: Request) {
   const body: unknown = await request.json().catch(() => null);
   const parsed = otpSendSchema.safeParse(body);
 
   if (!parsed.success) {
+    // Same validation response for malformed input — no existence signal.
     return NextResponse.json(
       { ok: false, error: "AUTH_VALIDATION_FAILED" },
       { status: 400 }
@@ -40,6 +90,37 @@ export async function POST(request: Request) {
   }
 
   const { identifier, purpose } = parsed.data;
+
+  // ----- rate limits (checked BEFORE touching the backend) -----
+  const phoneKey = normalizePhone(identifier) || identifier.toLowerCase();
+  const ipKey = clientIpFrom(request.headers);
+
+  const cooldown = rateLimit(
+    `otp-send:cooldown:${purpose}:${phoneKey}`,
+    PHONE_COOLDOWN_LIMIT,
+    PHONE_COOLDOWN_WINDOW_MS
+  );
+  if (!cooldown.allowed) {
+    return tooManyRequests(cooldown.retryAfterSeconds);
+  }
+
+  const phoneQuota = rateLimit(
+    `otp-send:phone:${purpose}:${phoneKey}`,
+    PHONE_QUOTA_LIMIT,
+    PHONE_QUOTA_WINDOW_MS
+  );
+  if (!phoneQuota.allowed) {
+    return tooManyRequests(phoneQuota.retryAfterSeconds);
+  }
+
+  const ipQuota = rateLimit(
+    `otp-send:ip:${ipKey}`,
+    IP_QUOTA_LIMIT,
+    IP_QUOTA_WINDOW_MS
+  );
+  if (!ipQuota.allowed) {
+    return tooManyRequests(ipQuota.retryAfterSeconds);
+  }
 
   const { status, data } = await orchardFetch<OrchardOtpResponse>(
     "/auth/otp/send",
@@ -51,6 +132,17 @@ export async function POST(request: Request) {
 
   if (status !== 200 || !data) {
     const error = (data as { error?: string } | null)?.error;
+
+    // Anti-enumeration: unknown/unregistered/already-registered numbers get
+    // the exact same response shape as a real send. No SMS goes out, but the
+    // caller learns nothing about whether the account exists.
+    if (status !== 0 && ENUMERATION_ERRORS.has(error ?? "")) {
+      return NextResponse.json({
+        ok: true,
+        data: { expiresInSec: GENERIC_OTP_TTL_SECONDS },
+      });
+    }
+
     return NextResponse.json(
       { ok: false, error: mapAuthError(error) },
       { status: status === 0 ? 502 : status === 200 ? 400 : status }
