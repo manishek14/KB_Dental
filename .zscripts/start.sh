@@ -209,6 +209,13 @@ if [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
             export DOTNET_gcServer=0
             export DOTNET_GCHeapHardLimit=0x20000000
 
+            # 生产强制项（Phase 14）：JWT 签名密钥必须来自环境变量。缺失时后端
+            # 会拒绝启动（BanafshehJwtOptions 生产守卫），这里提前给出可读诊断。
+            if [ -z "${Banafsheh__Jwt__SigningKey:-}" ]; then
+                echo "⛔ [orchard] Banafsheh__Jwt__SigningKey 未设置——后端将拒绝启动。" \
+                     "JWT 绝不允许使用公开的开发签名密钥。请在部署平台环境变量中设置它。"
+            fi
+
             ./dotnet-runtime/dotnet Banafsheh.Web.dll > ../orchard.log 2>&1 &
             ORCHARD_CHILD=$!
             echo "$ORCHARD_CHILD" > ../orchard.pid
