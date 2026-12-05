@@ -1,7 +1,19 @@
 /**
- * Seeds trilingual (fa/en/ar) Orchard-style content for the Banafsheh Dental Clinic.
- * Populates: ContentService, ContentDoctor, ContentArticle, ContentGallery, ContactMessage.
- * Run: bun scripts/seed-content.ts
+ * DEMO CONTENT SEEDER — fictional trilingual (fa/en/ar) placeholder content.
+ *
+ * Populates the local Prisma content store: ContentService, ContentDoctor,
+ * ContentArticle, ContentGallery. These records are DEMO data (fictional
+ * doctors/services) used for local development and UI work — they are NOT
+ * the real clinic content. The real, bookable clinic data lives in the
+ * Orchard Core backend (single source of truth for booking).
+ *
+ * SAFETY (Phase 14):
+ *  - Idempotent: existing rows are NEVER modified or deleted (ensure-exists).
+ *  - The ContactMessage inbox (real patient inquiries) is NEVER touched.
+ *  - Refuses to run in production and always requires an explicit
+ *    DEMO_SEED=true opt-in.
+ *
+ * Run: DEMO_SEED=true bun scripts/seed-content.ts
  */
 import { PrismaClient } from "@prisma/client";
 
@@ -65,14 +77,6 @@ type GallerySeed = {
   categoryKey: string;
   image: string;
   order: number;
-};
-
-type MessageSeed = {
-  name: string;
-  phone: string;
-  subject: string;
-  body: string;
-  isRead: boolean;
 };
 
 /* ------------------------------------------------------------------ */
@@ -505,50 +509,110 @@ const gallery: GallerySeed[] = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* ContactMessage (2 sample inbox items)                               */
-/* ------------------------------------------------------------------ */
-
-const messages: MessageSeed[] = [
-  {
-    name: "مریم احمدی",
-    phone: "09121112233",
-    subject: "مشاوره ایمپلنت",
-    body: "سلام، پدرم به تازگی دو دندان خود را از دست داده و پزشک معالج ایمپلنت را پیشنهاد کرده است. لطفاً راهنمایی کنید هزینه هر واحد ایمپلنت با روکش حدوداً چقدر است و آیا امکان پرداخت اقساطی وجود دارد؟ در صورت وجود، شرایط و تعداد اقساط را هم بفرمایید.",
-    isRead: false,
-  },
-  {
-    name: "علی کریمی",
-    phone: "09124445566",
-    subject: "درخواست نوبت ارتودنسی",
-    body: "سلام وقت بخیر، حدود یک سال است که قصد شروع درمان ارتودنسی را دارم و دوست دارم ابتدا یک جلسه مشاوره داشته باشم. اگر ممکن است روزهای شنبه در بازه بعدازظهر نوبت به من بدهید؛ منتظر پاسخ شما هستم.",
-    isRead: true,
-  },
-];
-
-/* ------------------------------------------------------------------ */
 /* Seed runner                                                         */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Ensure-exists helper family: create the row only when the stable natural
+ * key is missing. Existing rows (including admin edits and unpublished
+ * states) are never modified or deleted, so re-running is a no-op and
+ * production content can never be overwritten.
+ */
+async function ensureService(seed: ServiceSeed): Promise<"created" | "skipped"> {
+  const existing = await db.contentService.findUnique({ where: { slug: seed.slug } });
+  if (existing) return "skipped";
+  await db.contentService.create({ data: { ...seed, published: true } });
+  return "created";
+}
+
+async function ensureDoctor(seed: DoctorSeed): Promise<"created" | "skipped"> {
+  const existing = await db.contentDoctor.findUnique({ where: { slug: seed.slug } });
+  if (existing) return "skipped";
+  await db.contentDoctor.create({ data: { ...seed, published: true } });
+  return "created";
+}
+
+async function ensureArticle(seed: ArticleSeed): Promise<"created" | "skipped"> {
+  const existing = await db.contentArticle.findUnique({ where: { slug: seed.slug } });
+  if (existing) return "skipped";
+  await db.contentArticle.create({ data: { ...seed, published: true } });
+  return "created";
+}
+
+async function ensureGalleryItem(seed: GallerySeed): Promise<"created" | "skipped"> {
+  // ContentGallery has no unique constraint; the (titleEn, categoryKey) pair
+  // is the stable natural key used for idempotency.
+  const existing = await db.contentGallery.findFirst({
+    where: { titleEn: seed.titleEn, categoryKey: seed.categoryKey },
+  });
+  if (existing) return "skipped";
+  await db.contentGallery.create({ data: { ...seed, published: true } });
+  return "created";
+}
+
+function requireDemoSeedAllowed(): void {
+  const isProduction = process.env.NODE_ENV === "production";
+  const demoConfirmed = process.env.DEMO_SEED === "true";
+
+  if (isProduction) {
+    console.error(
+      "REFUSED: this seeder writes DEMO content (fictional doctors/services) " +
+        "and must never run against production (NODE_ENV=production)."
+    );
+    process.exit(1);
+  }
+
+  if (!demoConfirmed) {
+    console.error(
+      "REFUSED: demo seeding is opt-in. This script inserts FICTIONAL demo " +
+        "content and never touches the real ContactMessage inbox or existing " +
+        "rows. Re-run with:  DEMO_SEED=true bun scripts/seed-content.ts"
+    );
+    process.exit(1);
+  }
+}
+
 async function main() {
-  // Clear only content + inbox tables (never Panel* or User/Post tables).
-  await db.contactMessage.deleteMany();
-  await db.contentService.deleteMany();
-  await db.contentDoctor.deleteMany();
-  await db.contentArticle.deleteMany();
-  await db.contentGallery.deleteMany();
+  requireDemoSeedAllowed();
 
-  await db.contentService.createMany({ data: services.map((s) => ({ ...s, published: true })) });
-  await db.contentDoctor.createMany({ data: doctors.map((d) => ({ ...d, published: true })) });
-  await db.contentArticle.createMany({ data: articles.map((a) => ({ ...a, published: true })) });
-  await db.contentGallery.createMany({ data: gallery.map((g) => ({ ...g, published: true })) });
-  await db.contactMessage.createMany({ data: messages });
+  const contactInboxBefore = await db.contactMessage.count();
 
-  console.log("Content seed complete:");
-  console.log("  ContentService: ", await db.contentService.count());
-  console.log("  ContentDoctor:  ", await db.contentDoctor.count());
-  console.log("  ContentArticle: ", await db.contentArticle.count());
-  console.log("  ContentGallery: ", await db.contentGallery.count());
-  console.log("  ContactMessage: ", await db.contactMessage.count());
+  let created = { service: 0, doctor: 0, article: 0, gallery: 0 };
+  let skipped = { service: 0, doctor: 0, article: 0, gallery: 0 };
+
+  for (const seed of services) {
+    if ((await ensureService(seed)) === "created") created.service++;
+    else skipped.service++;
+  }
+  for (const seed of doctors) {
+    if ((await ensureDoctor(seed)) === "created") created.doctor++;
+    else skipped.doctor++;
+  }
+  for (const seed of articles) {
+    if ((await ensureArticle(seed)) === "created") created.article++;
+    else skipped.article++;
+  }
+  for (const seed of gallery) {
+    if ((await ensureGalleryItem(seed)) === "created") created.gallery++;
+    else skipped.gallery++;
+  }
+
+  console.log("Demo content seed complete (ensure-exists, nothing overwritten):");
+  console.log(
+    `  ContentService: ${created.service} created, ${skipped.service} already present`
+  );
+  console.log(
+    `  ContentDoctor:  ${created.doctor} created, ${skipped.doctor} already present`
+  );
+  console.log(
+    `  ContentArticle: ${created.article} created, ${skipped.article} already present`
+  );
+  console.log(
+    `  ContentGallery: ${created.gallery} created, ${skipped.gallery} already present`
+  );
+  console.log(
+    `  ContactMessage: untouched (${contactInboxBefore} existing rows preserved)`
+  );
 }
 
 main()
