@@ -68,3 +68,4 @@ server.log
 /db/*.db-wal
 # runtime pid/log artifacts
 .zscripts/dev.pid
+/backups/

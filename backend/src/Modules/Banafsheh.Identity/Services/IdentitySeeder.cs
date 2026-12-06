@@ -27,6 +27,7 @@ public class IdentitySeeder : IModularTenantEvents
     public const string DemoPhone = "09123456789";
 
     private readonly string _demoPassword;
+    private readonly bool _demoSeedingEnabled;
 
     private readonly UserManager<IUser> _userManager;
     private readonly ISession _session;
@@ -36,6 +37,7 @@ public class IdentitySeeder : IModularTenantEvents
         UserManager<IUser> userManager,
         ISession session,
         Microsoft.Extensions.Configuration.IConfiguration configuration,
+        Microsoft.Extensions.Hosting.IHostEnvironment environment,
         ILogger<IdentitySeeder> logger)
     {
         _userManager = userManager;
@@ -47,8 +49,14 @@ public class IdentitySeeder : IModularTenantEvents
         // configuration only; a random value is generated when unset.
         var configured = configuration["Banafsheh:Seeding:DemoPatientPassword"];
         _demoPassword = string.IsNullOrWhiteSpace(configured)
-            ? Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24))
+            // Random fallback must satisfy Orchard's default Identity password
+            // policy (digit + non-alphanumeric required): pure-hex values fail.
+            ? Banafsheh.Shared.SeededPassword.Generate()
             : configured;
+
+        // Demo patient data must never reach production: enabled only in
+        // Development unless Banafsheh__Seeding__DemoData=true overrides it.
+        _demoSeedingEnabled = Banafsheh.Shared.DemoSeedGuard.IsEnabled(configuration, environment);
     }
 
     public Task ActivatingAsync() => Task.CompletedTask;
@@ -63,6 +71,12 @@ public class IdentitySeeder : IModularTenantEvents
     {
         try
         {
+            if (!_demoSeedingEnabled)
+            {
+                _logger.LogInformation("Demo patient seeding disabled (environment or Banafsheh__Seeding__DemoData=false).");
+                return;
+            }
+
             var user = await _userManager.FindByNameAsync(DemoUserName);
 
             if (user is null)

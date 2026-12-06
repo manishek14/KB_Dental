@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   LifeBuoy,
   ListChecks,
+  LogOut,
   MessageSquare,
   Settings,
   Undo2,
@@ -12,7 +13,9 @@ import {
   Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { useRouter } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -46,6 +49,21 @@ export function PanelSidebarContent({
 }) {
   const t = useTranslations("panel");
   const locale = useLocale();
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  async function handleLogout() {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      // Revokes the Orchard refresh token and clears the auth cookies.
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      setLoggingOut(false);
+      router.push("/");
+      router.refresh();
+    }
+  }
 
   const unread = data?.messages.filter((m) => !m.isRead).length ?? 0;
   const initial = data ? data.profile.fullName.trim()[0] : "ب";
@@ -130,6 +148,16 @@ export function PanelSidebarContent({
 
       {/* Footer */}
       <div className="space-y-2 border-t border-border/60 px-4 py-4">
+        <Button
+          variant="ghost"
+          className="w-full justify-start text-muted-foreground hover:text-gold"
+          onClick={() => void handleLogout()}
+          disabled={loggingOut}
+          aria-label={t("logout")}
+        >
+          <LogOut className="me-2 size-4" aria-hidden="true" />
+          {t("logout")}
+        </Button>
         <Button
           variant="ghost"
           className="w-full justify-start text-muted-foreground hover:text-gold"

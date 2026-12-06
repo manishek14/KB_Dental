@@ -1,6 +1,8 @@
 using Banafsheh.Appointment.Models;
 using Banafsheh.Shared;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
@@ -28,15 +30,22 @@ public class AppointmentSeeder : IModularTenantEvents
     private readonly ISession _session;
     private readonly UserManager<IUser> _userManager;
     private readonly ILogger<AppointmentSeeder> _logger;
+    private readonly bool _demoSeedingEnabled;
 
     public AppointmentSeeder(
         ISession session,
         UserManager<IUser> userManager,
+        Microsoft.Extensions.Configuration.IConfiguration configuration,
+        Microsoft.Extensions.Hosting.IHostEnvironment environment,
         ILogger<AppointmentSeeder> logger)
     {
         _session = session;
         _userManager = userManager;
         _logger = logger;
+
+        // Demo bookings must never reach production: enabled only in
+        // Development unless Banafsheh__Seeding__DemoData=true overrides it.
+        _demoSeedingEnabled = DemoSeedGuard.IsEnabled(configuration, environment);
     }
 
     public Task ActivatingAsync() => Task.CompletedTask;
@@ -51,6 +60,12 @@ public class AppointmentSeeder : IModularTenantEvents
     {
         try
         {
+            if (!_demoSeedingEnabled)
+            {
+                _logger.LogInformation("Demo appointment seeding disabled (environment or Banafsheh__Seeding__DemoData=false).");
+                return;
+            }
+
             var patient = await _userManager.FindByNameAsync(DemoUserName);
             var doctor = await _userManager.FindByNameAsync(DoctorUserName);
             if (patient is null || doctor is null)

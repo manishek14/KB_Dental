@@ -31,6 +31,8 @@ public class Startup : StartupBase
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
+        // OTP send rate limiter: process-wide (single documented deployment).
+        services.AddSingleton<OtpSendRateLimiter>();
 
         // Idempotent demo-patient seeding on shell activation.
         services.AddScoped<OrchardCore.Modules.IModularTenantEvents, IdentitySeeder>();

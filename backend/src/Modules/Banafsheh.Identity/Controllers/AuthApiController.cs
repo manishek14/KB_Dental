@@ -21,10 +21,12 @@ namespace Banafsheh.Identity.Controllers;
 public class AuthApiController : ControllerBase
 {
     private readonly IAuthService _authService;
+    private readonly OtpSendRateLimiter _otpRateLimiter;
 
-    public AuthApiController(IAuthService authService)
+    public AuthApiController(IAuthService authService, OtpSendRateLimiter otpRateLimiter)
     {
         _authService = authService;
+        _otpRateLimiter = otpRateLimiter;
     }
 
     /// <summary>Step 1 of registration: create the account and send a mobile OTP.</summary>
@@ -67,14 +69,19 @@ public class AuthApiController : ControllerBase
     }
 
     /// <summary>Sends an OTP for passwordless login (purpose "Login").</summary>
+    /// <remarks>
+    /// SECURITY: rate limited server-side (the Next.js proxy adds its own
+    /// limits, but the Orchard host is reachable directly through the
+    /// deployment gateway, so the backend must defend itself). Existence-
+    /// revealing errors are normalized to an indistinguishable generic
+    /// response so the endpoint cannot enumerate patients.
+    /// </remarks>
     [HttpPost("otp")]
     [ProducesResponseType(typeof(OtpIssuedResponse), 200)]
     [ProducesResponseType(400)]
+    [ProducesResponseType(429)]
     public async Task<IActionResult> RequestOtp([FromBody] RequestOtpRequest request)
-    {
-        var (ok, error, response) = await _authService.RequestOtpAsync(request);
-        return ok ? Ok(response) : BadRequest(new { error });
-    }
+        => await SendOtpInternal(request);
 
     /// <summary>
     /// Alias used by the Next.js frontend: sends a mobile OTP. Purpose
@@ -84,19 +91,83 @@ public class AuthApiController : ControllerBase
     [HttpPost("otp/send")]
     [ProducesResponseType(typeof(OtpIssuedResponse), 200)]
     [ProducesResponseType(400)]
+    [ProducesResponseType(429)]
     public async Task<IActionResult> SendOtp([FromBody] RequestOtpRequest request)
+        => await SendOtpInternal(request);
+
+    private async Task<IActionResult> SendOtpInternal(RequestOtpRequest request)
     {
         var purpose = string.IsNullOrWhiteSpace(request.Purpose)
             ? OtpCodeRecord.PurposeLogin
             : request.Purpose.Trim();
 
+        // ----- server-side rate limits (before any account lookup) -----
+        _otpRateLimiter.Sweep();
+
+        var phoneKey = Banafsheh.Identity.Services.PhoneNormalizer.Normalize(request.Identifier ?? "");
+        if (string.IsNullOrWhiteSpace(phoneKey))
+        {
+            phoneKey = (request.Identifier ?? "").Trim().ToLowerInvariant();
+        }
+        var ipKey = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+        var cooldown = _otpRateLimiter.Check(
+            $"otp:cooldown:{purpose}:{phoneKey}", OtpSendRateLimiter.CooldownLimit, OtpSendRateLimiter.CooldownWindow);
+        if (!cooldown.Allowed)
+        {
+            Response.Headers["Retry-After"] = cooldown.RetryAfterSeconds.ToString();
+            return StatusCode(429, new { error = "rate_limited" });
+        }
+
+        var phoneQuota = _otpRateLimiter.Check(
+            $"otp:phone:{purpose}:{phoneKey}", OtpSendRateLimiter.PhoneQuotaLimit, OtpSendRateLimiter.PhoneQuotaWindow);
+        if (!phoneQuota.Allowed)
+        {
+            Response.Headers["Retry-After"] = phoneQuota.RetryAfterSeconds.ToString();
+            return StatusCode(429, new { error = "rate_limited" });
+        }
+
+        var ipQuota = _otpRateLimiter.Check(
+            $"otp:ip:{ipKey}", OtpSendRateLimiter.IpQuotaLimit, OtpSendRateLimiter.IpQuotaWindow);
+        if (!ipQuota.Allowed)
+        {
+            Response.Headers["Retry-After"] = ipQuota.RetryAfterSeconds.ToString();
+            return StatusCode(429, new { error = "rate_limited" });
+        }
+
         (bool ok, string? error, OtpIssuedResponse? response) = string.Equals(
                 purpose, OtpCodeRecord.PurposeRegister, StringComparison.OrdinalIgnoreCase)
-            ? await _authService.ResendRegistrationOtpAsync(request.Identifier)
+            ? await _authService.ResendRegistrationOtpAsync(request.Identifier ?? "")
             : await _authService.RequestOtpAsync(request);
 
-        return ok ? Ok(response) : BadRequest(new { error });
+        if (!ok)
+        {
+            // Anti-enumeration: existence-revealing failures get the exact
+            // generic response shape of a successful send — no SMS is sent,
+            // and the caller learns nothing about the account's existence.
+            if (IsEnumerationError(error))
+            {
+                return Ok(GenericOtpIssuedResponse());
+            }
+
+            return BadRequest(new { error });
+        }
+
+        return Ok(response);
     }
+
+    /// <summary>Existence-revealing OTP-send errors (see AuthService).</summary>
+    private static bool IsEnumerationError(string? error) => error is
+        "user_not_found" or
+        "profile_not_found" or
+        "phone_taken" or
+        "account_not_verified" or
+        "already_verified";
+
+    private static OtpIssuedResponse GenericOtpIssuedResponse() => new(
+        "If the number is registered, a code has been sent by SMS.",
+        DebugCode: null,
+        ExpiresAtUtc: DateTime.UtcNow.AddMinutes(5));
 
     /// <summary>
     /// Detection step of the login UI: given an email or mobile identifier,

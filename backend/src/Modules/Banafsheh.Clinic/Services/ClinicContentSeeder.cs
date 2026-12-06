@@ -67,7 +67,11 @@ public class ClinicContentSeeder : IModularTenantEvents
             return value;
         }
 
-        return Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+        // Random fallback must satisfy Orchard's default Identity password
+        // policy (digit + non-alphanumeric character required): a pure-hex
+        // value would fail validation and silently leave doctors unlinked
+        // (nothing bookable) on fresh setups.
+        return Banafsheh.Shared.SeededPassword.Generate();
     }
 
     public Task ActivatingAsync() => Task.CompletedTask;

@@ -707,6 +707,7 @@
     "tag": "Patient appointment portal",
     "version": "Version {v}",
     "backToSite": "Back to website",
+    "logout": "Sign out",
     "openMenu": "Open panel menu",
     "closeMenu": "Close panel menu",
     "notifications": "Notifications",
