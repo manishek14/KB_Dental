@@ -56,7 +56,16 @@ export default async function LocaleLayout({ children, params }: Props) {
   const messages = await getMessages({ locale });
 
   return (
-    <html lang={locale} dir={getDirection(locale)} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={getDirection(locale)}
+      // Tells Next.js this app opts into smooth scrolling, so it can
+      // temporarily switch to `auto` during route transitions (prevents the
+      // slow cross-page glide) while in-page anchor scrolling stays smooth.
+      // Silences the Next.js dev warning "missing-data-scroll-behavior".
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
+    >
       <body className="min-h-screen bg-background font-sans text-foreground antialiased">
         <Providers>
           <NextIntlClientProvider messages={messages}>
