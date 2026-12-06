@@ -13,19 +13,11 @@ logs/
 TestResults/
 
 # dotnet publish output used by deploy packaging (.zscripts/build.sh).
-# It IS tracked in git (slimmed: fa/ar localizations only, no pdb) so that any
-# build mechanism — fresh git checkout or workspace snapshot — ships the
-# Orchard backend without needing a dotnet SDK / NuGet restore on the build
-# host (fresh envs cannot restore: clock skew trips NuGet signature
-# verification NU3018/NU3037/NU3028).
-!publish-production/
-!publish-production/App_Data/
-!publish-production/App_Data/**
-# transient artifacts must never be committed
-publish-production/App_Data/logs/
-publish-production/**/*.db-shm
-publish-production/**/*.db-wal
-# runtime site database must never be committed (repo is PUBLIC: it holds the
-# admin account record and live site content). Deploy packaging reads it from
-# disk; fresh checkouts auto-setup via the Banafsheh recipe on first request.
-publish-production/App_Data/**/*.db
+# NOT tracked in git (Phase 14 removed ~900 build artifacts from history).
+# .zscripts/build.sh rebuilds it on the build host instead: when
+# publish-production/Banafsheh.Web.dll is absent it bootstraps the dotnet SDK
+# and runs `dotnet publish` from source — verified working in this sandbox
+# (SDK 8.0.428 download + self-contained linux-x64 publish, exit 0).
+# Reintroducing binary artifacts would resurrect the 931-file noise that the
+# approved history cleanup removed.
+publish-production/
