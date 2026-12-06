@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, Menu } from "lucide-react";
+import { Bell } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,13 +18,11 @@ export function PanelTopbar({
   viewLabel,
   unread,
   userName,
-  onOpenSidebar,
   onNavigate,
 }: {
   viewLabel: string;
   unread: number;
   userName?: string;
-  onOpenSidebar: () => void;
   onNavigate: (view: PanelView) => void;
 }) {
   const t = useTranslations("panel");
@@ -32,17 +30,8 @@ export function PanelTopbar({
   const initial = userName ? userName.trim()[0] : "ب";
 
   return (
-    <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl sm:px-6">
+    <header className="sticky top-0 z-20 hidden h-16 shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:flex">
       <div className="flex min-w-0 items-center gap-1.5">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="lg:hidden"
-          onClick={onOpenSidebar}
-          aria-label={t("openMenu")}
-        >
-          <Menu className="size-5" aria-hidden="true" />
-        </Button>
         <Breadcrumb>
           <BreadcrumbList>
             <BreadcrumbItem>
