@@ -204,6 +204,7 @@ export function MobileGlassChrome({
               <button
                 key={view}
                 type="button"
+                data-mgb=""
                 onClick={() => handleSelect(view)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
