@@ -2,14 +2,47 @@ import { hasLocale } from "next-intl";
 import { getRequestConfig } from "next-intl/server";
 import { routing } from "./routing";
 
+/**
+ * Stage D-G i18n recovery (Glisse MobileGlass): the GitHub-API branch mirror
+ * silently dropped the src/messages/{fa,en,ar}.json updates (same payload
+ * class that kept bun.lock and the PNG evidence out of the mirror), leaving
+ * t("nav.more") in mobile-glass-chrome.tsx without a catalog entry —
+ * MISSING_MESSAGE error and a raw key rendered in the bottom-nav overflow
+ * tab.
+ *
+ * Recovery: tiny `_patches/<locale>.json` files deep-merge over the base
+ * catalog here. The patch values are identical to the sandbox commits that
+ * added the key, so a future token-powered full-file sync makes the patches
+ * merge as a no-op — leaving them in place is safe.
+ */
+type JsonObject = { [key: string]: unknown };
+
+function deepMerge<T extends JsonObject>(base: T, patch: JsonObject): T {
+  const out: JsonObject = { ...base };
+  for (const [key, value] of Object.entries(patch)) {
+    const prev = out[key];
+    out[key] =
+      value !== null &&
+      prev !== null &&
+      typeof value === "object" &&
+      typeof prev === "object"
+        ? deepMerge(prev as JsonObject, value as JsonObject)
+        : value;
+  }
+  return out as T;
+}
+
 export default getRequestConfig(async ({ requestLocale }) => {
   const requested = await requestLocale;
   const locale = hasLocale(routing.locales, requested)
     ? requested
     : routing.defaultLocale;
 
+  const messages = (await import(`../messages/${locale}.json`)).default;
+  const patch = (await import(`../messages/_patches/${locale}.json`)).default;
+
   return {
     locale,
-    messages: (await import(`../messages/${locale}.json`)).default,
+    messages: deepMerge(messages, patch),
   };
 });

@@ -1,15 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Loader2, RefreshCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
-import { getDirection } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import {
   AppointmentsView,
 } from "@/components/panel/views/appointments-view";
@@ -22,6 +20,7 @@ import { SupportView } from "@/components/panel/views/support-view";
 import { TreatmentView } from "@/components/panel/views/treatment-view";
 import { PanelSidebarContent } from "@/components/panel/panel-sidebar";
 import { PanelTopbar } from "@/components/panel/panel-topbar";
+import { MobileGlassChrome } from "@/components/panel/mobile-glass-chrome";
 import { usePanelData } from "@/lib/panel-api";
 import { usePanelStore, type PanelView } from "@/lib/panel-store";
 import { panelNumber } from "@/lib/utils/panel-format";
@@ -41,13 +40,9 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
   const setView = usePanelStore((s) => s.setView);
   const closePanel = usePanelStore((s) => s.closePanel);
   const { data, isLoading, isError, refetch } = usePanelData();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-
-  const dir = getDirection(locale);
 
   const handleNavigate = (next: PanelView) => {
     setView(next);
-    setDrawerOpen(false);
     if (overlay) {
       document
         .querySelector("#panel-scroll")
@@ -85,6 +80,13 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
         "flex bg-background text-foreground",
         overlay ? "h-full overflow-hidden" : "min-h-screen"
       )}
+      style={
+        {
+          /* Glisse Liquid Glass theme: brand accent + gold switches. */
+          "--lg-fill": "var(--primary)",
+          "--lg-on": "var(--gold)",
+        } as React.CSSProperties
+      }
     >
       {/* Desktop sidebar */}
       <aside className="hidden w-72 shrink-0 flex-col border-e border-border/60 bg-card/50 backdrop-blur-xl lg:flex">
@@ -101,12 +103,12 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
           viewLabel={viewLabel}
           unread={unread}
           userName={data?.profile.fullName}
-          onOpenSidebar={() => setDrawerOpen(true)}
           onNavigate={handleNavigate}
         />
 
         <main
           id="panel-scroll"
+          data-glisse-backdrop=""
           className={cn(
             "flex-1",
             overlay ? "overflow-y-auto [scrollbar-width:thin]" : ""
@@ -120,7 +122,7 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
               duration: reduceMotion ? 0.15 : 0.22,
               ease: [0.4, 0, 0.2, 1],
             }}
-            className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 sm:py-10"
+            className="mx-auto w-full max-w-6xl px-4 pt-24 pb-32 sm:px-6 sm:pt-24 lg:pt-10 lg:pb-10"
           >
             {isLoading && <PanelLoading />}
 
@@ -169,23 +171,16 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
         </main>
       </div>
 
-      {/* Mobile drawer */}
-      <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <SheetContent
-          side={dir === "rtl" ? "right" : "left"}
-          className="w-72 gap-0 border-border/60 bg-card p-0"
-        >
-          <SheetHeader className="sr-only">
-            <SheetTitle>{t("root")}</SheetTitle>
-          </SheetHeader>
-          <PanelSidebarContent
-            data={data}
-            activeView={view}
-            onSelect={handleNavigate}
-            onBackToSite={handleBackToSite}
-          />
-        </SheetContent>
-      </Sheet>
+      {/* Mobile glass chrome (Glisse Liquid Glass) — hidden on lg+. */}
+      <MobileGlassChrome
+        viewLabel={viewLabel}
+        userName={data?.profile.fullName}
+        unread={unread}
+        activeView={view}
+        onSelect={handleNavigate}
+        onBackToSite={handleBackToSite}
+        onBook={handleBook}
+      />
     </div>
   );
 }

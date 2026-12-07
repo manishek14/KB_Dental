@@ -5,7 +5,7 @@ import { Bell, Mail, Moon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Switch } from "@/components/ui/switch";
+import { Switch as GlassSwitch } from "glisse";
 import { Card, CardContent } from "@/components/ui/card";
 import { PanelPageHeader } from "@/components/panel/panel-ui";
 import { usePanelAction } from "@/lib/panel-api";
@@ -37,11 +37,10 @@ function SettingsRow({
           </p>
         </div>
       </div>
-      <Switch
+      <GlassSwitch
         checked={checked}
         onCheckedChange={onCheckedChange}
         aria-label={title}
-        className="data-[state=checked]:bg-gold"
       />
     </div>
   );
