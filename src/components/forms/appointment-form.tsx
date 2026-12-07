@@ -533,6 +533,7 @@ export function AppointmentForm() {
                       <button
                         key={`${slot.startMinutes}`}
                         type="button"
+                        data-mgb=""
                         disabled={!slot.available}
                         onClick={() => setSelectedSlot(slot.startMinutes)}
                         aria-pressed={selectedSlot === slot.startMinutes}
