@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Star } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
@@ -91,16 +91,30 @@ export default async function AdminNewsPage({
                         {formatDate(item.publishedAt, locale)}
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={
-                            item.published
-                              ? "border-gold/40 bg-gold/10 text-gold"
-                              : "border-border text-muted-foreground"
-                          }
-                        >
-                          {item.published ? t("publishedYes") : t("publishedNo")}
-                        </Badge>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <Badge
+                            variant="outline"
+                            className={
+                              item.published
+                                ? "border-gold/40 bg-gold/10 text-gold"
+                                : "border-border text-muted-foreground"
+                            }
+                          >
+                            {item.published ? t("publishedYes") : t("publishedNo")}
+                          </Badge>
+                          {item.isFeatured ? (
+                            <Badge
+                              variant="outline"
+                              className="border-gold bg-gold/15 font-bold text-gold"
+                            >
+                              <Star
+                                className="me-1 size-3 fill-gold"
+                                aria-hidden="true"
+                              />
+                              {t("featuredYes")}
+                            </Badge>
+                          ) : null}
+                        </div>
                       </TableCell>
                       <TableCell className="text-end">
                         <RowActions
