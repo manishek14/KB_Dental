@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, CalendarDays } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
+import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { db } from "@/lib/db";
@@ -12,16 +13,21 @@ import { formatDate } from "@/lib/utils/format-date";
 const newsImages = ["/images/news-1.png", "/images/news-2.png", "/images/news-3.png"];
 
 type NewsItem = {
-  category: string;
   date: string;
   title: string;
   excerpt: string;
+  featured: boolean;
 };
 
 /**
  * Homepage news teaser — reads the SAME published articles the /news page
  * and the admin panel manage (single source of truth). Falls back to the
  * localized static copy only when the content store is empty.
+ *
+ * Phase 19 §12: featured events (admin flag `isFeatured`) surface first so
+ * campaigns are guaranteed a homepage slot, then the remaining slots are
+ * filled with the latest regular articles. Category labels are a UI-only
+ * removal (§12.1) — the stored `categoryKey` data is untouched.
  */
 export async function NewsSection() {
   const t = await getTranslations("home.news");
@@ -29,39 +35,55 @@ export async function NewsSection() {
   const dir = getDirection(locale);
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
-  const articles = await db.contentArticle.findMany({
+  // Fetch a slightly wider window than the slot count, then rank featured
+  // articles ahead of regular ones (both newest-first) and take 3.
+  const rows = await db.contentArticle.findMany({
     where: { published: true },
     orderBy: { publishedAt: "desc" },
-    take: 3,
+    take: 8,
   });
+  const rankedArticles = [
+    ...rows.filter((article) => article.isFeatured),
+    ...rows.filter((article) => !article.isFeatured),
+  ].slice(0, 3);
 
-  const items: NewsItem[] = articles.length
-    ? articles.map((article) => ({
-        category: article.categoryKey,
+  const items: NewsItem[] = rankedArticles.length
+    ? rankedArticles.map((article) => ({
         date: formatDate(article.publishedAt, locale),
         title: pickLocalized(article, "title", locale),
         excerpt: pickLocalized(article, "excerpt", locale),
+        featured: article.isFeatured,
       }))
-    : ((t.raw("items") ?? []) as NewsItem[]);
+    : ((t.raw("items") ?? []) as NewsItem[]).map((item) => ({
+        ...item,
+        featured: false,
+      }));
 
   return (
     <section
       id="news"
-      className="relative scroll-mt-24 bg-card/30 py-24 sm:py-32"
+      className="relative scroll-mt-24 bg-card/30 py-20 sm:py-28"
     >
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
+        {/* Badge above the title removed per Phase 19 §12.1 */}
         <Reveal>
-          <SectionHeading
-            eyebrow={t("eyebrow")}
-            title={t("title")}
-            subtitle={t("subtitle")}
-          />
+          <SectionHeading title={t("title")} subtitle={t("subtitle")} />
         </Reveal>
 
         <div className="grid gap-6 md:grid-cols-3">
           {items.map((item, i) => (
             <Reveal key={item.title} delay={(i % 3) * 120}>
-              <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold">
+              <article
+                className={cn(
+                  "group flex h-full flex-col overflow-hidden rounded-card border bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1",
+                  // Phase 19 §12.2 — featured events wear a distinct gold
+                  // border with a subtle glow and a faint internal gold
+                  // highlight; size/structure stay identical to regular cards.
+                  item.featured
+                    ? "border-gold shadow-gold ring-1 ring-gold/60 hover:shadow-gold-lg"
+                    : "border-border/70 hover:border-gold/40 hover:shadow-gold"
+                )}
+              >
                 <div className="relative aspect-[4/3] overflow-hidden">
                   <Image
                     src={newsImages[i % newsImages.length]}
@@ -74,10 +96,13 @@ export async function NewsSection() {
                     aria-hidden="true"
                     className="absolute inset-0 bg-linear-to-t from-primary-dark/50 to-transparent"
                   />
-                  <span className="absolute start-4 top-4 rounded-full bg-gold px-3 py-1 text-[11px] font-bold text-gold-contrast shadow-gold">
-                    {item.category}
-                  </span>
                 </div>
+                {item.featured ? (
+                  <div
+                    aria-hidden="true"
+                    className="h-0.5 w-full bg-linear-to-r from-transparent via-gold/70 to-transparent"
+                  />
+                ) : null}
                 <div className="flex flex-1 flex-col gap-3 p-5 sm:p-6">
                   <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
                     <CalendarDays className="size-4 text-gold" aria-hidden="true" />

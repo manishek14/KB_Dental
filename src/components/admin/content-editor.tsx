@@ -56,6 +56,7 @@ type EntityConfig = {
   image?: boolean;
   category?: readonly string[];
   publishedAt?: boolean;
+  featured?: boolean;
   localized: LocalizedField[];
 };
 
@@ -88,6 +89,7 @@ const entityConfigs: Record<EditorEntity, EntityConfig> = {
     image: true,
     category: newsCategoryKeys,
     publishedAt: true,
+    featured: true,
     localized: [
       { base: "title", label: "title", input: "input" },
       { base: "excerpt", label: "excerpt", input: "textarea", rows: 3 },
@@ -160,6 +162,7 @@ const createDefaults: Record<EditorEntity, Record<string, unknown>> = {
     bodyAr: "",
     categoryKey: "events",
     image: "/images/news-1.png",
+    isFeatured: false,
     publishedAt: "",
     published: true,
   },
@@ -480,6 +483,25 @@ export function ContentEditor({
               </p>
             </div>
           </div>
+
+          {/* Phase 19 §12.3 — Featured Event control (news only). Bound to
+              the stored `isFeatured` column: enabling it gives the homepage
+              card the gold border, disabling restores the normal look. */}
+          {config.featured ? (
+            <div className="flex items-center gap-3 rounded-input border border-gold/30 bg-gold/[0.06] p-4 sm:col-span-2">
+              <Switch
+                id="editor-featured"
+                checked={Boolean(values.isFeatured)}
+                onCheckedChange={(v) => setValue("isFeatured", v)}
+              />
+              <div className="flex flex-col gap-0.5">
+                <Label htmlFor="editor-featured">{t("featured")}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t("featuredHint")}
+                </p>
+              </div>
+            </div>
+          ) : null}
         </CardContent>
       </Card>
 
