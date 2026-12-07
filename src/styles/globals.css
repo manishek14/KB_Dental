@@ -1,6 +1,8 @@
 @import url('https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css');
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Phase 19 §13 — universal mobile Glass Button system (lg-down only) */
+@import './mobile-glass-buttons.css';
 
 /*
  * ---------------------------------------------------------------------------
@@ -158,7 +160,7 @@
   --sidebar: #ffffff;
   --sidebar-foreground: #14251e;
   --sidebar-primary: #0b3d2e;
-  --sidebar-primary-foreground: #f5f5f0;
+  --sidebar-primary-foreground: #14251e;
   --sidebar-accent: #e3ecdf;
   --sidebar-accent-foreground: #14251e;
   --sidebar-border: #d9e2d3;
@@ -452,5 +454,60 @@
       transparent 1px
     );
     background-size: 22px 22px;
+  }
+
+  /* ── Phase 19 · Testimonials carousel (§11.2/§11.3) ─────────────────── */
+
+  /* Edge fade: a symmetric, viewport-fixed mask on the Embla overflow
+     container. Slides travel through the faded edge zones, so partially
+     visible cards fade progressively while moving — the effect stays
+     coordinated with the carousel position (no disconnected static fade).
+     Symmetric left/right stops make it RTL-safe without a flip.
+     The fade width stays inside the card padding on mobile so the active
+     card and its text remain fully readable. */
+  .testimonials-viewport [data-slot='carousel-content'] {
+    --tst-fade: 3%;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--tst-fade),
+      #000 calc(100% - var(--tst-fade)),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--tst-fade),
+      #000 calc(100% - var(--tst-fade)),
+      transparent 100%
+    );
+  }
+  @media (min-width: 40em) {
+    .testimonials-viewport [data-slot='carousel-content'] {
+      --tst-fade: 5.5%;
+    }
+  }
+  @media (min-width: 64em) {
+    .testimonials-viewport [data-slot='carousel-content'] {
+      --tst-fade: 6%;
+    }
+  }
+
+  /* Soft fade of a line-clamped testimonial tail (only mounted when the
+     text actually overflows — detected in the component via ResizeObserver).
+     The full text stays in the accessibility tree; the mask is cosmetic. */
+  .testimonial-text-fade {
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0,
+      #000 calc(100% - 1.6em),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0,
+      #000 calc(100% - 1.6em),
+      transparent 100%
+    );
   }
 }
