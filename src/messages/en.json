@@ -876,7 +876,7 @@
       "save": "Save changes",
       "savedToast": "Profile changes saved.",
       "fields": {
-        "name": "Full name",
+        "fullName": "Full name",
         "phone": "Mobile number",
         "email": "Email",
         "nationalId": "National ID",
