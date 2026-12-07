@@ -69,3 +69,4 @@ server.log
 # runtime pid/log artifacts
 .zscripts/dev.pid
 /backups/
+db/custom.db.pre-phase19-*.backup

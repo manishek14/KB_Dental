@@ -166,6 +166,10 @@ model ContentArticle {
   bodyAr      String
   categoryKey String   @default("events") // events | equipment | health | tips
   image       String   @default("/images/news-1.png")
+  // Phase 19 §12.2 — optional, backward-compatible featured flag
+  // (admin-controlled; homepage renders the card with a gold border).
+  // Existing rows default to false; purely additive, no destructive migration.
+  isFeatured  Boolean  @default(false)
   publishedAt DateTime @default(now())
   published   Boolean  @default(true)
   createdAt   DateTime @default(now())

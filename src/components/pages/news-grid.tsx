@@ -49,6 +49,7 @@ export function NewsGrid({ items }: { items: NewsItemView[] }) {
             <button
               key={chip.key}
               type="button"
+              data-mgb=""
               onClick={() => setActive(chip.key)}
               aria-pressed={isActive}
               className={cn(

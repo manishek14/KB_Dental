@@ -42,6 +42,7 @@ export function GalleryGrid({ items }: { items: GalleryItemView[] }) {
             <button
               key={chip.key}
               type="button"
+              data-mgb=""
               onClick={() => setActive(chip.key)}
               aria-pressed={isActive}
               className={cn(
