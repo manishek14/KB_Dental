@@ -86,7 +86,7 @@ export function HeroSlider({
           key={i}
           aria-hidden={i !== index}
           className={cn(
-            "absolute inset-0 transition-opacity duration-s] ease-smooth",
+            "absolute inset-0 transition-opacity duration-[1400ms] ease-smooth",
             i === index ? "opacity-100" : "opacity-0"
           )}
         >
