@@ -61,10 +61,11 @@ export default async function HomePage({
         </div>
       </section>
 
-      {/* 6 — Testimonials slider */}
+      {/* 6 — Testimonials slider (badge removed per Phase 19 §11.1 —
+          section spacing tightened to match the shorter heading block) */}
       <section
         id="testimonials"
-        className="relative scroll-mt-24 overflow-hidden py-24 sm:py-32"
+        className="relative scroll-mt-24 overflow-hidden py-20 sm:py-28"
       >
         <div
           aria-hidden="true"
@@ -73,7 +74,6 @@ export default async function HomePage({
         <div className="relative">
           <Reveal>
             <SectionHeading
-              eyebrow={t("testimonials.eyebrow")}
               title={t("testimonials.title")}
               subtitle={t("testimonials.subtitle")}
             />
