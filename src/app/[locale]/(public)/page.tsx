@@ -50,7 +50,7 @@ export default async function HomePage({
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <Reveal>
             <SectionHeading
-              eyebrow={t("portfolio.eyebrow")}
+              // Phase 20 §2: «نمونه کارها» eyebrow badge removed
               title={t("portfolio.title")}
               subtitle={t("portfolio.subtitle")}
             />

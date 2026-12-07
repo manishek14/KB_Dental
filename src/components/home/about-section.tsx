@@ -76,11 +76,8 @@ export async function AboutSection() {
 
           {/* Content */}
           <div className="order-2 flex flex-col items-start gap-6">
-            <Reveal>
-              <span className="inline-flex items-center rounded-full border border-gold/40 bg-gold/10 px-4 py-1.5 text-xs font-semibold tracking-wide text-gold">
-                {t("eyebrow")}
-              </span>
-            </Reveal>
+            {/* Phase 20 §2: «درباره بنفشه» eyebrow badge removed —
+                the floating experience badge above stays untouched. */}
             <Reveal delay={80}>
               <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
                 {t("title")}

@@ -52,7 +52,7 @@ export async function ServicesSection() {
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6">
         <Reveal>
           <SectionHeading
-            eyebrow={t("eyebrow")}
+            // Phase 20 §2: «خدمات ما» eyebrow badge removed
             title={t("title")}
             subtitle={t("subtitle")}
           />

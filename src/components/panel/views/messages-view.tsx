@@ -53,6 +53,7 @@ export function MessagesView({ data }: { data: PanelOverview }) {
                 <CardContent className="p-5">
                   <button
                     type="button"
+                    data-mgb=""
                     className="w-full text-start"
                     onClick={() => {
                       setExpandedId(expanded ? null : msg.id);

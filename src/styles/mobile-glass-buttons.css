@@ -1,34 +1,43 @@
 /* ============================================================================
-   Phase 19 §13 — Universal Mobile Glass Button system (Glisse language)
+   Phase 20 — Central Mobile Liquid Glass system (Glisse language)
    ============================================================================
    One shared, maintainable glass system for EVERY interactive control on
    mobile. Desktop (lg and up) is completely untouched.
 
-   Scope strategy — stable component slots only (no fragile element/global
-   selectors that could leak into unrelated content):
-     [data-slot='button']        shadcn Button primitive (incl. asChild links)
-     [data-slot='select-trigger'] Select combobox triggers
-     [data-slot='tabs-trigger']   Interactive tabs
-     [data-slot='dialog-close']   Modal/dialog close controls
-     [data-slot='sheet-close']    Sheet close controls
-     [data-mgb]                   Opt-in for custom/ad-hoc interactive
-                                  controls (hero controls, filter chips,
-                                  dashboard tiles, panel buttons, …)
+   THREE coverage layers — nothing interactive slips through:
 
-   Variant identity is preserved via [data-variant] emitted by
-   src/components/ui/button.tsx (default/gold/destructive/outline/secondary/
-   ghost — link stays a plain text link, it does not behave as a button).
+   L1 PRIMARY — stable component slots + explicit opt-in hooks:
+     [data-slot='button']            shadcn Button primitive (incl. asChild)
+     [data-slot='select-trigger']    Select combobox triggers
+     [data-slot='tabs-trigger']      Interactive tabs
+     [data-slot='toggle']            Toggle buttons
+     [data-slot='toggle-group-item'] Segmented toggle groups
+     [data-slot='dialog-close']      Modal close controls
+     [data-slot='sheet-close']       Drawer close controls (incl. built-in)
+     [data-mgb]                      Opt-in for custom/ad-hoc controls
+     [data-mgb-compact]              Opt-in, small controls (no 44px stretch)
+     [data-mgb-dot]                  Slider dots / tiny indicators (hit-slop)
 
-   Glass recipe (Glisse-faithful, not bare `backdrop-filter: blur()`):
+   L2 SURFACES — glass panels and scrims behind interactive content:
+     sheet-content / dialog-content / select-content /
+     dropdown-menu-content / popover-content   → frosted glass surfaces
+     sheet-overlay / dialog-overlay            → blurred scrims
+
+   L3 SAFETY NET — universal catch-all so a button added tomorrow without
+     any hook still renders glass, never a flat opaque chip:
+     button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot])
+     [role='button']:not(...)
+     The gloss layer rides ON TOP (::after) so even an opaque Tailwind
+     background still shows the rim + top-edge reflection + sheen.
+
+   Glass recipe (Glisse-faithful, not bare backdrop-filter):
      - translucent tinted surface (color-mix, theme-aware)
-     - saturating 14px backdrop blur
-     - hairline rim + top light reflection (inset light) via ::before
-     - soft natural drop depth (never replaces focus rings — those stay on
-       the element itself through Tailwind ring utilities)
+     - saturating 14px backdrop blur (24px on large surfaces)
+     - hairline rim + top light reflection + diagonal sheen (::after)
+     - soft natural drop depth (::before, never overrides focus rings)
      - hover = brighter surface, press = deeper inner shadow, no size change
      - @supports fallback: near-solid tint when blur is unavailable
-     - prefers-reduced-motion: transitions collapse (also caught by the
-       global reduced-motion catch-all in globals.css)
+     - prefers-reduced-motion: transitions collapse
    ========================================================================== */
 
 @media (max-width: 63.9375em) {
@@ -36,20 +45,33 @@
   [data-slot='button'],
   [data-slot='select-trigger'],
   [data-slot='tabs-trigger'],
+  [data-slot='toggle'],
+  [data-slot='toggle-group-item'],
   [data-slot='dialog-close'],
   [data-slot='sheet-close'],
-  [data-mgb] {
+  [data-mgb],
+  [data-mgb-compact],
+  [data-mgb-dot] {
     --mgb-alpha: 1;
   }
 
-  /* ── Core glass surface ───────────────────────────────────────────── */
+  /* ── L1: core glass surface ───────────────────────────────────────────
+     `button[data-slot]` is the broad net: ANY button primitive slot
+     (sheet-trigger, dropdown-menu-trigger, accordion-trigger, carousel
+     arrows, select scroll buttons, form-control-wrapped SelectTriggers —
+     Radix Slot shadows the slot name — …) gets glass without enumerating
+     every slot name. Variant identity rides on [data-variant]. */
+  button[data-slot]:not([data-variant='link']),
   [data-slot='button']:not([data-variant='link']),
   [data-slot='select-trigger'],
   [data-slot='tabs-trigger'],
+  [data-slot='toggle'],
+  [data-slot='toggle-group-item'],
   [data-slot='dialog-close'],
   [data-slot='sheet-close'],
-  [data-mgb] {
-    position: relative;
+  [data-mgb],
+  [data-mgb-compact],
+  [data-mgb-dot] {
     isolation: isolate;
     /* -webkit- form FIRST so LightningCSS keeps the standard property
        (it dedupes prefix pairs keeping the last declaration). */
@@ -60,14 +82,38 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
 
-  /* Glass layers live on a negative-z pseudo so the element's own
-     box-shadow (gold glow, focus ring utilities) is never overridden. */
+  /* Positioning anchor — deliberately inside @layer components so an
+     explicit Tailwind position utility (absolute/fixed) on a control
+     (sheet close, dialog close, in-input password reveal) still wins.
+     Unlayered declarations would have overridden it and broken layouts. */
+  @layer components {
+    button[data-slot]:not([data-variant='link']),
+    [data-slot='button']:not([data-variant='link']),
+    [data-slot='select-trigger'],
+    [data-slot='tabs-trigger'],
+    [data-slot='toggle'],
+    [data-slot='toggle-group-item'],
+    [data-slot='dialog-close'],
+    [data-slot='sheet-close'],
+    [data-mgb],
+    [data-mgb-compact],
+    [data-mgb-dot] {
+      position: relative;
+    }
+  }
+
+  /* Depth lives on a negative-z pseudo so the element's own box-shadow
+     (gold glow, focus ring utilities) is never overridden. */
+  button[data-slot]:not([data-variant='link'])::before,
   [data-slot='button']:not([data-variant='link'])::before,
   [data-slot='select-trigger']::before,
   [data-slot='tabs-trigger']::before,
+  [data-slot='toggle']::before,
+  [data-slot='toggle-group-item']::before,
   [data-slot='dialog-close']::before,
   [data-slot='sheet-close']::before,
-  [data-mgb]::before {
+  [data-mgb]::before,
+  [data-mgb-compact]::before {
     content: "";
     position: absolute;
     inset: 0;
@@ -75,14 +121,68 @@
     border-radius: inherit;
     pointer-events: none;
     box-shadow:
-      /* soft top light reflection */
-      inset 0 1px 0 0 rgb(255 255 255 / 0.16),
-      /* hairline glass rim */
-      inset 0 0 0 1px rgb(255 255 255 / 0.07),
-      /* natural depth */
+      /* natural depth (drops paint outside the background — always visible) */
       0 1px 2px rgb(7 30 23 / 0.28),
       0 6px 16px rgb(7 30 23 / 0.16);
     transition: box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Gloss rides ON TOP: hairline rim + top-edge light reflection + faint
+     diagonal sheen. Visible even over fully opaque backgrounds, so no
+     control can look like a flat opaque chip. */
+  button[data-slot]:not([data-variant='link'])::after,
+  [data-slot='button']:not([data-variant='link'])::after,
+  [data-slot='select-trigger']::after,
+  [data-slot='tabs-trigger']::after,
+  [data-slot='toggle']::after,
+  [data-slot='toggle-group-item']::after,
+  [data-slot='dialog-close']::after,
+  [data-slot='sheet-close']::after,
+  [data-mgb]:not([data-mgb-dot])::after,
+  [data-mgb-compact]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 0.09) 0%,
+      rgb(255 255 255 / 0.02) 38%,
+      rgb(255 255 255 / 0) 60%
+    );
+    box-shadow:
+      /* top light reflection — the liquid-glass signature */
+      inset 0 1px 0 0 rgb(255 255 255 / 0.16),
+      /* hairline glass rim */
+      inset 0 0 0 1px rgb(255 255 255 / 0.08);
+    transition: box-shadow 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* Dots: tiny glass indicators — the ::before slot is the invisible hit
+     slop (pseudo-elements belong to the element, so clicks register), the
+     rim rides in a box-shadow to keep markup weight minimal. */
+  [data-mgb-dot] {
+    border-radius: 999px;
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.28);
+    transition-property: background-color, box-shadow, transform;
+  }
+  [data-mgb-dot]::before {
+    content: "";
+    position: absolute;
+    inset: -10px;
+    border-radius: inherit;
+    /* NOT pointer-events:none — this slop is the touch target. */
+  }
+  [data-mgb-dot]:focus-visible {
+    outline: 2px solid var(--ring, var(--gold, #d4af37));
+    outline-offset: 3px;
+  }
+
+  /* Compact controls (password reveal chips, dense icon buttons): glass
+     without the 44px stretch. */
+  [data-mgb-compact] {
+    border-radius: 999px;
   }
 
   /* Circular close controls stay circular under the glass rim. */
@@ -91,7 +191,7 @@
     border-radius: 999px;
   }
 
-  /* ── Variant surfaces (translucent tints, identity preserved) ─────── */
+  /* ── L1: variant surfaces (translucent tints, identity preserved) ───── */
   [data-slot='button'][data-variant='default'] {
     background-color: color-mix(
       in oklab,
@@ -182,10 +282,14 @@
     );
   }
 
-  /* Neutral glass surface for the non-Button slots — identity colors come
+  /* Neutral glass surface for non-Button slots (triggers, tabs, toggles,
+     carousel arrows, form-control-wrapped selects) — identity colors come
      from each component's own classes, this only frosts the surface. */
+  button[data-slot]:not([data-slot='button']):not([data-variant='link']),
   [data-slot='select-trigger'],
-  [data-slot='tabs-trigger'] {
+  [data-slot='tabs-trigger'],
+  [data-slot='toggle'],
+  [data-slot='toggle-group-item'] {
     background-color: color-mix(
       in oklab,
       var(--background) calc(48% * var(--mgb-alpha)),
@@ -201,25 +305,45 @@
     );
   }
 
-  /* Pressed state — deeper inner shadow, absolutely no size change. */
+  /* Pressed state — deeper inner shadow + dimmed gloss, no size change. */
+  button[data-slot]:not([data-variant='link']):active::after,
+  [data-slot='button']:not([data-variant='link']):active::after,
+  [data-slot='select-trigger']:active::after,
+  [data-slot='tabs-trigger']:active::after,
+  [data-slot='toggle']:active::after,
+  [data-slot='toggle-group-item']:active::after,
+  [data-slot='dialog-close']:active::after,
+  [data-slot='sheet-close']:active::after,
+  [data-mgb]:active::after,
+  [data-mgb-compact]:active::after {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.08),
+      inset 0 2px 6px 0 rgb(7 30 23 / 0.30),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06);
+  }
+  button[data-slot]:not([data-variant='link']):active::before,
   [data-slot='button']:not([data-variant='link']):active::before,
   [data-slot='select-trigger']:active::before,
   [data-slot='tabs-trigger']:active::before,
+  [data-slot='toggle']:active::before,
+  [data-slot='toggle-group-item']:active::before,
   [data-slot='dialog-close']:active::before,
   [data-slot='sheet-close']:active::before,
-  [data-mgb]:active::before {
+  [data-mgb]:active::before,
+  [data-mgb-compact]:active::before {
     box-shadow:
-      inset 0 1px 0 0 rgb(255 255 255 / 0.1),
-      inset 0 2px 6px 0 rgb(7 30 23 / 0.28),
-      inset 0 0 0 1px rgb(255 255 255 / 0.05),
+      inset 0 2px 4px rgb(7 30 23 / 0.22),
       0 1px 2px rgb(7 30 23 / 0.22);
   }
 
-  /* ── Touch targets (mobile only) ──────────────────────────────────── */
+  /* ── Touch targets (mobile only) ────────────────────────────────────── */
+  button[data-slot]:not([data-size='icon']):not([data-variant='link']):not([data-slot$='scroll-up-button']):not([data-slot$='scroll-down-button']),
   [data-slot='button']:not([data-size='icon']):not([data-variant='link']),
   [data-slot='select-trigger'],
   [data-slot='tabs-trigger'],
-  [data-mgb] {
+  [data-slot='toggle'],
+  [data-slot='toggle-group-item'],
+  [data-mgb]:not([data-mgb-dot]) {
     min-height: 44px;
   }
   [data-slot='button'][data-size='sm']:not([data-variant='link']) {
@@ -230,44 +354,170 @@
     min-height: 44px;
   }
   [data-slot='dialog-close'],
-  [data-slot='sheet-close'] {
+  [data-slot='sheet-close'],
+  [data-mgb-compact] {
     min-width: 40px;
     min-height: 40px;
   }
 
   /* Disabled glass recedes but stays legible. */
-  [data-slot='button']:disabled::before,
-  [data-slot='select-trigger']:disabled::before,
-  [data-slot='tabs-trigger']:disabled::before,
-  [data-mgb]:disabled::before {
+  button[data-slot]:disabled::after,
+  [data-slot='button']:disabled::after,
+  [data-slot='select-trigger']:disabled::after,
+  [data-slot='tabs-trigger']:disabled::after,
+  [data-slot='toggle']:disabled::after,
+  [data-slot='toggle-group-item']:disabled::after,
+  [data-mgb]:disabled::after,
+  [data-mgb-compact]:disabled::after {
     opacity: 0.45;
   }
 
-  /* ── Fallback for engines without backdrop-filter ───────────────────
+  /* ── L2: glass surfaces (drawers, dialogs, menus, popovers) ────────── */
+  [data-slot='sheet-content'],
+  [data-slot='dialog-content'],
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='popover-content'] {
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
+  [data-slot='sheet-content'],
+  [data-slot='dialog-content'] {
+    background-color: color-mix(in oklab, var(--background) 86%, transparent);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.12),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 24px 48px rgb(7 30 23 / 0.35);
+  }
+  [data-slot='select-content'],
+  [data-slot='dropdown-menu-content'],
+  [data-slot='popover-content'] {
+    background-color: color-mix(in oklab, var(--background) 92%, transparent);
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.10),
+      inset 0 0 0 1px rgb(255 255 255 / 0.06),
+      0 16px 32px rgb(7 30 23 / 0.28);
+  }
+
+  /* Scrims behind drawers/dialogs: lightly frosted so the site reads as
+     depth behind the glass menu instead of a flat dim. */
+  [data-slot='sheet-overlay'],
+  [data-slot='dialog-overlay'] {
+    -webkit-backdrop-filter: blur(6px) saturate(120%);
+    backdrop-filter: blur(6px) saturate(120%);
+    background-color: rgb(7 30 23 / 0.55);
+  }
+
+  /* ── L3: SAFETY NET — unmarked native buttons & ARIA buttons ─────────
+     A control added tomorrow with no hook still gets real glass: blur
+     through whatever surface it declares + an always-visible gloss layer
+     (rim, top reflection, sheen) + standard touch target. */
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]),
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
+    isolation: isolate;
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    backdrop-filter: blur(12px) saturate(140%);
+    min-height: 44px;
+    transition-property: color, background-color, border-color, box-shadow;
+    transition-duration: 200ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  @layer components {
+    button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]),
+    [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
+      position: relative;
+    }
+  }
+  /* Gloss on top — works over opaque backgrounds too. */
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item])::after,
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot])::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+      160deg,
+      rgb(255 255 255 / 0.08) 0%,
+      rgb(255 255 255 / 0.02) 38%,
+      rgb(255 255 255 / 0) 60%
+    );
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.14),
+      inset 0 0 0 1px rgb(255 255 255 / 0.07);
+  }
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):active::after,
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):active::after {
+    box-shadow:
+      inset 0 1px 0 0 rgb(255 255 255 / 0.06),
+      inset 0 2px 6px 0 rgb(7 30 23 / 0.28),
+      inset 0 0 0 1px rgb(255 255 255 / 0.05);
+  }
+  /* Keyboard focus stays reachable even on unmarked controls. */
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):focus-visible,
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):focus-visible {
+    outline: 2px solid var(--ring, var(--gold, #d4af37));
+    outline-offset: 2px;
+  }
+
+  /* ── Fallback for engines without backdrop-filter ─────────────────────
      Near-solid tints keep text/icon contrast on every background. */
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     [data-slot='button'],
     [data-slot='select-trigger'],
     [data-slot='tabs-trigger'],
+    [data-slot='toggle'],
+    [data-slot='toggle-group-item'],
     [data-slot='dialog-close'],
     [data-slot='sheet-close'],
-    [data-mgb] {
+    [data-mgb],
+    [data-mgb-compact],
+    [data-mgb-dot],
+    [data-slot='sheet-content'],
+    [data-slot='dialog-content'],
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='popover-content'] {
       --mgb-alpha: 1.32;
       backdrop-filter: none;
       -webkit-backdrop-filter: none;
     }
+    [data-slot='sheet-content'],
+    [data-slot='dialog-content'] {
+      background-color: var(--background);
+    }
+    [data-slot='select-content'],
+    [data-slot='dropdown-menu-content'],
+    [data-slot='popover-content'] {
+      background-color: var(--background);
+    }
   }
 
-  /* ── Reduced motion: no animated surface transitions ─────────────── */
+  /* ── Reduced motion: no animated surface transitions ────────────────── */
   @media (prefers-reduced-motion: reduce) {
+    button[data-slot]:not([data-variant='link']),
     [data-slot='button']:not([data-variant='link']),
     [data-slot='select-trigger'],
     [data-slot='tabs-trigger'],
+    [data-slot='toggle'],
+    [data-slot='toggle-group-item'],
     [data-slot='dialog-close'],
     [data-slot='sheet-close'],
     [data-mgb],
+    [data-mgb-compact],
+    [data-mgb-dot],
+    button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]),
+    [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
+      transition: none;
+    }
+    button[data-slot]:not([data-variant='link'])::before,
+    button[data-slot]:not([data-variant='link'])::after,
     [data-slot='button']:not([data-variant='link'])::before,
-    [data-mgb]::before {
+    [data-slot='button']:not([data-variant='link'])::after,
+    [data-mgb]::before,
+    [data-mgb]:not([data-mgb-dot])::after,
+    [data-mgb-compact]::before,
+    [data-mgb-compact]::after {
       transition: none;
     }
   }

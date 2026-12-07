@@ -344,8 +344,9 @@ export function RegisterForm() {
                           />
                           <button
                             type="button"
+                            data-mgb-compact=""
                             onClick={() => setShowPassword((v) => !v)}
-                            className="absolute inset-y-0 end-0 flex items-center pe-3 text-muted-foreground transition-colors hover:text-gold"
+                            className="absolute inset-y-0 end-0 m-1 flex items-center rounded-full px-2.5 text-muted-foreground transition-colors hover:text-gold"
                             aria-label={
                               showPassword
                                 ? t("register.hidePassword")

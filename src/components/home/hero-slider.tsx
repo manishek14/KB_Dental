@@ -8,7 +8,6 @@ import {
   CalendarPlus,
   Pause,
   Play,
-  Sparkles,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -17,7 +16,7 @@ import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 
 export type HeroSlide = {
-  eyebrow: string;
+  eyebrow: string; // kept in the data contract; no longer rendered (Phase 20 §2)
   titleStart: string;
   titleHighlight: string;
   subtitle: string;
@@ -127,10 +126,7 @@ export function HeroSlider({
       {/* Slide content */}
       <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center justify-center px-4 text-center sm:px-6">
         <div key={index} className="flex flex-col items-center gap-7 sm:gap-8">
-          <span className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-5 py-2 text-xs font-semibold tracking-wide text-gold backdrop-blur-sm sm:text-sm">
-            <Sparkles className="size-4" aria-hidden="true" />
-            {active.eyebrow}
-          </span>
+          {/* Phase 20 §2: hero eyebrow badge removed — the copy stands alone */}
           <h1 className="animate-fade-up-delay-1 max-w-4xl text-balance text-[2.5rem] font-black leading-[1.18] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)] sm:text-6xl sm:leading-[1.15] lg:text-[4.75rem] lg:leading-[1.1]">
             {active.titleStart}{" "}
             <span className="text-gradient-gold">{active.titleHighlight}</span>
@@ -226,6 +222,7 @@ export function HeroSlider({
               <button
                 key={i}
                 type="button"
+                data-mgb-dot=""
                 onClick={() => setIndex(i)}
                 aria-label={t("goToSlide", { n: i + 1 })}
                 aria-current={i === index}

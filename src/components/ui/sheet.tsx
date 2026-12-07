@@ -76,8 +76,13 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
-          <XIcon className="size-4" />
+        {/* Built-in close: data-slot hooks it into the shared mobile Glass
+            system; logical `end-4` mirrors correctly in RTL. */}
+        <SheetPrimitive.Close
+          data-slot="sheet-close"
+          className="ring-offset-background focus-visible:ring-ring/50 data-[state=open]:bg-secondary absolute top-4 end-4 flex size-9 items-center justify-center rounded-full bg-background/40 opacity-90 transition-[opacity,background-color,box-shadow] hover:opacity-100 hover:bg-accent/70 focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none"
+        >
+          <XIcon className="size-4.5" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>
       </SheetPrimitive.Content>
