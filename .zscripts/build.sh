@@ -59,6 +59,13 @@ if [ "$install_ok" != "1" ]; then
 fi
 
 # 构建 Next.js 应用（同样允许一次重试，避免偶发抖动直接判死）
+# 生成 Prisma Client：schema 与 node_modules 里的已生成客户端可能不同步
+# （bun install 只按 lockfile 装包，不会跑 prisma generate）。历史上客户端
+# 落后 schema（缺 isFeatured 列）直接把 next build 卡死 → 部署失败。
+# Docker 构建里本来就有这一步，平台构建同样需要。
+echo "🧬 生成 Prisma Client（对齐 schema）..."
+bun run db:generate || echo "⚠️  prisma generate 失败，继续使用现有客户端"
+
 echo "🔨 构建 Next.js 应用..."
 build_ok=0
 for attempt in 1 2; do
