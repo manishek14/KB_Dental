@@ -279,6 +279,7 @@ export function DashboardView({
               <button
                 key={label}
                 type="button"
+                data-mgb=""
                 onClick={action}
                 className="group flex flex-col items-center gap-2.5 rounded-xl border border-border/60 bg-background/40 p-4 text-center text-xs font-bold text-muted-foreground transition-[transform,border-color,background-color,color,box-shadow] duration-200 ease-smooth hover:-translate-y-0.5 hover:border-gold/50 hover:bg-gold/10 hover:text-gold hover:shadow-gold sm:p-5 sm:text-sm"
               >
