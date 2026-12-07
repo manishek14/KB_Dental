@@ -68,6 +68,8 @@ const articleCreateSchema = z.object({
   bodyAr: z.string().min(1),
   categoryKey: z.enum(["events", "equipment", "health", "tips"]),
   image: z.string().min(1).max(200),
+  // Phase 19 §12.3 — admin-controlled featured flag (backward compatible).
+  isFeatured: z.boolean().default(false),
   publishedAt: z.coerce.date().optional(),
   published: publishedField.default(true),
 });
