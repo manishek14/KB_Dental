@@ -86,7 +86,7 @@ export function HeroSlider({
           key={i}
           aria-hidden={i !== index}
           className={cn(
-            "absolute inset-0 transition-opacity duration-[1400ms] ease-smooth",
+            "absolute inset-0 transition-opacity duration-s] ease-smooth",
             i === index ? "opacity-100" : "opacity-0"
           )}
         >
@@ -173,6 +173,7 @@ export function HeroSlider({
           {/* Play / Pause autoplay */}
           <button
             type="button"
+            data-mgb=""
             onClick={() => setAutoplay((v) => !v)}
             aria-label={autoplay ? t("pauseAutoplay") : t("playAutoplay")}
             aria-pressed={autoplay}
@@ -190,6 +191,7 @@ export function HeroSlider({
           {/* Previous (RTL-aware icon direction) */}
           <button
             type="button"
+            data-mgb=""
             onClick={goPrev}
             aria-label={t("prevSlide")}
             className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
@@ -240,6 +242,7 @@ export function HeroSlider({
           {/* Next (RTL-aware icon direction) */}
           <button
             type="button"
+            data-mgb=""
             onClick={goNext}
             aria-label={t("nextSlide")}
             className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
