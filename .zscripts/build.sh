@@ -269,6 +269,9 @@ if [ -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ]; then
         esac
     done
     chmod +x "$BUILD_DIR/orchard-service-dist/dotnet-runtime/dotnet" 2>/dev/null || true
+    # self-contained 布局的启动器是原生 apphost（内嵌 hostfxr + 同目录运行时），
+    # 必须可执行，否则部署机上 ./Banafsheh.Web 无法启动 → /orchard/* 502。
+    chmod +x "$BUILD_DIR/orchard-service-dist/Banafsheh.Web" 2>/dev/null || true
     echo "✅ Orchard 后端已入包 ($(du -sh "$BUILD_DIR/orchard-service-dist" | cut -f1))"
 else
     echo "⚠️  警告: Orchard Core 后端未包含在部署包中（无预发布产物且未找到 dotnet SDK）。"
