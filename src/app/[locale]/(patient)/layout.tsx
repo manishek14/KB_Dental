@@ -1,3 +1,5 @@
+import "glisse/styles.css";
+
 export default function PatientLayout({
   children,
 }: {
