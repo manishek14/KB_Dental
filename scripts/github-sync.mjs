@@ -142,26 +142,33 @@ for (const e of entries) {
 }
 
 // ---- 2. Logical commit groups (mirrors the reviewed sync plan) -------------
+// NOTE: assignment is FIRST-MATCH-WINS — keep PNG/lockfile group before the
+// broader .zscripts|scripts|docs prefix groups to avoid duplicate entries.
 const GROUPS = [
   {
-    msg: "security(sync): JWT signing guard, OTP rate limiting + log redaction, secret-free seeders, admin theme — content-sync of sandbox commits 35f482c..8f1f39a + merge 7f4807f",
+    msg: "fix(sync): publish launcher resolution (run-dev.sh AutoSetup wiring) + backend file-mode normalization — content-sync of sandbox commit fcb5f61",
     match: (p) => p.startsWith("backend/"),
   },
   {
-    msg: "feat(sync): booking server-side trust, panel API, auth guards, i18n — content-sync of sandbox commits 329ec8c, 0f53369",
+    msg: "feat(sync): Phase 20 universal mobile Liquid Glass — shared glass button system, autoplay testimonial carousel — content-sync of sandbox commit 1e4f00c",
     match: (p) =>
       p.startsWith("src/app/") ||
       p.startsWith("src/lib/") ||
+      p.startsWith("src/i18n/") ||
       p.startsWith("src/messages/") ||
       p.startsWith("src/styles/") ||
       p === "src/proxy.ts",
   },
   {
-    msg: "feat(sync): patient panel components, home sections, admin shell — content-sync of sandbox commits cd58846, 33be067",
+    msg: "feat(sync): Phase 20 glass coverage — testimonials autoplay, header, auth forms, dashboard tiles, sheet nav — content-sync of sandbox commit 1e4f00c",
     match: (p) => p.startsWith("src/components/"),
   },
   {
-    msg: "chore(sync): safe db:push + pre-push backup, deploy pipeline hardening — content-sync of sandbox commits 326a338, 4d896af, c5b563c, 8f118cc, 4e9e8c9",
+    msg: "chore(sync): Phase 18 baseline re-shots + Phase 20 evidence screenshots + glisse lockfile entry — content-sync of sandbox commits 7b92c08, 1e4f00c, 48aab71",
+    match: (p) => p.endsWith(".png") || p === "bun.lock",
+  },
+  {
+    msg: "fix(sync): publish-build hardening — Prisma client regen, BUILD_ID fallback guard, extended boot test, Orchard launcher — content-sync of sandbox commits 8693061, 1804b57, a707f6b",
     match: (p) =>
       [
         "package.json",
@@ -172,30 +179,29 @@ const GROUPS = [
         "docker-compose.yml",
       ].includes(p) ||
       p.startsWith("scripts/") ||
-      (p.startsWith(".zscripts/") && p.endsWith(".sh")),
+      p.startsWith("prisma/") ||
+      p.startsWith(".zscripts/"),
   },
   {
     msg: "chore(sync): CA bundle for deploy boot test — content-sync",
     match: (p) => p.startsWith(".certs/"),
   },
   {
-    msg: "docs(sync): production runbook + bilingual README security notes — content-sync of sandbox docs",
+    msg: "docs(sync): Phase 20 implementation report — content-sync of sandbox commit 1e4f00c",
     match: (p) =>
       p === "README.md" || p === "README.fa.md" || p.startsWith("docs/"),
   },
-  {
-    msg: "chore(sync): baseline audit screenshots + swc platform pin in lockfile — sandbox artifacts from Phase 11 audit",
-    match: (p) => p.endsWith(".png") || p === "bun.lock",
-  },
 ];
 
-const grouped = GROUPS.map((g) => ({
-  msg: g.msg,
-  files: entries.filter((e) => g.match(e.path)),
-}));
-const unassigned = entries.filter(
-  (e) => !GROUPS.some((g) => g.match(e.path))
-);
+// first-match-wins assignment: each file lands in exactly ONE group
+const grouped = GROUPS.map((g) => ({ msg: g.msg, files: [] }));
+const unassigned = [];
+for (const e of entries) {
+  const idx = GROUPS.findIndex((g) => g.match(e.path));
+  if (idx === -1) unassigned.push(e);
+  else grouped[idx].files.push(e);
+}
+const activeGroups = grouped.filter((g) => g.files.length > 0); // skip empty groups (no-op commits)
 if (unassigned.length) {
   console.error("ABORT: unassigned files:", unassigned.map((e) => e.path));
   process.exit(1);
@@ -212,7 +218,7 @@ console.log(
     entries.filter((e) => e.status === "D").length
   } deleted`
 );
-for (const [i, g] of grouped.entries()) {
+for (const [i, g] of activeGroups.entries()) {
   const b = g.files.reduce((a, e) => a + (e.bytes || 0), 0);
   console.log(
     `  C${i + 1}: ${g.files.length} files, ${(b / 1024).toFixed(1)} KB — ${g.msg.slice(0, 60)}...`
@@ -226,7 +232,7 @@ if (DRY_RUN) {
 // ---- 4. Real run: blobs -> trees -> commits -> one ref update --------------
 console.log("\nUploading blobs...");
 let uploaded = 0;
-for (const g of grouped) {
+for (const g of activeGroups) {
   for (const e of g.files) {
     if (e.status === "D") continue;
     const content = gitBytes(`cat-file blob ${e.blobSha}`);
@@ -251,7 +257,7 @@ let baseTree = tipCommit.tree.sha;
 let parent = REMOTE_TIP;
 const newCommits = [];
 
-for (const [i, g] of grouped.entries()) {
+for (const [i, g] of activeGroups.entries()) {
   const treeEntries = g.files.map((e) =>
     e.status === "D"
       ? { path: e.path, mode: "100644", type: "blob", sha: null }
