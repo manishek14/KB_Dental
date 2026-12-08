@@ -27,6 +27,18 @@ cd "$NEXTJS_PROJECT_DIR" || exit 1
 # 设置环境变量
 export NEXT_TELEMETRY_DISABLED=1
 
+# ---------------------------------------------------------------------------
+# BUILD_ID 守卫：打包路径 /tmp/build_fullstack_$BUILD_ID.tar.gz 由平台用同一
+# BUILD_ID 取走。若平台调用本脚本时漏传 BUILD_ID，目录会退化成
+# /tmp/build_fullstack_（无后缀）→ 平台按自己的 ID 取包 → 取不到 → publish
+# 失败。这里兜底生成一个，并显式打印最终包路径，保证"取包路径"永远可预测。
+# ---------------------------------------------------------------------------
+if [ -z "${BUILD_ID:-}" ]; then
+    BUILD_ID="$(date +%s)"
+    export BUILD_ID
+    echo "⚠️  环境变量 BUILD_ID 未设置，已自动生成: $BUILD_ID"
+fi
+
 BUILD_DIR="/tmp/build_fullstack_$BUILD_ID"
 echo "📁 清理并创建构建目录: $BUILD_DIR"
 # ---------------------------------------------------------------------------
