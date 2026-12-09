@@ -191,108 +191,114 @@
     border-radius: 999px;
   }
 
-  /* ── L1: variant surfaces (translucent tints, identity preserved) ───── */
-  [data-slot='button'][data-variant='default'] {
+  /* ── L1: variant surfaces (translucent tints, identity preserved) ─────
+     Phase 20 rework: alphas lowered so the surface reads as REAL glass
+     (a 84–92% tint is nearly opaque — the mission explicitly rejects it).
+     Identity colors stay; blur + gloss carry the glass language. */
+  button[data-variant='default'] {
     background-color: color-mix(
       in oklab,
-      var(--primary) calc(72% * var(--mgb-alpha)),
+      var(--primary) calc(58% * var(--mgb-alpha, 1)),
       transparent
     );
   }
-  [data-slot='button'][data-variant='default']:hover {
+  button[data-variant='default']:hover {
     background-color: color-mix(
       in oklab,
-      var(--primary) calc(84% * var(--mgb-alpha)),
-      transparent
-    );
-  }
-
-  [data-slot='button'][data-variant='gold'] {
-    background-color: color-mix(
-      in oklab,
-      var(--gold) calc(84% * var(--mgb-alpha)),
-      transparent
-    );
-  }
-  [data-slot='button'][data-variant='gold']:hover {
-    background-color: color-mix(
-      in oklab,
-      var(--gold-soft) calc(92% * var(--mgb-alpha)),
+      var(--primary) calc(72% * var(--mgb-alpha, 1)),
       transparent
     );
   }
 
-  [data-slot='button'][data-variant='destructive'] {
+  button[data-variant='gold'] {
     background-color: color-mix(
       in oklab,
-      var(--destructive) calc(70% * var(--mgb-alpha)),
+      var(--gold) calc(62% * var(--mgb-alpha, 1)),
       transparent
     );
   }
-  [data-slot='button'][data-variant='destructive']:hover {
+  button[data-variant='gold']:hover {
     background-color: color-mix(
       in oklab,
-      var(--destructive) calc(84% * var(--mgb-alpha)),
-      transparent
-    );
-  }
-
-  [data-slot='button'][data-variant='outline'] {
-    background-color: color-mix(
-      in oklab,
-      var(--background) calc(52% * var(--mgb-alpha)),
-      transparent
-    );
-  }
-  [data-slot='button'][data-variant='outline']:hover {
-    background-color: color-mix(
-      in oklab,
-      var(--background) calc(68% * var(--mgb-alpha)),
+      var(--gold-soft) calc(76% * var(--mgb-alpha, 1)),
       transparent
     );
   }
 
-  [data-slot='button'][data-variant='secondary'] {
+  button[data-variant='destructive'] {
     background-color: color-mix(
       in oklab,
-      var(--secondary) calc(64% * var(--mgb-alpha)),
+      var(--destructive) calc(62% * var(--mgb-alpha, 1)),
       transparent
     );
   }
-  [data-slot='button'][data-variant='secondary']:hover {
+  button[data-variant='destructive']:hover {
     background-color: color-mix(
       in oklab,
-      var(--secondary) calc(78% * var(--mgb-alpha)),
+      var(--destructive) calc(78% * var(--mgb-alpha, 1)),
       transparent
     );
   }
 
-  [data-slot='button'][data-variant='ghost'] {
+  button[data-variant='outline'] {
     background-color: color-mix(
       in oklab,
-      var(--foreground) calc(5% * var(--mgb-alpha)),
+      var(--background) calc(46% * var(--mgb-alpha, 1)),
       transparent
     );
   }
-  [data-slot='button'][data-variant='ghost']:hover {
+  button[data-variant='outline']:hover {
     background-color: color-mix(
       in oklab,
-      var(--foreground) calc(12% * var(--mgb-alpha)),
+      var(--background) calc(62% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+
+  button[data-variant='secondary'] {
+    background-color: color-mix(
+      in oklab,
+      var(--secondary) calc(56% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  button[data-variant='secondary']:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--secondary) calc(72% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+
+  button[data-variant='ghost'] {
+    background-color: color-mix(
+      in oklab,
+      var(--foreground) calc(5% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  button[data-variant='ghost']:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--foreground) calc(12% * var(--mgb-alpha, 1)),
       transparent
     );
   }
 
   /* Neutral glass surface for non-Button slots (triggers, tabs, toggles,
-     carousel arrows, form-control-wrapped selects) — identity colors come
-     from each component's own classes, this only frosts the surface. */
-  button[data-slot]:not([data-slot='button']):not([data-variant='link']),
+     accordion triggers, alert-dialog buttons, carousel arrows,
+     form-control-wrapped selects) — identity colors come from each
+     component's own classes; this only frosts the surface. Placed BEFORE
+     the variant surfaces so a variant tint (equal/higher specificity,
+     later in source) wins for elements that declare one. */
+  button[data-slot]:not([data-slot='button']):not([data-variant='link']):not([data-variant]),
   [data-slot='select-trigger'],
   [data-slot='tabs-trigger'],
   [data-slot='toggle'],
   [data-slot='toggle-group-item'] {
     background-color: color-mix(
       in oklab,
-      var(--background) calc(48% * var(--mgb-alpha)),
+      var(--background) calc(46% * var(--mgb-alpha, 1)),
       transparent
     );
   }
@@ -300,9 +306,151 @@
   [data-slot='sheet-close'] {
     background-color: color-mix(
       in oklab,
-      var(--background) calc(40% * var(--mgb-alpha)),
+      var(--background) calc(40% * var(--mgb-alpha, 1)),
       transparent
     );
+  }
+
+  /* Variant surfaces for the alert-dialog primitive — same specificity
+     class as the neutral rule above, but later in source, so a variant
+     declaration wins for alert-dialog-action / alert-dialog-cancel. */
+  button[data-slot='alert-dialog-action'][data-variant='default'],
+  button[data-slot='alert-dialog-cancel'][data-variant='default'] {
+    background-color: color-mix(
+      in oklab,
+      var(--primary) calc(58% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  button[data-slot='alert-dialog-action'][data-variant='destructive'],
+  button[data-slot='alert-dialog-cancel'][data-variant='destructive'] {
+    background-color: color-mix(
+      in oklab,
+      var(--destructive) calc(62% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  button[data-slot='alert-dialog-action'][data-variant='outline'],
+  button[data-slot='alert-dialog-cancel'][data-variant='outline'] {
+    background-color: color-mix(
+      in oklab,
+      var(--background) calc(46% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+
+  /* ── data-mgb contract: base glass surface for custom elements ────────
+     Mission §1.2: hooking data-mgb alone must yield REAL glass. Elements
+     that declare their own translucent Tailwind surface keep it (their
+     class wins here — the base only fills bare controls); elements with
+     an OPAQUE utility surface get a translucent mix of the same token so
+     identity survives while the material becomes glass.
+     Variant-declaring elements are handled by the data-variant rules
+     appended after this block. */
+  [data-mgb]:not([data-mgb-dot]):not([data-variant]),
+  [data-mgb-compact]:not([data-variant]) {
+    background-color: color-mix(
+      in oklab,
+      var(--background) calc(38% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  /* Opaque-token wash → translucent same-token glass (token-exact class
+     match, so alpha-suffixed utilities like bg-white/10 never rematch). */
+  [data-mgb].bg-card,
+  [data-mgb-compact].bg-card {
+    background-color: color-mix(in oklab, var(--card) 52%, transparent);
+  }
+  [data-mgb].bg-accent,
+  [data-mgb-compact].bg-accent {
+    background-color: color-mix(in oklab, var(--accent) 40%, transparent);
+  }
+  [data-mgb].bg-muted,
+  [data-mgb-compact].bg-muted {
+    background-color: color-mix(in oklab, var(--muted) 45%, transparent);
+  }
+  [data-mgb].bg-gold,
+  [data-mgb-compact].bg-gold {
+    background-color: color-mix(in oklab, var(--gold) 62%, transparent);
+  }
+  [data-mgb].bg-destructive,
+  [data-mgb-compact].bg-destructive {
+    background-color: color-mix(in oklab, var(--destructive) 62%, transparent);
+  }
+  [data-mgb].bg-white,
+  [data-mgb-compact].bg-white {
+    background-color: rgb(255 255 255 / 0.14);
+  }
+  [data-mgb].bg-black,
+  [data-mgb-compact].bg-black {
+    background-color: rgb(7 30 23 / 0.42);
+  }
+
+  /* data-variant on a hook element → same identity tints as the Button
+     primitive (anchors styled as buttons, custom chips, …). */
+  [data-mgb][data-variant='gold'],
+  [data-mgb-compact][data-variant='gold'] {
+    background-color: color-mix(
+      in oklab,
+      var(--gold) calc(62% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  [data-mgb][data-variant='destructive'],
+  [data-mgb-compact][data-variant='destructive'] {
+    background-color: color-mix(
+      in oklab,
+      var(--destructive) calc(62% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  [data-mgb][data-variant='default'],
+  [data-mgb-compact][data-variant='default'] {
+    background-color: color-mix(
+      in oklab,
+      var(--primary) calc(58% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  /* Hover surfaces for variant-declaring hooks — mirrors Button hovers. */
+  [data-mgb][data-variant='gold']:hover,
+  [data-mgb-compact][data-variant='gold']:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--gold-soft) calc(76% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  [data-mgb][data-variant='destructive']:hover,
+  [data-mgb-compact][data-variant='destructive']:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--destructive) calc(78% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+  [data-mgb][data-variant='default']:hover,
+  [data-mgb-compact][data-variant='default']:hover {
+    background-color: color-mix(
+      in oklab,
+      var(--primary) calc(72% * var(--mgb-alpha, 1)),
+      transparent
+    );
+  }
+
+  /* Anchors styled as buttons: guarantee a proper inline-flex box so the
+     gloss pseudo-elements and the 44px touch target behave like buttons. */
+  a[data-mgb],
+  a[data-mgb-compact] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* Keyboard focus for raw hooked elements (buttons get Tailwind rings). */
+  [data-mgb]:focus-visible,
+  [data-mgb-compact]:focus-visible {
+    outline: 2px solid var(--ring, var(--gold, #d4af37));
+    outline-offset: 2px;
   }
 
   /* Pressed state — deeper inner shadow + dimmed gloss, no size change. */
@@ -383,7 +531,7 @@
   }
   [data-slot='sheet-content'],
   [data-slot='dialog-content'] {
-    background-color: color-mix(in oklab, var(--background) 86%, transparent);
+    background-color: color-mix(in oklab, var(--background) 84%, transparent);
     box-shadow:
       inset 0 1px 0 0 rgb(255 255 255 / 0.12),
       inset 0 0 0 1px rgb(255 255 255 / 0.06),
@@ -411,7 +559,9 @@
   /* ── L3: SAFETY NET — unmarked native buttons & ARIA buttons ─────────
      A control added tomorrow with no hook still gets real glass: blur
      through whatever surface it declares + an always-visible gloss layer
-     (rim, top reflection, sheen) + standard touch target. */
+     (rim, top reflection, sheen) + standard touch target. Bare controls
+     (no bg utility at all) also receive a base translucent tint so they
+     can never render as a flat chip. */
   button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]),
   [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
     isolation: isolate;
@@ -421,6 +571,11 @@
     transition-property: color, background-color, border-color, box-shadow;
     transition-duration: 200ms;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  /* Bare unmarked buttons: base translucent glass surface. */
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not([class*='bg-']),
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([class*='bg-']) {
+    background-color: color-mix(in oklab, var(--background) 46%, transparent);
   }
   @layer components {
     button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]),
