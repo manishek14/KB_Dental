@@ -11,7 +11,9 @@
       "goToSlide": "Go to testimonial {index}",
       "pauseAutoplay": "Pause automatic sliding",
       "playAutoplay": "Resume automatic sliding",
-      "autoplayTimer": "Time until the next testimonial"
+      "autoplayTimer": "Time until the next testimonial",
+      "nextIn": "Next testimonial in {seconds}s",
+      "timerPaused": "Autoplay paused"
     }
   },
   "admin": {

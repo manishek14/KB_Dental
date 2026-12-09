@@ -209,6 +209,11 @@ export default async function ContactPage({
                   href={mapsUrl}
                   target="_blank"
                   rel="noreferrer"
+                  // Hooked into the shared mobile Glass system: anchor CTAs
+                  // are buttons too (Phase 20 §6 — no interactive control
+                  // may stay outside the glass contract).
+                  data-mgb=""
+                  data-variant="gold"
                   className="relative inline-flex items-center gap-2 rounded-input bg-gold px-6 py-3 text-sm font-bold text-gold-contrast shadow-gold transition-[transform,background-color,box-shadow] duration-300 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg"
                 >
                   <MapPin className="size-4" aria-hidden="true" />
