@@ -27,6 +27,18 @@ cd "$NEXTJS_PROJECT_DIR" || exit 1
 # 设置环境变量
 export NEXT_TELEMETRY_DISABLED=1
 
+# ---------------------------------------------------------------------------
+# BUILD_ID 守卫：打包路径 /tmp/build_fullstack_$BUILD_ID.tar.gz 由平台用同一
+# BUILD_ID 取走。若平台调用本脚本时漏传 BUILD_ID，目录会退化成
+# /tmp/build_fullstack_（无后缀）→ 平台按自己的 ID 取包 → 取不到 → publish
+# 失败。这里兜底生成一个，并显式打印最终包路径，保证"取包路径"永远可预测。
+# ---------------------------------------------------------------------------
+if [ -z "${BUILD_ID:-}" ]; then
+    BUILD_ID="$(date +%s)"
+    export BUILD_ID
+    echo "⚠️  环境变量 BUILD_ID 未设置，已自动生成: $BUILD_ID"
+fi
+
 BUILD_DIR="/tmp/build_fullstack_$BUILD_ID"
 echo "📁 清理并创建构建目录: $BUILD_DIR"
 # ---------------------------------------------------------------------------
@@ -59,6 +71,13 @@ if [ "$install_ok" != "1" ]; then
 fi
 
 # 构建 Next.js 应用（同样允许一次重试，避免偶发抖动直接判死）
+# 生成 Prisma Client：schema 与 node_modules 里的已生成客户端可能不同步
+# （bun install 只按 lockfile 装包，不会跑 prisma generate）。历史上客户端
+# 落后 schema（缺 isFeatured 列）直接把 next build 卡死 → 部署失败。
+# Docker 构建里本来就有这一步，平台构建同样需要。
+echo "🧬 生成 Prisma Client（对齐 schema）..."
+bun run db:generate || echo "⚠️  prisma generate 失败，继续使用现有客户端"
+
 echo "🔨 构建 Next.js 应用..."
 build_ok=0
 for attempt in 1 2; do
@@ -269,6 +288,9 @@ if [ -f "$ORCHARD_PUBLISH_DIR/Banafsheh.Web.dll" ]; then
         esac
     done
     chmod +x "$BUILD_DIR/orchard-service-dist/dotnet-runtime/dotnet" 2>/dev/null || true
+    # self-contained 布局的启动器是原生 apphost（内嵌 hostfxr + 同目录运行时），
+    # 必须可执行，否则部署机上 ./Banafsheh.Web 无法启动 → /orchard/* 502。
+    chmod +x "$BUILD_DIR/orchard-service-dist/Banafsheh.Web" 2>/dev/null || true
     echo "✅ Orchard 后端已入包 ($(du -sh "$BUILD_DIR/orchard-service-dist" | cut -f1))"
 else
     echo "⚠️  警告: Orchard Core 后端未包含在部署包中（无预发布产物且未找到 dotnet SDK）。"
