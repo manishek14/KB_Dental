@@ -11,10 +11,10 @@ cd /home/z/my-project || exit 1
 export NODE_OPTIONS="--max-old-space-size=1024"
 while true; do
   if [ ! -x "node_modules/.bin/next" ]; then
-    echo "[keepalive] node_modules/.bin/next missing -> running bun install" >> dev.log
-    bun install >> dev.log 2>&1
+    echo "[keepalive] node_modules/.bin/next missing -> running pnpm install" >> dev.log
+    pnpm install >> dev.log 2>&1
   fi
-  bun run dev >> dev.log 2>&1
+  pnpm run dev >> dev.log 2>&1
   echo "[keepalive] next dev exited, restarting in 3s" >> dev.log
   sleep 3
 done
