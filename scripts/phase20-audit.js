@@ -5,7 +5,7 @@
 //   An opaque chip with zero glass cues FAILS (mission §1 hard rule).
 window.__glassAudit = () => {
   const sel =
-    'button, [role="button"], [data-slot="select-trigger"], [data-slot="tabs-trigger"], [data-slot="toggle"], [data-slot="toggle-group-item"]';
+    'button, [role="button"], a[data-mgb], a[data-mgb-compact], [data-slot="select-trigger"], [data-slot="tabs-trigger"], [data-slot="toggle"], [data-slot="toggle-group-item"]';
   const all = [...document.querySelectorAll(sel)];
   const visible = all.filter((el) => {
     const r = el.getBoundingClientRect();
