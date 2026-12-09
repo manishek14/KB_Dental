@@ -55,9 +55,7 @@ export function Header() {
     <header
       className={cn(
         "fixed inset-x-0 top-0 z-50 w-full pt-[env(safe-area-inset-top,0px)] transition-[background-color,border-color,box-shadow,backdrop-filter] duration-300 ease-smooth",
-        scrolled
-          ? "border-b border-border/60 bg-background/85 shadow-soft backdrop-blur-xl"
-          : "border-b border-transparent bg-transparent"
+        scrolled ? "glass-sticky-bar" : "border-b border-transparent bg-transparent"
       )}
     >
       <div

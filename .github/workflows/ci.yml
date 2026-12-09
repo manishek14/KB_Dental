@@ -1,0 +1,70 @@
+# Banafsheh Dental Clinic — CI
+#
+# Frontend: pnpm install (frozen lockfile) -> prisma generate -> lint -> tsc -> build.
+# Backend:  dotnet restore/build for the Orchard Core solution.
+#
+# The frontend build needs a DATABASE_URL placeholder only because the Prisma
+# client is generated before the database exists; every data route is
+# force-dynamic and never touches the DB at build time.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  frontend:
+    name: Frontend (pnpm, lint, tsc, build)
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: file:./db/ci-placeholder.db
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+        # version is taken from package.json "packageManager"
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm run db:generate
+
+      - name: Create SQLite schema (build-time prerendering reads it)
+        run: pnpm run db:push
+
+      - name: Lint
+        run: pnpm run lint
+
+      - name: TypeScript check
+        run: pnpm exec tsc --noEmit
+
+      - name: Production build
+        run: pnpm run build
+
+  backend:
+    name: Backend (dotnet restore + build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Restore
+        run: dotnet restore backend/Banafsheh.sln
+
+      - name: Build
+        run: dotnet build backend/Banafsheh.sln -c Release --no-restore --nologo

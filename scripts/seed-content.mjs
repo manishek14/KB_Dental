@@ -13,7 +13,7 @@
  *  - Refuses to run in production and always requires an explicit
  *    DEMO_SEED=true opt-in.
  *
- * Run: DEMO_SEED=true bun scripts/seed-content.ts
+ * Run: DEMO_SEED=true node scripts/seed-content.mjs
  */
 import { PrismaClient } from "@prisma/client";
 
@@ -23,67 +23,15 @@ const db = new PrismaClient();
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
 
-type ServiceSeed = {
-  slug: string;
-  titleFa: string;
-  titleEn: string;
-  titleAr: string;
-  descFa: string;
-  descEn: string;
-  descAr: string;
-  icon: string;
-  durationMin: number;
-  order: number;
-};
 
-type DoctorSeed = {
-  slug: string;
-  nameFa: string;
-  nameEn: string;
-  nameAr: string;
-  specialtyFa: string;
-  specialtyEn: string;
-  specialtyAr: string;
-  bioFa: string;
-  bioEn: string;
-  bioAr: string;
-  image: string;
-  order: number;
-};
 
-type ArticleSeed = {
-  slug: string;
-  titleFa: string;
-  titleEn: string;
-  titleAr: string;
-  excerptFa: string;
-  excerptEn: string;
-  excerptAr: string;
-  bodyFa: string;
-  bodyEn: string;
-  bodyAr: string;
-  categoryKey: string;
-  image: string;
-  publishedAt: Date;
-};
 
-type GallerySeed = {
-  titleFa: string;
-  titleEn: string;
-  titleAr: string;
-  descFa: string;
-  descEn: string;
-  descAr: string;
-  categoryKey: string;
-  image: string;
-  order: number;
-};
 
 /* ------------------------------------------------------------------ */
 /* ContentService (8 items)                                            */
 /* ------------------------------------------------------------------ */
 
-const services: ServiceSeed[] = [
+const services = [
   {
     slug: "dental-implant",
     titleFa: "ایمپلنت دندان",
@@ -186,7 +134,7 @@ const services: ServiceSeed[] = [
 /* ContentDoctor (4 items)                                             */
 /* ------------------------------------------------------------------ */
 
-const doctors: DoctorSeed[] = [
+const doctors = [
   {
     slug: "amirhossein-rezaei",
     nameFa: "دکتر امیرحسین رضایی",
@@ -249,7 +197,7 @@ const doctors: DoctorSeed[] = [
 /* ContentArticle (6 items, bodies as 4–5 paragraphs joined by \n\n)   */
 /* ------------------------------------------------------------------ */
 
-const articles: ArticleSeed[] = [
+const articles = [
   {
     slug: "smile-design-launch",
     categoryKey: "events",
@@ -439,7 +387,7 @@ const articles: ArticleSeed[] = [
 /* ContentGallery (6 items)                                            */
 /* ------------------------------------------------------------------ */
 
-const gallery: GallerySeed[] = [
+const gallery = [
   {
     titleFa: "لمینت سرامیک دندان‌های جلو",
     titleEn: "Ceramic Veneers on Front Teeth",
@@ -518,28 +466,28 @@ const gallery: GallerySeed[] = [
  * states) are never modified or deleted, so re-running is a no-op and
  * production content can never be overwritten.
  */
-async function ensureService(seed: ServiceSeed): Promise<"created" | "skipped"> {
+async function ensureService(seed) {
   const existing = await db.contentService.findUnique({ where: { slug: seed.slug } });
   if (existing) return "skipped";
   await db.contentService.create({ data: { ...seed, published: true } });
   return "created";
 }
 
-async function ensureDoctor(seed: DoctorSeed): Promise<"created" | "skipped"> {
+async function ensureDoctor(seed) {
   const existing = await db.contentDoctor.findUnique({ where: { slug: seed.slug } });
   if (existing) return "skipped";
   await db.contentDoctor.create({ data: { ...seed, published: true } });
   return "created";
 }
 
-async function ensureArticle(seed: ArticleSeed): Promise<"created" | "skipped"> {
+async function ensureArticle(seed) {
   const existing = await db.contentArticle.findUnique({ where: { slug: seed.slug } });
   if (existing) return "skipped";
   await db.contentArticle.create({ data: { ...seed, published: true } });
   return "created";
 }
 
-async function ensureGalleryItem(seed: GallerySeed): Promise<"created" | "skipped"> {
+async function ensureGalleryItem(seed) {
   // ContentGallery has no unique constraint; the (titleEn, categoryKey) pair
   // is the stable natural key used for idempotency.
   const existing = await db.contentGallery.findFirst({
@@ -550,7 +498,7 @@ async function ensureGalleryItem(seed: GallerySeed): Promise<"created" | "skippe
   return "created";
 }
 
-function requireDemoSeedAllowed(): void {
+function requireDemoSeedAllowed() {
   const isProduction = process.env.NODE_ENV === "production";
   const demoConfirmed = process.env.DEMO_SEED === "true";
 
@@ -566,7 +514,7 @@ function requireDemoSeedAllowed(): void {
     console.error(
       "REFUSED: demo seeding is opt-in. This script inserts FICTIONAL demo " +
         "content and never touches the real ContactMessage inbox or existing " +
-        "rows. Re-run with:  DEMO_SEED=true bun scripts/seed-content.ts"
+        "rows. Re-run with:  DEMO_SEED=true node scripts/seed-content.mjs"
     );
     process.exit(1);
   }

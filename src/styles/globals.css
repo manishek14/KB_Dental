@@ -264,6 +264,160 @@
   }
 }
 
+/* ─────────────────────────────────────────────────────────────────────────
+ * Banafsheh Glass design system (§7)
+ * Reference look: the patient-panel Glisse liquid-glass three-dot menu —
+ * frosted translucent surface, saturated backdrop, specular top rim,
+ * inner highlight, soft depth shadow, smooth hover/active feedback.
+ *
+ * Tokens live on the theme roots so light/dark variants follow the theme
+ * automatically; utility classes stay reusable across public pages, the
+ * patient panel and the admin panel. Layout is never affected: the classes
+ * only touch background/border/shadow/filter.
+ * ───────────────────────────────────────────────────────────────────────── */
+:root {
+  --glass-blur: 16px;
+  --glass-saturate: 1.6;
+  --glass-bg: rgba(10, 43, 33, 0.62);
+  --glass-bg-strong: rgba(8, 36, 28, 0.78);
+  --glass-bg-hover: rgba(15, 79, 60, 0.5);
+  --glass-border: rgba(212, 175, 55, 0.18);
+  --glass-highlight: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 12px 40px -12px rgba(2, 12, 9, 0.55);
+}
+
+[data-theme='light'] {
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-strong: rgba(255, 255, 255, 0.82);
+  --glass-bg-hover: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(11, 61, 46, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 12px 40px -14px rgba(11, 61, 46, 0.22);
+}
+
+@layer components {
+  /* Frosted glass surface — headers, overlays, cards. */
+  .glass-surface {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  }
+
+  /* More opaque variant — text-heavy panels and dialogs (readability first). */
+  .glass-surface-strong {
+    background: var(--glass-bg-strong);
+    -webkit-backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(calc(var(--glass-blur) + 4px)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  }
+
+  /* Interactive glass: subtle lift on hover, pressed feedback on :active. */
+  .glass-interactive {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+    transition:
+      background-color 220ms var(--ease-smooth),
+      border-color 220ms var(--ease-smooth),
+      box-shadow 220ms var(--ease-smooth);
+  }
+
+  .glass-interactive:hover {
+    background: var(--glass-bg-hover);
+    border-color: color-mix(in oklab, var(--gold) 45%, transparent);
+    box-shadow: var(--shadow-gold), inset 0 1px 0 var(--glass-highlight);
+  }
+
+  .glass-interactive:active {
+    box-shadow: var(--shadow-soft), inset 0 2px 6px rgba(0, 0, 0, 0.25);
+  }
+
+  /* Browsers without backdrop-filter: fall back to a solid-enough surface so
+     text remains readable instead of showing a blurry brown wash. */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .glass-surface,
+    .glass-surface-strong,
+    .glass-interactive {
+      background: var(--popover);
+    }
+  }
+
+  /* shadcn/ui overlay slots get the shared glass treatment (theme-scoped, so
+     every dialog/sheet/dropdown/popover/select inherits the same look). */
+  [data-slot='dialog-content'],
+  [data-slot='alert-dialog-content'] {
+    background: color-mix(in oklab, var(--popover) 92%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  }
+
+  [data-slot='sheet-content'] {
+    background: color-mix(in oklab, var(--popover) 88%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  }
+
+  [data-slot='dropdown-menu-content'],
+  [data-slot='popover-content'],
+  [data-slot='select-content'],
+  [data-slot='hover-card-content'] {
+    background: color-mix(in oklab, var(--popover) 86%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border: 1px solid var(--glass-border);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  }
+
+  [data-slot='sheet-overlay'],
+  [data-slot='dialog-overlay'],
+  [data-slot='alert-dialog-overlay'] {
+    background: color-mix(in oklab, var(--primary-dark) 55%, transparent);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  /* Sticky surfaces (public header when scrolled, admin topbar). */
+  .glass-sticky-bar {
+    background: color-mix(in oklab, var(--background) 78%, transparent);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+    border-bottom: 1px solid var(--glass-border);
+    box-shadow: var(--shadow-soft);
+  }
+}
+
+/* ── Theme switch transition (§7) ─────────────────────────────────────────
+ * next-themes flips [data-theme] instantly. A short-lived `theme-transition`
+ * class on <html> (added/removed by the provider while switching) animates
+ * only color-bearing properties, so the switch glides instead of snapping —
+ * without permanently overriding Tailwind hover/entrance transitions.
+ * Disabled for users who prefer reduced motion (they get the instant swap,
+ * consistent with the global reduced-motion collapse below). */
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transition,
+  html.theme-transition *,
+  html.theme-transition *::before,
+  html.theme-transition *::after {
+    transition:
+      background-color 320ms var(--ease-smooth),
+      border-color 320ms var(--ease-smooth),
+      color 320ms var(--ease-smooth),
+      fill 320ms var(--ease-smooth),
+      stroke 320ms var(--ease-smooth),
+      box-shadow 320ms var(--ease-smooth) !important;
+    transition-delay: 0ms !important;
+  }
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

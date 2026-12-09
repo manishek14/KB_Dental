@@ -8,16 +8,23 @@
 
 ## ۱. شروع سریع
 
+پیش‌نیازها: **Node.js >= 20**، **pnpm** (نسخه‌ی دقیق در `package.json > packageManager` مهار شده؛
+یک‌بار `corepack enable` را اجرا کنید تا همه‌جا همان نسخه فعال شود)، و **SDK ‌NET 8.**
+فقط اگر می‌خواهید بک‌اند Orchard Core را اجرا کنید.
+
 ```bash
-bun install          # نصب وابستگی‌ها
-bun run db:push      # ساخت/به‌روزرسانی دیتابیس SQLite (Prisma)
-bun run dev          # اجرای سرور توسعه روی http://localhost:3000
-bun run lint         # ESLint
+corepack enable          # یک‌بار: فعال‌سازی نسخه pnpm مهارشده در package.json
+pnpm install             # نصب وابستگی‌ها (lockfile قفل‌شده؛ ساخت خودکار Prisma Client)
+copy .env.example .env   # سپس مقادیر مستند‌شده در آن را پر کنید
+pnpm run db:push         # ساخت/به‌روزرسانی دیتابیس SQLite (Prisma)
+pnpm run dev             # اجرای سرور توسعه روی http://localhost:3000
+pnpm run lint            # ESLint
 ```
 
-فایل دیتابیس SQLite در مسیر `db/custom.db` قرار دارد (محتوای نمونه seed شده).
-`DATABASE_URL` از متغیرهای محیطی خوانده می‌شود؛ استارتر دیپلوی آن را به‌صورت
-خودکار تنظیم می‌کند.
+فایل دیتابیس SQLite در مسیر `db/custom.db` قرار دارد (محتوای نمونه seed شده؛
+خود فایل در git-ignore است و در اولین `db:push` ساخته می‌شود).
+`DATABASE_URL` از متغیرهای محیطی خوانده می‌شود؛ `.env.example` تک‌تک متغیرهای
+لازم را مستند می‌کند.
 
 ## ۲. پشته فناوری
 
@@ -143,7 +150,9 @@ dotnet run --project src/Banafsheh.Web
 
 ## ۷. دیپلوی
 
-- بیلد پروداکشن: `bun run build` (خروجی `standalone` در Next.js).
+- بیلد پروداکشن: `pnpm run build` (خروجی `standalone` در Next.js؛ اسکریپت بیلد با یک
+  کمکی Node مستقل از پلتفرم — `scripts/copy-standalone-assets.mjs` — فایل‌های
+  static/public را داخل باندل standalone کپی می‌کند).
 - پایپ‌لاین دیپلوی سندباکس (`.zscripts/`) بستهٔ `next-service-dist` + فایل‌های
   استاتیک + دیتابیس SQLite را آماده و پشت Caddy اجرا می‌کند.
 - همه مسیرهای دادهٔ پویا `force-dynamic` هستند و فایل SQLite همراه بسته ارسال
@@ -160,7 +169,7 @@ docker compose up --build
 
 | سرویس     | ایمیج پایه                | پورت          | نقش                              |
 | --------- | ------------------------- | ------------- | -------------------------------- |
-| `web`     | `oven/bun:1`              | ۳۰۰۰ داخلی    | سایت Next.js + مسیرهای پنل/API   |
+| `web`     | `node:22-alpine` (pnpm)   | ۳۰۰۰ داخلی    | سایت Next.js + مسیرهای پنل/API   |
 | `orchard` | `dotnet/sdk` → `aspnet:8` | ۳۰۰۵ داخلی    | REST API و پنل ادمین Orchard     |
 | `caddy`   | `caddy:2-alpine`          | ۸۰۸۰ → ۸۰     | نقطه ورود واحد / ریورس پراکسی    |
 

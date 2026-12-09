@@ -72,7 +72,18 @@ export function HeroSlider({
       className="relative h-[88svh] min-h-[560px] w-full overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
+      // Only KEYBOARD focus pauses autoplay. React's onFocus is the bubbling
+      // focusin event: on mobile, a tap leaves the tapped control focused,
+      // so an unconditional pause here never resumed (autoplay silently died
+      // after a single tap). :focus-visible is true only for keyboard focus.
+      onFocus={(event) => {
+        if (
+          event.target instanceof Element &&
+          event.target.matches(":focus-visible")
+        ) {
+          setPaused(true);
+        }
+      }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
           setPaused(false);

@@ -1,6 +1,6 @@
 /**
  * Seeds demo data for the Banafsheh patient panel.
- * Run: bun scripts/seed-panel.ts
+ * Run: node scripts/seed-panel.mjs
  */
 import { PrismaClient } from "@prisma/client";
 
@@ -10,7 +10,7 @@ const HOUR = 3600_000;
 const DAY = 24 * HOUR;
 
 /** A Date offset by `days` from now, set to hour:minute local time. */
-function at(days: number, hour: number, minute = 0): Date {
+function at(days, hour, minute = 0) {
   const d = new Date(Date.now() + days * DAY);
   d.setHours(hour, minute, 0, 0);
   return d;
