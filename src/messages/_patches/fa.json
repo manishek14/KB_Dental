@@ -11,7 +11,9 @@
       "goToSlide": "رفتن به نظر شمارهٔ {index}",
       "pauseAutoplay": "توقف جابه‌جایی خودکار",
       "playAutoplay": "ادامه جابه‌جایی خودکار",
-      "autoplayTimer": "زمان باقی‌مانده تا نظر بعدی"
+      "autoplayTimer": "زمان باقی‌مانده تا نظر بعدی",
+      "nextIn": "نظر بعدی در {seconds} ثانیه",
+      "timerPaused": "پخش خودکار موقتاً متوقف است"
     }
   },
   "admin": {
