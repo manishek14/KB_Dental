@@ -81,18 +81,18 @@ rotated on the deploy host (see §4 Credential rotation runbook).
 
 ### db:push behavior (FIXED in Phase 16)
 
-- `bun run db:push` now runs **`scripts/db-backup.sh` before every push** and
+- `pnpm run db:push` now runs **`scripts/db-backup.mjs` before every push** and
   no longer passes `--accept-data-loss` by default.
 - **Empirically verified:** in non-interactive shells (CI / deploy hosts —
   exactly where db:push runs) Prisma applies destructive schema changes
   silently even WITHOUT `--accept-data-loss` (verified: an entire table with
   rows was dropped, exit 0, no prompt). The pre-push backup is therefore the
   real safety net, not the missing flag.
-- `bun run db:push:force` = backup + explicit `--accept-data-loss` (use only
+- `pnpm run db:push:force` = backup + explicit `--accept-data-loss` (use only
   with user approval).
 - Schema drift procedure: change `prisma/schema.prisma` → run `db:push`
   (auto-backup) → verify app. For schema review before push:
-  `bunx prisma db diff --from-url file:./db/custom.db --to-schema-datamodel prisma/schema.prisma`.
+  `pnpm exec prisma db diff --from-url file:./db/custom.db --to-schema-datamodel prisma/schema.prisma`.
 
 ### Git exclusion of databases
 
@@ -107,7 +107,7 @@ Verified and enforced by `.gitignore`:
 
 ```bash
 # Online, consistent with WAL (uses the SQLite backup API via python3):
-bun run db:backup                                  # Prisma DB → backups/db/custom-<ts>.db
+pnpm run db:backup                                  # Prisma DB → backups/db/custom-<ts>.db
 bash backend/src/Banafsheh.Web/App_Data/backup-orchard.sh   # if present on the host; otherwise:
 ```
 
@@ -144,7 +144,7 @@ or schema change. Retain ≥7 days. File permissions `600`.
 4. `chmod 600 db/custom.db` (own them by the service user).
 5. Start the app; verify with a read-only probe (home page renders, patient
    login works, doctor list non-empty).
-6. If the backup predates a schema change, run `bun run db:push` (auto-backup)
+6. If the backup predates a schema change, run `pnpm run db:push` (auto-backup)
    to migrate it forward.
 
 ---
@@ -228,7 +228,7 @@ Applies to: (a) Orchard admin user, (b) Next.js service account
 Preconditions: shell access on the deploy host; a maintenance window (JWT key
 rotation signs out every active patient session); a fresh backup (§2).
 
-1. **Backup first:** `bun run db:backup` + Orchard `App_Data` backup.
+1. **Backup first:** `pnpm run db:backup` + Orchard `App_Data` backup.
 2. **JWT signing key:**
    - generate: `openssl rand -hex 64`
    - set platform env `Banafsheh__Jwt__SigningKey=<value>` (never in repo)
@@ -299,7 +299,7 @@ rotation signs out every active patient session); a fresh backup (§2).
 - [ ] Content reconciliation: public pages (Prisma) vs booking (Orchard) show the SAME doctors/services/prices (§5) — clinic-approved real data, no demo entries.
 - [ ] Prisma `contactMessage` inbox intact after any seeding (`seed-content.ts` never deletes it — verified).
 - [ ] SMS provider API key configured + one real OTP round-trip tested with the clinic's phone.
-- [ ] `bun run db:backup` + Orchard App_Data backup taken; restore rehearsal done once.
+- [ ] `pnpm run db:backup` + Orchard App_Data backup taken; restore rehearsal done once.
 - [ ] `db:push` understood: auto-backup precedes every push; `db:push:force` only with approval.
 - [ ] CORS tightened (MEDIUM, §3) — optional pre-launch hardening.
 - [ ] Payments: `PAYMENTS_SANDBOX` unset/`false` in production until a real gateway is integrated.

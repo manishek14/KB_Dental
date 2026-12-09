@@ -8,16 +8,24 @@ Luxury multilingual website + patient panel + admin panel for the Banafsheh Dent
 
 ## 1. Quick start
 
+Prerequisites: **Node.js >= 20**, **pnpm** (the exact version is pinned in
+`package.json > packageManager`; run `corepack enable` once and every
+toolchain call picks it up automatically), and the **.NET 8 SDK** only if you
+want to run the Orchard Core backend.
+
 ```bash
-bun install          # install dependencies
-bun run db:push      # create/update the SQLite database (Prisma)
-bun run dev          # start the dev server on http://localhost:3000
-bun run lint         # ESLint
+# one-time: activates the pnpm version pinned in package.json
+pnpm install             # install dependencies (frozen lockfile; generates the Prisma client)
+copy .env.example .env   # then fill in the values documented inside it
+pnpm run db:push         # create/update the SQLite database (Prisma)
+pnpm run dev             # start the dev server on http://localhost:3000
+pnpm run lint            # ESLint
 ```
 
-The SQLite database file lives at `db/custom.db` (seeded demo content included).
-`DATABASE_URL` is resolved from the environment; the deployment starter sets it
-automatically.
+The SQLite database file lives at `db/custom.db` (seeded demo content included;
+the file itself is git-ignored and created on the first `db:push`).
+`DATABASE_URL` is resolved from the environment; `.env.example` documents every
+required variable.
 
 ## 2. Tech stack
 
@@ -106,7 +114,7 @@ backend/
 │       ├── Banafsheh.Clinic/      # services, doctors, schedules content types
 │       ├── Banafsheh.Appointment/ # booking + appointment lifecycle
 │       ├── Banafsheh.Support/     # tickets/FAQ
-│       └── Banafseeh.Payment/     # invoices + payments
+│       └── Banafsheh.Payment/     # invoices + payments
 ```
 
 **Two integration modes are supported by design** (`src/lib/api/client.ts`):
@@ -125,14 +133,26 @@ To run Orchard locally (any machine with the .NET 8 SDK):
 
 ```bash
 cd backend
-dotnet build            # restore + build all projects
-dotnet run --project src/Banafsheh.Web
+./run-dev.sh                                  # preferred on Linux/macOS: builds, reads ../.env, boots :3005
+# or, on Windows PowerShell:
+dotnet run --project src/Banafsheh.Web        # AutoSetup runs on the first request
 ```
 
-> The sandbox used for development has no .NET SDK, so the Orchard host was
-> **not executed here**; it builds and runs on a standard .NET 8 environment.
-> The Next.js app is verified working against the embedded data layer, and the
-> REST client is wired and ready for mode 2.
+**First run (clean install):** on the very first request the Orchard host
+auto-creates the Default tenant (SQLite + the `Banafsheh.Setup` recipe).
+The administrator password is resolved in this order:
+
+1. `OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword` (platform env;
+   `backend/run-dev.sh` and docker-compose forward `ORCHARD_ADMIN_PASSWORD` here)
+2. `Banafsheh__Setup__AdminPassword` (documented alias)
+3. **Development only:** a strong random password is generated, logged once and
+   stored in `App_Data/admin-setup-credentials.json` (git-ignored)
+4. **Production:** startup fails fast with an explicit message naming the
+   required environment variable — no silent fallback, no shipped default.
+
+Later restarts reuse the existing database and never repeat first-run setup.
+Demo content (services, doctors, schedules, a demo patient) is seeded
+idempotently on shell activation.
 
 ## 6. RBAC
 
@@ -143,9 +163,10 @@ Orchard module level when mode 2 is enabled.
 
 ## 7. Deployment
 
-- Production build: `bun run build` (Next.js `output: "standalone"`).
-- The sandbox deploy pipeline (`.zscripts/`) packages `next-service-dist` +
-  static assets + the SQLite database and boots them behind Caddy.
+- Production build: `pnpm run build` (Next.js `output: "standalone"`; the build
+  script copies static/public assets into the standalone bundle with a
+  cross-platform Node helper, `scripts/copy-standalone-assets.mjs`).
+- Serve the standalone output with `pnpm start` (`node .next/standalone/server.js`).
 - All dynamic data routes are `force-dynamic`; the SQLite file ships with the
   package so the site serves real content on a cold start.
 
@@ -160,7 +181,7 @@ docker compose up --build
 
 | Service   | Image base                | Port          | Purpose                        |
 | --------- | ------------------------- | ------------- | ------------------------------ |
-| `web`     | `oven/bun:1`              | 3000 internal | Next.js site + panel/API routes |
+| `web`     | `node:22-alpine` (pnpm)   | 3000 internal | Next.js site + panel/API routes |
 | `orchard` | `dotnet/sdk` → `aspnet:8` | 3005 internal | Orchard Core REST API + Admin  |
 | `caddy`   | `caddy:2-alpine`          | 8080 → 80     | single entrypoint / reverse proxy |
 
