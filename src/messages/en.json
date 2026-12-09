@@ -357,7 +357,8 @@
             "description": "After treatment we monitor your progress and provide a personalized care guide."
           }
         ]
-      }
+      },
+      "unavailable": "The services list is temporarily unavailable; please check back later."
     },
     "about": {
       "title": "About Banafsheh Clinic",
@@ -427,7 +428,8 @@
       "title": "Banafsheh doctors",
       "subtitle": "Our specialists across the many fields of dentistry, each bringing years of experience and hundreds of successful treatments to their name",
       "book": "Book appointment",
-      "empty": "No profiles have been published yet."
+      "empty": "No profiles have been published yet.",
+      "unavailable": "The doctors list is temporarily unavailable; please check back later."
     },
     "gallery": {
       "title": "Smile gallery",
@@ -619,7 +621,12 @@
       "deleteConfirmBody": "This action cannot be undone; the selected content item will be permanently deleted.",
       "deletedToast": "The item was deleted successfully.",
       "deleteFailed": "Deletion failed; please try again.",
-      "publishFailed": "Changing the publish status failed."
+      "publishFailed": "Changing the publish status failed.",
+      "durationPrice": "Duration & price",
+      "bookable": "Bookable",
+      "bookableYes": "Linked to an account",
+      "bookableNo": "No account — not bookable",
+      "orchardUnavailable": "The clinic backend is unreachable; the services and doctors list is temporarily unavailable."
     },
     "editor": {
       "newServiceTitle": "Create a new service",
@@ -658,7 +665,13 @@
       "savedToast": "Your changes have been saved successfully.",
       "saveFailed": "Saving failed; please check the required fields.",
       "cancel": "Cancel",
-      "backToList": "Back to list"
+      "backToList": "Back to list",
+      "price": "Service price (Toman)",
+      "subSpecialty": "Sub-specialty",
+      "experienceYears": "Experience (years)",
+      "pricePerVisit": "Price per visit (Toman)",
+      "linkedUserId": "Linked Orchard user id",
+      "linkedUserIdHint": "A non-empty value makes the doctor bookable; empty means the doctor is listed for introduction only."
     },
     "messages": {
       "title": "Contact messages",

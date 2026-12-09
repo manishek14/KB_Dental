@@ -15,7 +15,11 @@ import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { db } from "@/lib/db";
-import { getOrchardSummary } from "@/lib/orchard";
+import {
+  getOrchardAdminDoctors,
+  getOrchardAdminServices,
+  getOrchardSummary,
+} from "@/lib/orchard";
 import { formatDate } from "@/lib/utils/format-date";
 import { PageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
@@ -44,35 +48,43 @@ export default async function AdminDashboardPage({
   const numberFormat = new Intl.NumberFormat(locale);
 
   const [
-    servicesCount,
-    doctorsCount,
     newsCount,
     galleryCount,
     messagesCount,
     unreadCount,
-    servicesPublished,
-    doctorsPublished,
     newsPublished,
     galleryPublished,
     recentMessages,
+    orchardServices,
+    orchardDoctors,
     orchard,
   ] = await Promise.all([
-    db.contentService.count(),
-    db.contentDoctor.count(),
     db.contentArticle.count(),
     db.contentGallery.count(),
     db.contactMessage.count(),
     db.contactMessage.count({ where: { isRead: false } }),
-    db.contentService.count({ where: { published: true } }),
-    db.contentDoctor.count({ where: { published: true } }),
     db.contentArticle.count({ where: { published: true } }),
     db.contentGallery.count({ where: { published: true } }),
     db.contactMessage.findMany({
       orderBy: { createdAt: "desc" },
       take: 4,
     }),
+    // Audit §3: services/doctors counters come from the SAME Orchard admin
+    // lists (drafts included) the admin panel and booking form use — never
+    // from a second local copy of clinic content.
+    getOrchardAdminServices(),
+    getOrchardAdminDoctors(),
     getOrchardSummary(),
   ]);
+
+  const servicesCount = orchardServices.services.length;
+  const doctorsCount = orchardDoctors.doctors.length;
+  const servicesPublished = orchardServices.services.filter(
+    (service) => service.published
+  ).length;
+  const doctorsPublished = orchardDoctors.doctors.filter(
+    (doctor) => doctor.published
+  ).length;
 
   const stats: {
     key: string;

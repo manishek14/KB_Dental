@@ -1,8 +1,7 @@
-import { Plus } from "lucide-react";
-import Image from "next/image";
+import { Plus, ServerOff } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { db } from "@/lib/db";
+import { getOrchardAdminDoctors } from "@/lib/orchard";
 import { pickLocalized } from "@/lib/utils/localize";
 import { PageHeader } from "@/components/admin/page-header";
 import { RowActions } from "@/components/admin/row-actions";
@@ -20,6 +19,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Admin doctors list (audit §3 single source of truth).
+ * Reads the Orchard admin list (drafts included). The linked-account state
+ * (doctorUserId) is displayed explicitly: a doctor without a linked account
+ * cannot take bookings (slots and working hours are keyed by that account).
+ */
 export default async function AdminDoctorsPage({
   params,
 }: {
@@ -31,9 +36,13 @@ export default async function AdminDoctorsPage({
   const t = await getTranslations({ locale, namespace: "admin.list" });
   const numberFormat = new Intl.NumberFormat(locale);
 
-  const items = await db.contentDoctor.findMany({
-    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
-  });
+  const { status, doctors } = await getOrchardAdminDoctors();
+  const items =
+    status === 200
+      ? [...doctors].sort(
+          (a, b) => (a.order ?? 999) - (b.order ?? 999)
+        )
+      : [];
 
   const newButton = (
     <Button asChild variant="gold" className="font-bold shadow-gold">
@@ -43,6 +52,26 @@ export default async function AdminDoctorsPage({
       </Link>
     </Button>
   );
+
+  if (status !== 200) {
+    return (
+      <>
+        <PageHeader
+          title={t("doctorsTitle")}
+          subtitle={t("doctorsSub")}
+          action={null}
+        />
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 py-16 text-center">
+            <ServerOff className="size-8 text-destructive" aria-hidden="true" />
+            <p className="text-muted-foreground" role="alert">
+              {t("orchardUnavailable")}
+            </p>
+          </CardContent>
+        </Card>
+      </>
+    );
+  }
 
   return (
     <>
@@ -67,62 +96,63 @@ export default async function AdminDoctorsPage({
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>{t("title")}</TableHead>
-                    <TableHead>{t("slug")}</TableHead>
+                    <TableHead>{t("specialty")}</TableHead>
+                    <TableHead>{t("bookable")}</TableHead>
                     <TableHead>{t("order")}</TableHead>
                     <TableHead>{t("status")}</TableHead>
                     <TableHead className="text-end">{t("actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {items.map((item) => (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <span className="flex items-center gap-3">
-                          <span className="relative size-11 shrink-0 overflow-hidden rounded-input border border-border">
-                            <Image
-                              src={item.image}
-                              alt=""
-                              fill
-                              sizes="44px"
-                              className="object-cover"
-                            />
-                          </span>
-                          <span className="font-bold">
-                            {pickLocalized(item, "name", locale)}
-                          </span>
-                        </span>
-                      </TableCell>
-                      <TableCell
-                        dir="ltr"
-                        className="text-start text-muted-foreground"
-                      >
-                        {item.slug}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {numberFormat.format(item.order)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant="outline"
-                          className={
-                            item.published
-                              ? "border-gold/40 bg-gold/10 text-gold"
-                              : "border-border text-muted-foreground"
-                          }
-                        >
-                          {item.published ? t("publishedYes") : t("publishedNo")}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-end">
-                        <RowActions
-                          entity="doctors"
-                          id={item.id}
-                          published={item.published}
-                          editHref={`/admin/doctors/${item.id}`}
-                        />
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {items.map((item) => {
+                    const bookable = Boolean(item.doctorUserId);
+                    return (
+                      <TableRow key={item.contentItemId}>
+                        <TableCell className="max-w-56 truncate font-bold">
+                          {pickLocalized(item, "name", locale)}
+                        </TableCell>
+                        <TableCell className="max-w-44 truncate text-muted-foreground">
+                          {pickLocalized(item, "specialty", locale)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={
+                              bookable
+                                ? "border-gold/40 bg-gold/10 text-gold"
+                                : "border-border text-muted-foreground"
+                            }
+                            title={item.doctorUserId ?? undefined}
+                          >
+                            {bookable ? t("bookableYes") : t("bookableNo")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-muted-foreground">
+                          {numberFormat.format(item.order ?? 0)}
+                        </TableCell>
+                        <TableCell>
+                          <Badge
+                            variant="outline"
+                            className={
+                              item.published
+                                ? "border-gold/40 bg-gold/10 text-gold"
+                                : "border-border text-muted-foreground"
+                            }
+                          >
+                            {item.published ? t("publishedYes") : t("publishedNo")}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-end">
+                          <RowActions
+                            entity="clinic/doctors"
+                            id={item.contentItemId}
+                            published={item.published ?? false}
+                            editHref={`/admin/doctors/${item.contentItemId}`}
+                          />
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>

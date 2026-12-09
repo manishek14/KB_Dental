@@ -2,6 +2,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { PageHeader } from "@/components/admin/page-header";
 import { ContentEditor } from "@/components/admin/content-editor";
 
+export const dynamic = "force-dynamic";
+
 export default async function NewServicePage({
   params,
 }: {
