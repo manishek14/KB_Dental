@@ -95,12 +95,18 @@ function Carousel({
 
   React.useEffect(() => {
     if (!api) return
-    onSelect(api)
     api.on("reInit", onSelect)
     api.on("select", onSelect)
 
+    // Initial canScroll*/selected sync happens one animation frame later:
+    // calling setState synchronously inside the effect body triggers
+    // cascading renders (react-hooks/set-state-in-effect).
+    const raf = requestAnimationFrame(() => onSelect(api))
+
     return () => {
+      cancelAnimationFrame(raf)
       api?.off("select", onSelect)
+      api?.off("reInit", onSelect)
     }
   }, [api, onSelect])
 
