@@ -301,10 +301,12 @@ export function DashboardView({
             <CardTitle className="text-lg font-black">
               {t("dashboard.recent.title")}
             </CardTitle>
+            {/* Phase 20 §1: ghost keeps the text-link look but joins the
+                shared mobile Glass system (blur + gloss + 44px target). */}
             <Button
-              variant="link"
+              variant="ghost"
               size="sm"
-              className="h-auto p-0 text-gold"
+              className="-me-2 h-auto px-3 py-1.5 text-gold"
               onClick={() => onNavigate("appointments")}
             >
               {t("dashboard.recent.viewAll")}
@@ -341,10 +343,12 @@ export function DashboardView({
             <CardTitle className="text-lg font-black">
               {t("dashboard.messagesCard.title")}
             </CardTitle>
+            {/* Phase 20 §1: ghost keeps the text-link look but joins the
+                shared mobile Glass system (blur + gloss + 44px target). */}
             <Button
-              variant="link"
+              variant="ghost"
               size="sm"
-              className="h-auto p-0 text-gold"
+              className="-me-2 h-auto px-3 py-1.5 text-gold"
               onClick={() => onNavigate("messages")}
             >
               {t("dashboard.recent.viewAll")}
@@ -356,6 +360,7 @@ export function DashboardView({
                 <button
                   key={msg.id}
                   type="button"
+                  data-mgb=""
                   onClick={() => onNavigate("messages")}
                   className="w-full rounded-xl border border-gold/30 bg-gold/5 p-3.5 text-start transition-[border-color,background-color] duration-300 ease-smooth hover:border-gold/60 hover:bg-gold/10"
                 >
