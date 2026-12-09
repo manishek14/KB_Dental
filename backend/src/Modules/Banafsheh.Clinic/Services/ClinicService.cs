@@ -14,6 +14,9 @@ public interface IClinicService
 {
     Task<IReadOnlyList<ServiceDto>> GetServicesAsync();
 
+    /// <summary>Admin variant: includes drafts/unpublished items (ManageClinic callers).</summary>
+    Task<IReadOnlyList<ServiceDto>> GetServicesAdminAsync();
+
     Task<ServiceDto?> GetServiceAsync(string contentItemId);
 
     Task<ServiceDto> CreateServiceAsync(ServiceInput input);
@@ -23,6 +26,9 @@ public interface IClinicService
     Task<bool> DeleteServiceAsync(string contentItemId);
 
     Task<IReadOnlyList<DoctorDto>> GetDoctorsAsync();
+
+    /// <summary>Admin variant: includes drafts/unpublished items (ManageClinic callers).</summary>
+    Task<IReadOnlyList<DoctorDto>> GetDoctorsAdminAsync();
 
     Task<DoctorDto?> GetDoctorAsync(string contentItemId);
 
@@ -57,8 +63,23 @@ public class ClinicService : IClinicService
             .OrderByDescending(x => x.CreatedUtc)
             .ListAsync();
 
-        return items.Select(MapService).ToList();
+        return SortServices(items.Select(MapService).ToList());
     }
+
+    public async Task<IReadOnlyList<ServiceDto>> GetServicesAdminAsync()
+    {
+        var items = await _session.Query<ContentItem, ContentItemIndex>(x =>
+                x.ContentType == ClinicConstants.ContentTypes.Service && x.Latest)
+            .OrderByDescending(x => x.CreatedUtc)
+            .ListAsync();
+
+        // Includes drafts/unpublished items — admin list only (audit §3:
+        // Published/Draft state must be explicit and manageable).
+        return SortServices(items.Select(MapService).ToList());
+    }
+
+    private static List<ServiceDto> SortServices(List<ServiceDto> services) =>
+        services.OrderBy(s => s.Order ?? int.MaxValue).ToList();
 
     public async Task<ServiceDto?> GetServiceAsync(string contentItemId)
     {
@@ -74,15 +95,11 @@ public class ClinicService : IClinicService
     {
         var item = await _contentManager.NewAsync(ClinicConstants.ContentTypes.Service);
         item.DisplayText = input.Title;
-        item.Content["ServicePart"] = new JsonObject
-        {
-            ["DurationMinutes"] = new JsonObject { ["Value"] = input.DurationMinutes },
-            ["Price"] = new JsonObject { ["Value"] = input.Price },
-            ["ShortDescription"] = new JsonObject { ["Text"] = input.ShortDescription ?? string.Empty },
-            ["Icon"] = new JsonObject { ["Text"] = input.Icon ?? string.Empty },
-        };
+        item.Content["ServicePart"] = BuildServicePart(input);
 
-        await _contentManager.CreateAsync(item, VersionOptions.Published);
+        await _contentManager.CreateAsync(
+            item,
+            input.Published ? VersionOptions.Published : VersionOptions.Draft);
         await _session.SaveChangesAsync();
 
         return MapService(item);
@@ -97,15 +114,9 @@ public class ClinicService : IClinicService
         }
 
         item.DisplayText = input.Title;
-        item.Content["ServicePart"] = new JsonObject
-        {
-            ["DurationMinutes"] = new JsonObject { ["Value"] = input.DurationMinutes },
-            ["Price"] = new JsonObject { ["Value"] = input.Price },
-            ["ShortDescription"] = new JsonObject { ["Text"] = input.ShortDescription ?? string.Empty },
-            ["Icon"] = new JsonObject { ["Text"] = input.Icon ?? string.Empty },
-        };
+        item.Content["ServicePart"] = BuildServicePart(input);
 
-        await _contentManager.PublishAsync(item);
+        await ApplyPublishStateAsync(item, input.Published);
         await _session.SaveChangesAsync();
 
         return MapService(item);
@@ -133,8 +144,21 @@ public class ClinicService : IClinicService
             .OrderByDescending(x => x.CreatedUtc)
             .ListAsync();
 
-        return items.Select(MapDoctor).ToList();
+        return SortDoctors(items.Select(MapDoctor).ToList());
     }
+
+    public async Task<IReadOnlyList<DoctorDto>> GetDoctorsAdminAsync()
+    {
+        var items = await _session.Query<ContentItem, ContentItemIndex>(x =>
+                x.ContentType == ClinicConstants.ContentTypes.Doctor && x.Latest)
+            .OrderByDescending(x => x.CreatedUtc)
+            .ListAsync();
+
+        return SortDoctors(items.Select(MapDoctor).ToList());
+    }
+
+    private static List<DoctorDto> SortDoctors(List<DoctorDto> doctors) =>
+        doctors.OrderBy(d => d.Order ?? int.MaxValue).ToList();
 
     public async Task<DoctorDto?> GetDoctorAsync(string contentItemId)
     {
@@ -148,7 +172,9 @@ public class ClinicService : IClinicService
         item.DisplayText = input.FullName;
         item.Content["DoctorProfilePart"] = BuildDoctorPart(input);
 
-        await _contentManager.CreateAsync(item, VersionOptions.Published);
+        await _contentManager.CreateAsync(
+            item,
+            input.Published ? VersionOptions.Published : VersionOptions.Draft);
         await _session.SaveChangesAsync();
 
         return MapDoctor(item);
@@ -165,7 +191,7 @@ public class ClinicService : IClinicService
         item.DisplayText = input.FullName;
         item.Content["DoctorProfilePart"] = BuildDoctorPart(input);
 
-        await _contentManager.PublishAsync(item);
+        await ApplyPublishStateAsync(item, input.Published);
         await _session.SaveChangesAsync();
 
         return MapDoctor(item);
@@ -247,11 +273,48 @@ public class ClinicService : IClinicService
 
     // ----- helpers -----
 
+    /// <summary>
+    /// Publishes or unpublishes a content item per the admin's Published flag
+    /// (audit §3: explicit Published/Draft management). The item fetched is the
+    /// Latest version, so PublishAsync publishes the edited draft and
+    /// UnpublishAsync withdraws the public version while keeping the draft.
+    /// </summary>
+    private async Task ApplyPublishStateAsync(ContentItem item, bool published)
+    {
+        if (published)
+        {
+            await _contentManager.PublishAsync(item);
+        }
+        else
+        {
+            await _contentManager.UnpublishAsync(item);
+        }
+    }
+
     private async Task<ContentItem?> GetContentItemAsync(string contentType, string contentItemId) =>
         await _session.Query<ContentItem, ContentItemIndex>(x =>
                 x.ContentType == contentType &&
                 x.ContentItemId == contentItemId && x.Latest)
             .FirstOrDefaultAsync();
+
+    private static JsonObject BuildServicePart(ServiceInput input) => new()
+    {
+        ["DurationMinutes"] = new JsonObject { ["Value"] = input.DurationMinutes },
+        ["Price"] = new JsonObject { ["Value"] = input.Price },
+        ["ShortDescription"] = new JsonObject { ["Text"] = input.ShortDescription ?? string.Empty },
+        ["Icon"] = new JsonObject { ["Text"] = input.Icon ?? string.Empty },
+
+        // Trilingual + ordering metadata stored as plain JSON keys (no content
+        // definition changes required; legacy items without them fall back to
+        // DisplayText / ShortDescription when mapped).
+        ["TitleFa"] = input.Title,
+        ["TitleEn"] = input.TitleEn ?? string.Empty,
+        ["TitleAr"] = input.TitleAr ?? string.Empty,
+        ["DescFa"] = input.ShortDescription ?? string.Empty,
+        ["DescEn"] = input.ShortDescriptionEn ?? string.Empty,
+        ["DescAr"] = input.ShortDescriptionAr ?? string.Empty,
+        ["Order"] = input.Order,
+    };
 
     private static JsonObject BuildDoctorPart(DoctorInput input)
     {
@@ -261,6 +324,17 @@ public class ClinicService : IClinicService
             ["SubSpecialty"] = new JsonObject { ["Text"] = input.SubSpecialty ?? string.Empty },
             ["Bio"] = new JsonObject { ["Text"] = input.Bio ?? string.Empty },
             ["PhotoUrl"] = new JsonObject { ["Text"] = input.PhotoUrl ?? string.Empty },
+
+            ["NameFa"] = input.FullName,
+            ["NameEn"] = input.FullNameEn ?? string.Empty,
+            ["NameAr"] = input.FullNameAr ?? string.Empty,
+            ["SpecialtyFa"] = input.Specialty ?? string.Empty,
+            ["SpecialtyEn"] = input.SpecialtyEn ?? string.Empty,
+            ["SpecialtyAr"] = input.SpecialtyAr ?? string.Empty,
+            ["BioFa"] = input.Bio ?? string.Empty,
+            ["BioEn"] = input.BioEn ?? string.Empty,
+            ["BioAr"] = input.BioAr ?? string.Empty,
+            ["Order"] = input.Order,
         };
 
         if (input.ExperienceYears is not null)
@@ -273,15 +347,31 @@ public class ClinicService : IClinicService
             part["PricePerVisit"] = new JsonObject { ["Value"] = input.PricePerVisit.Value };
         }
 
-        if (!string.IsNullOrWhiteSpace(input.LinkedUserId))
+        // ALWAYS write the LinkedUser node: an empty LinkedUserId must CLEAR a
+        // previously linked account (before this fix the link survived an
+        // update that tried to remove it, leaving a ghost bookable doctor).
+        part["LinkedUser"] = new JsonObject
         {
-            part["LinkedUser"] = new JsonObject
-            {
-                ["UserIds"] = new JsonArray(input.LinkedUserId),
-            };
-        }
+            ["UserIds"] = string.IsNullOrWhiteSpace(input.LinkedUserId)
+                ? new JsonArray()
+                : new JsonArray(input.LinkedUserId),
+        };
 
         return part;
+    }
+
+    /// <summary>Reads a plain-JSON integer (e.g. Order) written without a field wrapper.</summary>
+    private static int? GetIntJson(ContentItem item, string part, string key)
+    {
+        if (item.Content[part] is JsonObject obj &&
+            obj.TryGetPropertyValue(key, out var node) &&
+            node is JsonValue value &&
+            value.TryGetValue<int>(out var parsed))
+        {
+            return parsed;
+        }
+
+        return null;
     }
 
     private static ServiceDto MapService(ContentItem item) => new(
@@ -290,7 +380,15 @@ public class ClinicService : IClinicService
         DurationMinutes: item.GetIntField("ServicePart", "DurationMinutes"),
         Price: item.GetNumericField("ServicePart", "Price"),
         ShortDescription: item.GetTextField("ServicePart", "ShortDescription"),
-        Icon: item.GetTextField("ServicePart", "Icon"));
+        Icon: item.GetTextField("ServicePart", "Icon"),
+        TitleFa: item.GetTextField("ServicePart", "TitleFa") ?? item.DisplayText,
+        TitleEn: item.GetTextField("ServicePart", "TitleEn"),
+        TitleAr: item.GetTextField("ServicePart", "TitleAr"),
+        DescFa: item.GetTextField("ServicePart", "DescFa") ?? item.GetTextField("ServicePart", "ShortDescription"),
+        DescEn: item.GetTextField("ServicePart", "DescEn"),
+        DescAr: item.GetTextField("ServicePart", "DescAr"),
+        Order: GetIntJson(item, "ServicePart", "Order"),
+        Published: item.Published);
 
     private static DoctorDto MapDoctor(ContentItem item) => new(
         ContentItemId: item.ContentItemId,
@@ -301,5 +399,16 @@ public class ClinicService : IClinicService
         Bio: item.GetTextField("DoctorProfilePart", "Bio"),
         ExperienceYears: item.GetIntField("DoctorProfilePart", "ExperienceYears"),
         PricePerVisit: item.GetNumericField("DoctorProfilePart", "PricePerVisit"),
-        PhotoUrl: item.GetTextField("DoctorProfilePart", "PhotoUrl"));
+        PhotoUrl: item.GetTextField("DoctorProfilePart", "PhotoUrl"),
+        NameFa: item.GetTextField("DoctorProfilePart", "NameFa") ?? item.DisplayText,
+        NameEn: item.GetTextField("DoctorProfilePart", "NameEn"),
+        NameAr: item.GetTextField("DoctorProfilePart", "NameAr"),
+        SpecialtyFa: item.GetTextField("DoctorProfilePart", "SpecialtyFa") ?? item.GetTextField("DoctorProfilePart", "Specialty"),
+        SpecialtyEn: item.GetTextField("DoctorProfilePart", "SpecialtyEn"),
+        SpecialtyAr: item.GetTextField("DoctorProfilePart", "SpecialtyAr"),
+        BioFa: item.GetTextField("DoctorProfilePart", "BioFa") ?? item.GetTextField("DoctorProfilePart", "Bio"),
+        BioEn: item.GetTextField("DoctorProfilePart", "BioEn"),
+        BioAr: item.GetTextField("DoctorProfilePart", "BioAr"),
+        Order: GetIntJson(item, "DoctorProfilePart", "Order"),
+        Published: item.Published);
 }
