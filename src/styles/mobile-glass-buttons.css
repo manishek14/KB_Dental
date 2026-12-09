@@ -55,7 +55,7 @@
     --mgb-alpha: 1;
   }
 
-  /* ── L1: core glass surface ───────────────────────────────────────────
+  /* ── L1: core glass surface ───────────────────────────────────────
      `button[data-slot]` is the broad net: ANY button primitive slot
      (sheet-trigger, dropdown-menu-trigger, accordion-trigger, carousel
      arrows, select scroll buttons, form-control-wrapped SelectTriggers —
@@ -439,12 +439,19 @@
   }
 
   /* Anchors styled as buttons: guarantee a proper inline-flex box so the
-     gloss pseudo-elements and the 44px touch target behave like buttons. */
-  a[data-mgb],
-  a[data-mgb-compact] {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+     gloss pseudo-elements and the 44px touch target behave like buttons.
+     Inside @layer components on purpose: Tailwind's `hidden` / responsive
+     visibility utilities live in the utilities layer and MUST keep winning
+     over this box-model default. Unlayered, `display: inline-flex` here
+     force-showed the header phone link on mobile (a[data-mgb-compact]) and
+     overflowed the EN header at narrow widths (§6 regression). */
+  @layer components {
+    a[data-mgb],
+    a[data-mgb-compact] {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
   }
   /* Keyboard focus for raw hooked elements (buttons get Tailwind rings). */
   [data-mgb]:focus-visible,
@@ -484,7 +491,7 @@
       0 1px 2px rgb(7 30 23 / 0.22);
   }
 
-  /* ── Touch targets (mobile only) ────────────────────────────────────── */
+  /* ── Touch targets (mobile only) ────────────────────────────── */
   button[data-slot]:not([data-size='icon']):not([data-variant='link']):not([data-slot$='scroll-up-button']):not([data-slot$='scroll-down-button']),
   [data-slot='button']:not([data-size='icon']):not([data-variant='link']),
   [data-slot='select-trigger'],
@@ -648,7 +655,7 @@
     }
   }
 
-  /* ── Reduced motion: no animated surface transitions ────────────────── */
+  /* ── Reduced motion: no animated surface transitions ────────────── */
   @media (prefers-reduced-motion: reduce) {
     button[data-slot]:not([data-variant='link']),
     [data-slot='button']:not([data-variant='link']),
