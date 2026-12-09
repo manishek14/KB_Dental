@@ -395,7 +395,7 @@
   }
 }
 
-/* ── Theme switch transition (§7) ───────────────────────────────────────
+/* ── Theme switch transition (§7) ─────────────────────────────────────────
  * next-themes flips [data-theme] instantly. A short-lived `theme-transition`
  * class on <html> (added/removed by the provider while switching) animates
  * only color-bearing properties, so the switch glides instead of snapping —
