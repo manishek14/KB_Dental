@@ -24,7 +24,13 @@ import { readFileSync, existsSync } from "node:fs";
 
 const OWNER = "manishek14";
 const REPO = "KB_Dental";
-const BRANCH = "main";
+// --branch <name> targets another branch (created on GitHub if missing);
+// the ref update stays a single non-forced fast-forward / creation.
+const BRANCH_FLAG = process.argv.indexOf("--branch");
+const BRANCH =
+  BRANCH_FLAG !== -1 && process.argv[BRANCH_FLAG + 1]
+    ? process.argv[BRANCH_FLAG + 1]
+    : "main";
 const REPO_DIR = "/home/z/my-project";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 
@@ -83,23 +89,40 @@ async function api(method, path, body) {
 
 // ---- 1. Build the delta ----------------------------------------------------
 const LOCAL_HEAD = git("rev-parse HEAD");
-let REMOTE_TIP;
+// Does the remote branch already exist?
+let remoteRefSha = null;
 try {
-  REMOTE_TIP = git("rev-parse origin/main");
+  remoteRefSha = git(`rev-parse origin/${BRANCH}`);
 } catch {
-  console.error("ERROR: origin/main unknown — run: git fetch origin");
-  process.exit(1);
+  remoteRefSha = null;
+}
+let REMOTE_TIP;
+let CREATE_REF = false;
+if (remoteRefSha) {
+  REMOTE_TIP = remoteRefSha;
+} else {
+  // New branch: base the delta on origin/main (must be an ancestor).
+  CREATE_REF = true;
+  try {
+    REMOTE_TIP = git("rev-parse origin/main");
+  } catch {
+    console.error("ERROR: origin/main unknown — run: git fetch origin");
+    process.exit(1);
+  }
+  console.log(
+    `NOTE: origin/${BRANCH} does not exist — new branch based on origin/main (${REMOTE_TIP})`
+  );
 }
 
 // fast-forward check: remote tip must be an ancestor of local HEAD
 const ff = spawnSync(
   "git",
-  ["merge-base", "--is-ancestor", "origin/main", "HEAD"],
+  ["merge-base", "--is-ancestor", REMOTE_TIP, "HEAD"],
   { cwd: REPO_DIR }
 );
 if (ff.status !== 0) {
   console.error(
-    `ABORT: origin/main (${REMOTE_TIP}) is NOT an ancestor of local HEAD (${LOCAL_HEAD}). Re-run: git fetch origin && reconcile first.`
+    `ABORT: ${REMOTE_TIP} is NOT an ancestor of local HEAD (${LOCAL_HEAD}). Re-run: git fetch origin && reconcile first.`
   );
   process.exit(1);
 }
@@ -279,9 +302,17 @@ for (const [i, g] of activeGroups.entries()) {
 }
 
 console.log("\nUpdating ref (single fast-forward, non-forced)...");
-await api("PATCH", `git/refs/heads/${BRANCH}`, {
-  sha: parent,
-  force: false,
-});
-console.log(`DONE: ${BRANCH} now at ${parent}`);
-console.log(`Verify locally: cd ${REPO_DIR} && git fetch origin && git diff origin/main HEAD`);
+if (CREATE_REF) {
+  await api("POST", "git/refs", {
+    ref: `refs/heads/${BRANCH}`,
+    sha: parent,
+  });
+  console.log(`DONE: ${BRANCH} created at ${parent}`);
+} else {
+  await api("PATCH", `git/refs/heads/${BRANCH}`, {
+    sha: parent,
+    force: false,
+  });
+  console.log(`DONE: ${BRANCH} now at ${parent}`);
+}
+console.log(`Verify locally: cd ${REPO_DIR} && git fetch origin && git diff origin/${BRANCH} HEAD`);
