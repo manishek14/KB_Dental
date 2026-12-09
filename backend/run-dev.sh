@@ -31,6 +31,11 @@ if [ -z "${OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword:-}" ]; 
   [ -f .env ] && _env_files="$_env_files .env"
   if [ -n "$_env_files" ]; then
     _env_pw="$(sed -n 's/^ORCHARD_ADMIN_PASSWORD=//p' $_env_files 2>/dev/null | head -1 || true)"
+    # Strip surrounding double/single quotes: .env files quote values for
+    # dotenv parsing, but the exported shell variable must carry the RAW
+    # password (a literal quote inside the value made AutoSetup create an
+    # admin account nobody could log into).
+    _env_pw="${_env_pw%\"}"; _env_pw="${_env_pw#\"}"; _env_pw="${_env_pw%\'}"; _env_pw="${_env_pw#\'}"
     [ -n "$_env_pw" ] && export OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword="$_env_pw"
     unset _env_pw
   fi

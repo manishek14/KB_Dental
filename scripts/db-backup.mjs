@@ -1,3 +1,24 @@
+#!/usr/bin/env node
+/**
+ * Safe online backup of the Prisma SQLite database (db/custom.db).
+ *
+ * Cross-platform (Windows PowerShell / Linux / macOS) port of the original
+ * scripts/db-backup.sh: consistent even while the app is writing, no bash,
+ * no python3 and no sqlite3 CLI required.
+ *
+ * Uses SQLite's `VACUUM INTO` (SQLite >= 3.27, bundled in every supported
+ * Node.js release) through the `node:sqlite` built-in module: the target
+ * file is written from a consistent snapshot of the live database.
+ *
+ * Usage:
+ *   node scripts/db-backup.mjs [target-dir]
+ * Default target: ./backups/db (git-ignored). Filename: custom-YYYYmmdd-HHMMSS.db
+ *
+ * Restore: stop the app, copy the backup over db/custom.db, remove the
+ * companion -wal/-shm files if present, then start the app. See
+ * docs/PRODUCTION-RUNBOOK.md for the full procedure.
+ */
+
 import { mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
