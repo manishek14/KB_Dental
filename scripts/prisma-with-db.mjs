@@ -1,3 +1,22 @@
+#!/usr/bin/env node
+/**
+ * Shared launcher for Prisma CLI commands (db push / migrate dev / migrate
+ * reset / studio ...).
+ *
+ *   node scripts/prisma-with-db.mjs db push
+ *   node scripts/prisma-with-db.mjs migrate dev
+ *
+ * WHY: Prisma resolves RELATIVE `file:` URLs against the schema directory
+ * (prisma/db/...), while the app runtime resolves them against the process
+ * CWD (db/...). A relative DATABASE_URL therefore produced TWO different
+ * databases on a fresh clone — the seeded one invisible to the app and
+ * "Error code 14: Unable to open the database file" in builds.
+ *
+ * This launcher computes the same ABSOLUTE repo-root-anchored URL that
+ * src/lib/db.ts computes for the runtime, then hands it to the real Prisma
+ * CLI. Cross-platform (Windows PowerShell / Linux / macOS), no bash needed.
+ */
+
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { existsSync } from "node:fs";
