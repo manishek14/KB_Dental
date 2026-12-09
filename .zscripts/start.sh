@@ -184,7 +184,23 @@ fi
 #     把整个容器（连同 Next/Caddy）拖死。
 if [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
     echo "🚀 启动 Orchard Core 后端 supervisor... [$(date '+%H:%M:%S')]"
-    chmod +x ./orchard-service-dist/dotnet-runtime/dotnet 2>/dev/null || true
+    # ---------------------------------------------------------------------------
+    # Launcher resolution（部署加固）:
+    #   - legacy 布局:  orchard-service-dist/dotnet-runtime/dotnet（框架运行时目录）
+    #   - 当前布局:     self-contained 发布 — 原生 apphost ./Banafsheh.Web 内嵌
+    #     hostfxr，直接加载同目录的 libcoreclr.so，不再存在 dotnet-runtime/ 目录。
+    #     旧脚本硬编码 ./dotnet-runtime/dotnet，部署机上 "not found" → 后端永不
+    #     启动 → /orchard/* 永久 502（线上 API 全挂的直接原因）。两种布局都能启动。
+    # ---------------------------------------------------------------------------
+    ORCHARD_LAUNCHER=""
+    if [ -x "./orchard-service-dist/dotnet-runtime/dotnet" ]; then
+        ORCHARD_LAUNCHER="./dotnet-runtime/dotnet Banafsheh.Web.dll"
+    elif [ -f "./orchard-service-dist/Banafsheh.Web" ]; then
+        chmod +x ./orchard-service-dist/Banafsheh.Web 2>/dev/null || true
+        ORCHARD_LAUNCHER="./Banafsheh.Web"
+    else
+        echo "❌ [orchard] 包内没有可用的启动器（dotnet-runtime/dotnet 或 self-contained apphost）——/orchard/* 将 502"
+    fi
 
     (
         # supervisor 子 shell 收到平台的 SIGTERM 时直接退出，不再重启子进程
@@ -216,7 +232,12 @@ if [ -f "./orchard-service-dist/Banafsheh.Web.dll" ]; then
                      "JWT 绝不允许使用公开的开发签名密钥。请在部署平台环境变量中设置它。"
             fi
 
-            ./dotnet-runtime/dotnet Banafsheh.Web.dll > ../orchard.log 2>&1 &
+            if [ -z "$ORCHARD_LAUNCHER" ]; then
+                echo "❌ [orchard-supervisor] 无可用启动器，放弃启动（/orchard/* 将保持 502）"
+                exit 0
+            fi
+
+            $ORCHARD_LAUNCHER > ../orchard.log 2>&1 &
             ORCHARD_CHILD=$!
             echo "$ORCHARD_CHILD" > ../orchard.pid
             echo "✅ [orchard-supervisor] Orchard 已启动 (PID: $ORCHARD_CHILD, Port: 3005)"
