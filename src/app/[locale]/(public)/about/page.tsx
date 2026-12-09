@@ -207,6 +207,9 @@ export default async function AboutPage({
                 </div>
                 <Link
                   href="/doctors"
+                  // Anchor CTA hooked into the shared mobile Glass system.
+                  data-mgb=""
+                  data-variant="gold"
                   className="inline-flex items-center gap-2 rounded-input bg-gold px-6 py-3 text-sm font-bold text-gold-contrast shadow-gold transition-[transform,background-color,box-shadow] duration-300 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg"
                 >
                   {t("teamCtaButton")}
