@@ -108,6 +108,9 @@ export function Header() {
         <div className="flex items-center gap-1.5">
           <a
             href={`tel:${clinicContact.phoneE164}`}
+            // Text-link on desktop; hooked for consistency with the glass
+            // contract (rules are mobile-scoped — desktop look unchanged).
+            data-mgb-compact=""
             className={cn(
               "hidden items-center gap-2 rounded-input px-3 py-2 text-sm font-bold transition-colors duration-200 xl:inline-flex",
               overlay ? "text-white hover:text-gold" : "text-foreground hover:text-gold"

@@ -123,10 +123,7 @@ export function RowActions({
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>{tc("cancel")}</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={remove}
-              className="bg-destructive text-white hover:bg-destructive/90"
-            >
+            <AlertDialogAction onClick={remove} variant="destructive">
               {t("delete")}
             </AlertDialogAction>
           </AlertDialogFooter>

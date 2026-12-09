@@ -251,7 +251,8 @@ export default async function AdminDashboardPage({
             </div>
             <Button
               asChild
-              className="mt-1 h-10 w-full bg-linear-to-r from-gold to-gold-soft font-bold text-gold-contrast shadow-gold hover:from-gold-soft hover:to-gold"
+              variant="gold"
+              className="mt-1 h-10 w-full font-bold"
             >
               <a href="/orchard/Admin" target="_blank" rel="noreferrer">
                 <ExternalLink className="size-4" aria-hidden="true" />
