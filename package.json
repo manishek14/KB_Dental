@@ -14,9 +14,9 @@
     "db:generate": "prisma generate",
     "db:migrate": "node scripts/prisma-with-db.mjs migrate dev",
     "db:reset": "node scripts/prisma-with-db.mjs migrate reset",
+    "postinstall": "prisma generate",
     "db:seed": "node scripts/seed-content.mjs",
-    "db:seed:panel": "node scripts/seed-panel.mjs",
-    "postinstall": "prisma generate"
+    "db:seed:panel": "node scripts/seed-panel.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
