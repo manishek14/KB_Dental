@@ -6,8 +6,8 @@ set -e
 mkdir -p /app/db
 
 echo "[web-entrypoint] prisma db push..."
-bun /app/node_modules_deps/prisma/build/index.js db push \
+node /app/node_modules_deps/prisma/build/index.js db push \
   --skip-generate --schema /app/prisma/schema.prisma
 
 echo "[web-entrypoint] starting Next.js standalone server on :3000"
-exec bun /app/server.js
+exec node /app/server.js
