@@ -1,7 +1,33 @@
+import path from 'node:path'
 import { PrismaClient } from '@prisma/client'
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined
+}
+
+/**
+ * Relative SQLite URLs are normalized to ABSOLUTE ones anchored at the
+ * project root (process.cwd()).
+ *
+ * WHY THIS EXISTS: Prisma resolves relative `file:` paths relative to the
+ * schema file for CLI commands (`prisma db push` -> <schema-dir>/db/custom.db)
+ * but relative to the process CWD for the runtime engine. A relative
+ * DATABASE_URL therefore pointed at DIFFERENT files for schema sync vs. the
+ * app, which broke fresh clones and production builds with
+ * "Error code 14: Unable to open the database file".
+ *
+ * Normalizing at both boundaries (here + scripts/prisma-with-db.mjs for the
+ * CLI) makes the documented repo-root-relative path `db/custom.db` mean the
+ * same physical file everywhere: dev, build prerender, standalone start and
+ * Docker (WORKDIR /app).
+ */
+function resolvedDatabaseUrl(): string | undefined {
+  const raw = process.env.DATABASE_URL
+  if (!raw) return undefined
+  if (!raw.startsWith('file:')) return raw
+  const filePath = raw.slice('file:'.length)
+  if (path.isAbsolute(filePath)) return raw
+  return `file:${path.resolve(process.cwd(), filePath)}`
 }
 
 /**
@@ -18,6 +44,7 @@ export const db =
   globalForPrisma.prisma ??
   new PrismaClient({
     log: [...logLevels],
+    datasourceUrl: resolvedDatabaseUrl(),
   })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
