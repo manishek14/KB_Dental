@@ -55,7 +55,7 @@
     --mgb-alpha: 1;
   }
 
-  /* ── L1: core glass surface ───────────────────────────────────────
+  /* ── L1: core glass surface ───────────────────────────────────────────
      `button[data-slot]` is the broad net: ANY button primitive slot
      (sheet-trigger, dropdown-menu-trigger, accordion-trigger, carousel
      arrows, select scroll buttons, form-control-wrapped SelectTriggers —
@@ -491,7 +491,7 @@
       0 1px 2px rgb(7 30 23 / 0.22);
   }
 
-  /* ── Touch targets (mobile only) ────────────────────────────── */
+  /* ── Touch targets (mobile only) ────────────────────────────────────── */
   button[data-slot]:not([data-size='icon']):not([data-variant='link']):not([data-slot$='scroll-up-button']):not([data-slot$='scroll-down-button']),
   [data-slot='button']:not([data-size='icon']):not([data-variant='link']),
   [data-slot='select-trigger'],
