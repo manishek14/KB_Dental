@@ -513,6 +513,8 @@ function StepHeader({
         <button
           type="button"
           onClick={onBack}
+          // Small glass chip via the shared mobile Glass contract.
+          data-mgb-compact=""
           className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-gold"
         >
           <Icon className="size-3.5" aria-hidden="true" />

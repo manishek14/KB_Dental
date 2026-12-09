@@ -190,7 +190,7 @@ export function AppointmentsTable({
                 void confirmCancel();
               }}
               disabled={cancelling}
-              className="bg-destructive text-white hover:bg-destructive/90"
+              variant="destructive"
             >
               {cancelling ? (
                 <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />

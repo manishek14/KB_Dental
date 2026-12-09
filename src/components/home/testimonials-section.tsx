@@ -24,9 +24,10 @@ type Testimonial = { name: string; role: string; text: string };
 
 /** Delay between automatic advances (ms). */
 const AUTOPLAY_DELAY = 4500;
-/** Short pause after any manual interaction, before autoplay resumes (ms).
- *  Phase 20 §3: was 8s — the mission calls for a SHORT interruption. */
-const MANUAL_PAUSE_MS = 4500;
+/** Pause after any manual interaction before autoplay resumes (ms).
+ *  Phase 20 §3: a clear 8-second interruption, then autoplay resumes
+ *  automatically — touch must never stop the slider permanently. */
+const MANUAL_PAUSE_MS = 8000;
 
 function TestimonialCard({ item }: { item: Testimonial }) {
   const textRef = useRef<HTMLQuoteElement>(null);
@@ -110,6 +111,13 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
   const timerState = useRef<{ startedAt: number; wait: number } | null>(null);
   const timerArmed = useRef(false);
   const progressRef = useRef<HTMLSpanElement>(null);
+  const countdownRef = useRef<HTMLSpanElement>(null);
+  const lastCountdown = useRef("");
+  /** Latest translator, reachable from the rAF loop without effect churn. */
+  const tRef = useRef(t);
+  useEffect(() => {
+    tRef.current = t;
+  }, [t]);
 
   const onSelect = useCallback((emblaApi: EmblaCarouselType) => {
     setSelected(emblaApi.selectedScrollSnap());
@@ -121,6 +129,7 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
     api.on("reInit", onSelect);
     return () => {
       api.off("select", onSelect);
+      api.off("reInit", onSelect);
     };
   }, [api, onSelect]);
 
@@ -192,6 +201,12 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
     io.observe(root);
 
     const onVisibility = () => scheduleRef.current();
+    // Phase 20 §3 — hover pause ONLY where hover actually exists. On pure
+    // touch devices pointerenter/leave fire on taps and would leave the
+    // slider stalled until the next tap elsewhere.
+    const canHover = window.matchMedia(
+      "(hover: hover) and (pointer: fine)"
+    ).matches;
     const onPointerEnter = () => {
       hoverPaused.current = true;
       scheduleRef.current();
@@ -226,8 +241,10 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
       scheduleRef.current();
     };
 
-    root.addEventListener("pointerenter", onPointerEnter);
-    root.addEventListener("pointerleave", onPointerLeave);
+    if (canHover) {
+      root.addEventListener("pointerenter", onPointerEnter);
+      root.addEventListener("pointerleave", onPointerLeave);
+    }
     root.addEventListener("focusin", onFocusIn);
     root.addEventListener("focusout", onFocusOut);
     root.addEventListener("pointerdown", onManualInteraction, true);
@@ -240,8 +257,10 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
       clearTimer();
       motionQuery.removeEventListener("change", onMotionChange);
       io.disconnect();
-      root.removeEventListener("pointerenter", onPointerEnter);
-      root.removeEventListener("pointerleave", onPointerLeave);
+      if (canHover) {
+        root.removeEventListener("pointerenter", onPointerEnter);
+        root.removeEventListener("pointerleave", onPointerLeave);
+      }
       root.removeEventListener("focusin", onFocusIn);
       root.removeEventListener("focusout", onFocusOut);
       root.removeEventListener("pointerdown", onManualInteraction, true);
@@ -251,20 +270,35 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
     };
   }, [api, clearTimer]);
 
-  // Visible countdown: one rAF paints the remaining time as a gold fill.
-  // rAF is throttled/stopped by the browser for hidden tabs, and the fill
-  // reads the ACTUAL armed timer, so the bar can never drift from autoplay.
+  // Visible countdown — one rAF paints BOTH the remaining-seconds label
+  // and the gold fill, reading the ACTUAL armed timer so the display can
+  // never drift from autoplay. rAF is throttled/stopped by the browser
+  // for hidden tabs.
   useEffect(() => {
     let raf = 0;
     const tick = () => {
       const bar = progressRef.current;
-      if (bar) {
-        const st = timerState.current;
-        if (st && timerArmed.current) {
-          const pct = Math.min(1, (Date.now() - st.startedAt) / st.wait);
-          bar.style.transform = `scaleX(${pct})`;
+      const text = countdownRef.current;
+      const st = timerState.current;
+      const armed = st && timerArmed.current;
+      if (bar && armed) {
+        const pct = Math.min(1, (Date.now() - st.startedAt) / st.wait);
+        bar.style.transform = `scaleX(${pct})`;
+      }
+      // timer disarmed → fill freezes while paused (no repaint needed).
+      if (text) {
+        const label = armed
+          ? tRef.current("nextIn", {
+              seconds: Math.max(
+                0,
+                Math.ceil((st.wait - (Date.now() - st.startedAt)) / 1000)
+              ),
+            })
+          : tRef.current("timerPaused");
+        if (label !== lastCountdown.current) {
+          lastCountdown.current = label;
+          text.textContent = label;
         }
-        // timer disarmed → keep the current fill (frozen while paused)
       }
       raf = requestAnimationFrame(tick);
     };
@@ -301,23 +335,37 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
         </CarouselContent>
       </Carousel>
 
-      {/* Visible countdown — fills in lock-step with the armed autoplay
-          timer; freezes while paused, restarts on every (re)schedule. */}
+      {/* Glass timer pill — countdown text + progress fill, both driven by
+          the real autoplay timer; freezes while paused (§3). */}
       <div
         role="timer"
         aria-label={t("autoplayTimer")}
-        className="mx-auto h-1 w-44 max-w-full overflow-hidden rounded-full bg-border/60"
         data-paused={!autoplayOn || undefined}
+        className="mx-auto flex w-fit max-w-full items-center gap-3 rounded-full border border-border/60 bg-background/45 px-4 py-2 shadow-card backdrop-blur-md"
       >
         <span
-          ref={progressRef}
-          aria-hidden="true"
+          ref={countdownRef}
+          aria-live="off"
           className={cn(
-            "block h-full w-full origin-left rounded-full bg-linear-to-r from-gold to-gold-soft rtl:origin-right",
-            autoplayOn ? "opacity-100" : "opacity-40"
+            "whitespace-nowrap text-xs font-bold tabular-nums",
+            autoplayOn ? "text-gold" : "text-muted-foreground"
           )}
-          style={{ transform: "scaleX(0)" }}
-        />
+        >
+          {t("timerPaused")}
+        </span>
+        <span
+          aria-hidden="true"
+          className="h-1 w-24 max-w-[40vw] overflow-hidden rounded-full bg-border/60"
+        >
+          <span
+            ref={progressRef}
+            className={cn(
+              "block h-full w-full origin-left rounded-full bg-linear-to-r from-gold to-gold-soft rtl:origin-right",
+              autoplayOn ? "opacity-100" : "opacity-40"
+            )}
+            style={{ transform: "scaleX(0)" }}
+          />
+        </span>
       </div>
 
       {/* Controls */}
