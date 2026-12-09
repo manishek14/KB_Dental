@@ -150,16 +150,20 @@ export function Header() {
                 // The drawer mirrors the sidebar/menu position: RTL opens
                 // from the right (inline-start), LTR from the left.
                 side={dir === "rtl" ? "right" : "left"}
-                className="w-72"
+                // Glass drawer: the shared mobile Glass system frosts the
+                // sheet surface ([data-slot='sheet-content']) and the scrim
+                // ([data-slot='sheet-overlay']); these classes only tune the
+                // inner layout of THIS menu.
+                className="w-72 border-s-0 pb-[max(env(safe-area-inset-bottom),16px)]"
               >
-                <SheetHeader>
+                <SheetHeader className="border-b border-border/50 px-5 pb-4">
                   <SheetTitle>
                     <Logo />
                   </SheetTitle>
                 </SheetHeader>
                 <nav
                   aria-label="Mobile navigation"
-                  className="flex flex-col gap-1 px-4"
+                  className="flex flex-col gap-1 px-4 pt-3"
                 >
                   {navItems.map((item) => {
                     const active = isActive(item.href);
@@ -168,6 +172,9 @@ export function Header() {
                         key={item.label}
                         href={item.href}
                         aria-current={active ? "page" : undefined}
+                        // data-mgb hooks every menu item into the shared
+                        // mobile Glass system (rim, blur, 44px target).
+                        data-mgb=""
                         className={cn(
                           "rounded-input px-3 py-2.5 text-sm font-medium transition-colors",
                           active

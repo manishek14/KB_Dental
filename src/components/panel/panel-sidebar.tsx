@@ -119,6 +119,7 @@ export function PanelSidebarContent({
             <button
               key={view}
               type="button"
+              data-mgb=""
               onClick={() => onSelect(view)}
               aria-current={active ? "page" : undefined}
               className={cn(

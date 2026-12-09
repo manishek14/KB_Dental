@@ -24,8 +24,9 @@ type Testimonial = { name: string; role: string; text: string };
 
 /** Delay between automatic advances (ms). */
 const AUTOPLAY_DELAY = 4500;
-/** Hard pause after any manual interaction, before autoplay resumes (ms). */
-const MANUAL_PAUSE_MS = 8000;
+/** Short pause after any manual interaction, before autoplay resumes (ms).
+ *  Phase 20 §3: was 8s — the mission calls for a SHORT interruption. */
+const MANUAL_PAUSE_MS = 4500;
 
 function TestimonialCard({ item }: { item: Testimonial }) {
   const textRef = useRef<HTMLQuoteElement>(null);
@@ -105,6 +106,10 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
   const lastInteraction = useRef(0);
   const autoplayOnRef = useRef(true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Live state of the armed advance timer — drives the visible progress bar. */
+  const timerState = useRef<{ startedAt: number; wait: number } | null>(null);
+  const timerArmed = useRef(false);
+  const progressRef = useRef<HTMLSpanElement>(null);
 
   const onSelect = useCallback((emblaApi: EmblaCarouselType) => {
     setSelected(emblaApi.selectedScrollSnap());
@@ -124,6 +129,8 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
       clearTimeout(timer.current);
       timer.current = null;
     }
+    // Disarm — the progress bar freezes at its current fill while paused.
+    timerArmed.current = false;
   }, []);
 
   // Latest scheduler, reachable from timers and event handlers without a
@@ -143,6 +150,9 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
       sinceInteraction < MANUAL_PAUSE_MS
         ? MANUAL_PAUSE_MS - sinceInteraction
         : AUTOPLAY_DELAY;
+    // Arm the visible progress bar in lock-step with the real timer.
+    timerState.current = { startedAt: Date.now(), wait };
+    timerArmed.current = true;
     timer.current = setTimeout(() => {
       api.scrollNext();
       scheduleRef.current();
@@ -190,9 +200,20 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
       hoverPaused.current = false;
       scheduleRef.current();
     };
-    const onFocusIn = () => {
-      focusPaused.current = true;
-      scheduleRef.current();
+    // Phase 20 §3 — pause ONLY for real keyboard focus. A mouse click
+    // focuses its target too, but `:focus-visible` stays false for pointer
+    // input — so clicking a dot/arrow no longer silently stops autoplay
+    // until focus happens to leave the carousel.
+    const onFocusIn = (event: FocusEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        typeof target.matches === "function" &&
+        target.matches(":focus-visible")
+      ) {
+        focusPaused.current = true;
+        scheduleRef.current();
+      }
     };
     const onFocusOut = (event: FocusEvent) => {
       if (!root.contains(event.relatedTarget as Node | null)) {
@@ -225,9 +246,31 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
       root.removeEventListener("focusout", onFocusOut);
       root.removeEventListener("pointerdown", onManualInteraction, true);
       root.removeEventListener("keydown", onManualInteraction, true);
+      root.removeEventListener("wheel", onManualInteraction);
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [api, clearTimer]);
+
+  // Visible countdown: one rAF paints the remaining time as a gold fill.
+  // rAF is throttled/stopped by the browser for hidden tabs, and the fill
+  // reads the ACTUAL armed timer, so the bar can never drift from autoplay.
+  useEffect(() => {
+    let raf = 0;
+    const tick = () => {
+      const bar = progressRef.current;
+      if (bar) {
+        const st = timerState.current;
+        if (st && timerArmed.current) {
+          const pct = Math.min(1, (Date.now() - st.startedAt) / st.wait);
+          bar.style.transform = `scaleX(${pct})`;
+        }
+        // timer disarmed → keep the current fill (frozen while paused)
+      }
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   const PrevIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
   const NextIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
@@ -258,6 +301,25 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
         </CarouselContent>
       </Carousel>
 
+      {/* Visible countdown — fills in lock-step with the armed autoplay
+          timer; freezes while paused, restarts on every (re)schedule. */}
+      <div
+        role="timer"
+        aria-label={t("autoplayTimer")}
+        className="mx-auto h-1 w-44 max-w-full overflow-hidden rounded-full bg-border/60"
+        data-paused={!autoplayOn || undefined}
+      >
+        <span
+          ref={progressRef}
+          aria-hidden="true"
+          className={cn(
+            "block h-full w-full origin-left rounded-full bg-linear-to-r from-gold to-gold-soft rtl:origin-right",
+            autoplayOn ? "opacity-100" : "opacity-40"
+          )}
+          style={{ transform: "scaleX(0)" }}
+        />
+      </div>
+
       {/* Controls */}
       <div className="flex items-center justify-center gap-3 sm:gap-4">
         <Button
@@ -274,6 +336,7 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
             <button
               key={i}
               type="button"
+              data-mgb-dot=""
               onClick={() => api?.scrollTo(i)}
               aria-label={t("goToSlide", { index: i + 1 })}
               aria-current={i === selected}
