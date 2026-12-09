@@ -1,22 +1,28 @@
 # Banafsheh Dental Clinic — Next.js frontend (web service)
-# Multi-stage build producing the Next.js "standalone" output served by bun.
+# Multi-stage build producing the Next.js "standalone" output served by node.
+# Package management: pnpm (see package.json "packageManager" + pnpm-lock.yaml).
 
-FROM oven/bun:1 AS deps
+FROM node:22-alpine AS base
+# corepack ships with Node and reads "packageManager" from package.json,
+# pinning the exact pnpm version the project was developed with.
+RUN corepack enable
+
+FROM base AS deps
 WORKDIR /app
-COPY package.json bun.lock ./
-RUN bun install --frozen-lockfile
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
 
-FROM oven/bun:1 AS builder
+FROM base AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # Prisma client generation + build-time placeholder URL (no DB access at build:
 # every data route is force-dynamic).
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN bun run db:generate \
-  && DATABASE_URL="file:/tmp/build.db" bun run build
+RUN pnpm run db:generate \
+  && DATABASE_URL="file:/tmp/build.db" pnpm run build
 
-FROM oven/bun:1 AS runner
+FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production \
     DATABASE_URL=file:/app/db/custom.db
