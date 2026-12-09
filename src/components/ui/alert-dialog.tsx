@@ -4,7 +4,7 @@ import * as React from "react"
 import * as AlertDialogPrimitive from "@radix-ui/react-alert-dialog"
 
 import { cn } from "@/lib/utils"
-import { buttonVariants } from "@/components/ui/button"
+import { buttonVariants, type VariantProps } from "@/components/ui/button"
 
 function AlertDialog({
   ...props
@@ -120,11 +120,18 @@ function AlertDialogDescription({
 
 function AlertDialogAction({
   className,
+  variant,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Action>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
+  VariantProps<typeof buttonVariants>) {
   return (
     <AlertDialogPrimitive.Action
-      className={cn(buttonVariants(), className)}
+      // data-slot + data-variant hook the action into the shared mobile
+      // Glass system (src/styles/mobile-glass-buttons.css) so confirm
+      // buttons keep their identity tint while becoming real glass.
+      data-slot="alert-dialog-action"
+      data-variant={variant ?? "default"}
+      className={cn(buttonVariants({ variant }), className)}
       {...props}
     />
   )
@@ -132,11 +139,15 @@ function AlertDialogAction({
 
 function AlertDialogCancel({
   className,
+  variant,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Cancel>) {
+}: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
+  VariantProps<typeof buttonVariants>) {
   return (
     <AlertDialogPrimitive.Cancel
-      className={cn(buttonVariants({ variant: "outline" }), className)}
+      data-slot="alert-dialog-cancel"
+      data-variant={variant ?? "outline"}
+      className={cn(buttonVariants({ variant: variant ?? "outline" }), className)}
       {...props}
     />
   )
