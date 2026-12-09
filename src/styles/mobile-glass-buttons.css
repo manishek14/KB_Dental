@@ -655,7 +655,7 @@
     }
   }
 
-  /* ── Reduced motion: no animated surface transitions ────────────── */
+  /* ── Reduced motion: no animated surface transitions ────────────────── */
   @media (prefers-reduced-motion: reduce) {
     button[data-slot]:not([data-variant='link']),
     [data-slot='button']:not([data-variant='link']),
