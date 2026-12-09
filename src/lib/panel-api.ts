@@ -13,7 +13,10 @@ async function fetchOverview(): Promise<PanelOverview> {
   // a generic error screen on the personal-data page.
   if (res.status === 401 && typeof window !== "undefined") {
     const locale = window.location.pathname.split("/")[1] || "fa";
-    window.location.assign(`/${locale}/login`);
+    // Absolute URL (not a relative assign target) so navigation is explicit
+    // about crossing to the login page from any panel route.
+    const loginUrl = new URL(`/${locale}/login`, window.location.origin);
+    window.location.assign(loginUrl.href);
     throw new Error("AUTH_REQUIRED");
   }
   const json = (await res.json()) as { ok: boolean; data?: PanelOverview };
