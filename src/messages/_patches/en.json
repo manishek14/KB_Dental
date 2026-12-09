@@ -10,7 +10,8 @@
       "next": "Next testimonial",
       "goToSlide": "Go to testimonial {index}",
       "pauseAutoplay": "Pause automatic sliding",
-      "playAutoplay": "Resume automatic sliding"
+      "playAutoplay": "Resume automatic sliding",
+      "autoplayTimer": "Time until the next testimonial"
     }
   },
   "admin": {

@@ -10,7 +10,8 @@
       "next": "نظر بعدی",
       "goToSlide": "رفتن به نظر شمارهٔ {index}",
       "pauseAutoplay": "توقف جابه‌جایی خودکار",
-      "playAutoplay": "ادامه جابه‌جایی خودکار"
+      "playAutoplay": "ادامه جابه‌جایی خودکار",
+      "autoplayTimer": "زمان باقی‌مانده تا نظر بعدی"
     }
   },
   "admin": {
