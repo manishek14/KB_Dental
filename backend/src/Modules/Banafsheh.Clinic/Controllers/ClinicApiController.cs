@@ -36,6 +36,19 @@ public class ClinicApiController : ControllerBase
     [HttpGet("services")]
     public async Task<IActionResult> GetServices() => Ok(await _clinicService.GetServicesAsync());
 
+    /// <summary>
+    /// Admin list INCLUDING drafts/unpublished items. Public list stays on
+    /// GET api/clinic/services; this endpoint is ManageClinic-guarded and is
+    /// the source the Next.js admin panel reads (audit §3).
+    /// </summary>
+    [HttpGet("admin/services")]
+    [Authorize(AuthenticationSchemes = BanafshehAuthConstants.JwtScheme)]
+    public async Task<IActionResult> GetServicesAdmin()
+    {
+        if (!await IsStaffAsync()) return Forbid();
+        return Ok(await _clinicService.GetServicesAdminAsync());
+    }
+
     [HttpGet("services/{contentItemId}")]
     public async Task<IActionResult> GetService(string contentItemId)
     {
@@ -76,6 +89,19 @@ public class ClinicApiController : ControllerBase
 
     [HttpGet("doctors")]
     public async Task<IActionResult> GetDoctors() => Ok(await _clinicService.GetDoctorsAsync());
+
+    /// <summary>
+    /// Admin list INCLUDING drafts/unpublished items and the linked-account
+    /// state (DoctorUserId) so the panel can display booking eligibility
+    /// explicitly (audit §3).
+    /// </summary>
+    [HttpGet("admin/doctors")]
+    [Authorize(AuthenticationSchemes = BanafshehAuthConstants.JwtScheme)]
+    public async Task<IActionResult> GetDoctorsAdmin()
+    {
+        if (!await IsStaffAsync()) return Forbid();
+        return Ok(await _clinicService.GetDoctorsAdminAsync());
+    }
 
     [HttpGet("doctors/{contentItemId}")]
     public async Task<IActionResult> GetDoctor(string contentItemId)
