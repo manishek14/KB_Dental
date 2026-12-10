@@ -16,10 +16,13 @@ FROM base AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # Prisma client generation + build-time placeholder URL (no DB access at build:
-# every data route is force-dynamic).
+# every data route is force-dynamic). The placeholder database still needs the
+# SCHEMA — homepage prerendering reads the news tables (Prisma-managed content),
+# and an empty schemaless file would fail the export with P2021.
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm run db:generate \
+  && DATABASE_URL="file:/tmp/build.db" node node_modules/prisma/build/index.js db push --skip-generate --schema prisma/schema.prisma \
   && DATABASE_URL="file:/tmp/build.db" pnpm run build
 
 FROM node:22-alpine AS runner

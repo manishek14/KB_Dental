@@ -44,10 +44,19 @@ export function HeroSlider({
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [autoplay, setAutoplay] = useState(true);
+  // Bumped by the RESUME event handlers (mouseleave / blur / play button) so
+  // the progress fill remounts and restarts at 0 exactly when the autoplay
+  // timer restarts — timer, pause and progress stay in sync without any
+  // render-time effects.
+  const [runId, setRunId] = useState(0);
   const count = slides.length;
 
   const goNext = useCallback(() => setIndex((i) => (i + 1) % count), [count]);
   const goPrev = useCallback(() => setIndex((i) => (i - 1 + count) % count), [count]);
+  const resume = useCallback(() => {
+    setPaused(false);
+    setRunId((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     if (!autoplay || paused) return;
@@ -71,7 +80,7 @@ export function HeroSlider({
       aria-label={t("ctaPrimary")}
       className="relative h-[88svh] min-h-[560px] w-full overflow-hidden"
       onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseLeave={resume}
       // Only KEYBOARD focus pauses autoplay. React's onFocus is the bubbling
       // focusin event: on mobile, a tap leaves the tapped control focused,
       // so an unconditional pause here never resumed (autoplay silently died
@@ -86,7 +95,7 @@ export function HeroSlider({
       }}
       onBlur={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node)) {
-          setPaused(false);
+          resume();
         }
       }}
     >
@@ -181,7 +190,11 @@ export function HeroSlider({
           <button
             type="button"
             data-mgb=""
-            onClick={() => setAutoplay((v) => !v)}
+            onClick={() => {
+              const enabling = !autoplay;
+              setAutoplay(enabling);
+              if (enabling) setRunId((n) => n + 1); // restart fill + timer together
+            }}
             aria-label={autoplay ? t("pauseAutoplay") : t("playAutoplay")}
             aria-pressed={autoplay}
             className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-gold transition-[border-color,background-color,color,box-shadow] duration-300 ease-smooth hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:size-11"
@@ -206,7 +219,13 @@ export function HeroSlider({
             <PrevIcon className="size-4.5" aria-hidden="true" />
           </button>
 
-          {/* Slide number + thin progress line (fills by current slide) */}
+          {/* Slide number + thin progress line.
+              P2: the track has an EXPLICIT width (w-10 mobile / w-28 desktop);
+              the fill is a keyed CSS animation (scaleX 0→1 over AUTOPLAY_MS)
+              whose transform-origin follows the reading direction (left in
+              LTR, right in RTL) and whose animation-play-state freezes when
+              autoplay is paused — timer, pause and progress stay in sync;
+              when autoplay is disabled the bar shows a static full fill. */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <span className="flex items-baseline gap-1 tabular-nums">
               <span className="text-sm font-bold text-gold">
@@ -220,14 +239,29 @@ export function HeroSlider({
               aria-hidden="true"
               className="relative h-0.5 w-10 overflow-hidden rounded-full bg-white/20 sm:w-28"
             >
-              <span
-                className="absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft transition-transform duration-700 ease-smooth origin-left rtl:origin-right"
-                style={{ transform: `scaleX(${(index + 1) / count})` }}
-              />
+              {autoplay ? (
+                <span
+                  key={`${index}-${runId}`}
+                  className={cn(
+                    "animate-hero-progress absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft",
+                    dir === "rtl" ? "origin-right" : "origin-left"
+                  )}
+                  style={{
+                    animationDuration: `${AUTOPLAY_MS}ms`,
+                    animationPlayState: paused ? "paused" : "running",
+                  }}
+                />
+              ) : (
+                <span
+                  className="absolute inset-y-0 start-0 w-full rounded-full bg-linear-to-r from-gold to-gold-soft"
+                />
+              )}
             </div>
           </div>
 
-          {/* Dots */}
+          {/* Dots — P2: the active dot expands by WIDTH into a deliberate pill
+              (rounded-full kept), never by scale-x distortion, so the circle
+              is never unintentionally squeezed into an ellipse. */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {slides.map((_, i) => (
               <button
@@ -238,10 +272,10 @@ export function HeroSlider({
                 aria-label={t("goToSlide", { n: i + 1 })}
                 aria-current={i === index}
                 className={cn(
-                  "h-1.5 w-1.5 origin-center rounded-full transition-[transform,background-color,box-shadow] duration-200 ease-smooth",
+                  "h-1.5 rounded-full transition-[width,background-color,box-shadow] duration-200 ease-smooth",
                   i === index
-                    ? "scale-x-[2.33] bg-gold shadow-gold"
-                    : "bg-white/35 hover:bg-white/70"
+                    ? "w-5 bg-gold shadow-gold"
+                    : "w-1.5 bg-white/35 hover:bg-white/70"
                 )}
               />
             ))}
