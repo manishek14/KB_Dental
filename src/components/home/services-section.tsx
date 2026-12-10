@@ -9,9 +9,9 @@ import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { ServiceIcon } from "@/components/shared/service-icon";
 import { Card, CardContent } from "@/components/ui/card";
-import { db } from "@/lib/db";
 import { pickLocalized } from "@/lib/utils/localize";
 import { serviceOptions } from "@/lib/utils/constants";
+import { getClinicServices } from "@/lib/clinic-directory";
 
 export async function ServicesSection() {
   const t = await getTranslations("home.services");
@@ -21,14 +21,16 @@ export async function ServicesSection() {
   const dir = getDirection(locale);
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
-  /** Same published content the /services page and admin panel manage. */
-  const published = await db.contentService.findMany({
-    where: { published: true },
-    orderBy: { order: "asc" },
-    take: 6,
-  });
+  /**
+   * Audit §3: reads the SAME published Orchard services the /services page,
+   * the admin panel and the booking form use (single source of truth).
+   * Falls back to the localized static copy only when the directory is empty
+   * or Orchard is unreachable, so the section never renders blank.
+   */
+  const { services } = await getClinicServices();
+  const published = services.slice(0, 6);
 
-  const services = published.length
+  const serviceCards = published.length
     ? published.map((service, i) => ({
         key: service.icon || serviceOptions[i % serviceOptions.length],
         name: pickLocalized(service, "title", locale),
@@ -59,7 +61,7 @@ export async function ServicesSection() {
         </Reveal>
 
         <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
-          {services.map((service, i) => {
+          {serviceCards.map((service, i) => {
             return (
               <Reveal key={service.name} delay={(i % 3) * 120}>
                 <Card className="group relative h-full overflow-hidden border-border/70 transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg">

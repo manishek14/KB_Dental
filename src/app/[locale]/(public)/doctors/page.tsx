@@ -3,7 +3,7 @@ import { CalendarPlus, Stethoscope } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
-import { db } from "@/lib/db";
+import { getClinicDoctors } from "@/lib/clinic-directory";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
@@ -33,10 +33,18 @@ export default async function DoctorsPage({
 
   const t = await getTranslations({ locale, namespace: "pages.doctors" });
 
-  const doctors = await db.contentDoctor.findMany({
-    where: { published: true },
-    orderBy: { order: "asc" },
-  });
+  // Audit §3: public list reads the SAME Orchard source the booking form
+  // relies on. Doctors WITHOUT a linked account (bookable: false) are shown
+  // as directory members — booking stays reserved to linked accounts.
+  const { status, doctors } = await getClinicDoctors();
+  const doctorsUnavailable = status !== 200;
+
+  const fallbackImages = [
+    "/images/doctor-1.png",
+    "/images/doctor-2.png",
+    "/images/doctor-3.png",
+    "/images/doctor-4.png",
+  ];
 
   return (
     <>
@@ -46,7 +54,7 @@ export default async function DoctorsPage({
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {doctors.length === 0 ? (
             <p className="py-16 text-center text-muted-foreground">
-              {t("empty")}
+              {doctorsUnavailable ? t("unavailable") : t("empty")}
             </p>
           ) : (
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
@@ -55,11 +63,11 @@ export default async function DoctorsPage({
                 const specialty = pickLocalized(doctor, "specialty", locale);
                 const bio = pickLocalized(doctor, "bio", locale);
                 return (
-                  <Reveal key={doctor.id} delay={(i % 4) * 120}>
+                  <Reveal key={doctor.contentItemId} delay={(i % 4) * 120}>
                     <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-2 hover:border-gold/40 hover:shadow-gold">
                       <div className="relative aspect-[3/4] overflow-hidden">
                         <Image
-                          src={doctor.image}
+                          src={doctor.photoUrl || fallbackImages[i % fallbackImages.length]}
                           alt={name}
                           fill
                           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"

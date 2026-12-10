@@ -3,7 +3,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
-import { db } from "@/lib/db";
+import { getClinicServices } from "@/lib/clinic-directory";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
@@ -37,10 +37,13 @@ export default async function ServicesPage({
   const dir = getDirection(locale);
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
-  const services = await db.contentService.findMany({
-    where: { published: true },
-    orderBy: { order: "asc" },
-  });
+  // Audit §3: public list reads the SAME Orchard source the booking form
+  // relies on — an admin-created/edited service appears here instantly.
+  // status !== 200 means Orchard is unavailable: the grid stays empty but the
+  // booking form will show a real availability error (never a fake
+  // "no services" state mixed into a healthy page).
+  const { status, services } = await getClinicServices();
+  const servicesUnavailable = status !== 200;
 
   const processSteps = t.raw("process.steps") as {
     title: string;
@@ -57,7 +60,7 @@ export default async function ServicesPage({
         <div className="mx-auto max-w-6xl px-4 sm:px-6">
           {services.length === 0 ? (
             <p className="py-16 text-center text-muted-foreground">
-              {t("empty")}
+              {servicesUnavailable ? t("unavailable") : t("empty")}
             </p>
           ) : (
             <div className="grid gap-7 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">
@@ -65,7 +68,7 @@ export default async function ServicesPage({
                 const title = pickLocalized(service, "title", locale);
                 const description = pickLocalized(service, "desc", locale);
                 return (
-                  <Reveal key={service.id} delay={(i % 3) * 120}>
+                  <Reveal key={service.contentItemId} delay={(i % 3) * 120}>
                     <Card className="group relative h-full overflow-hidden border-border/70 transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-2 hover:border-gold/50 hover:shadow-gold-lg">
                       <span
                         aria-hidden="true"
@@ -78,7 +81,7 @@ export default async function ServicesPage({
                       <CardContent className="relative flex h-full flex-col gap-5 p-7 sm:p-8">
                         <span className="flex size-16 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-[transform,background-color,box-shadow] duration-300 ease-smooth group-hover:scale-105 group-hover:bg-gold group-hover:shadow-gold">
                           <ServiceIcon
-                            name={service.icon}
+                            name={service.icon || "Sparkles"}
                             className="size-7 text-gold transition-colors duration-300 ease-smooth group-hover:text-gold-contrast sm:size-8"
                           />
                         </span>
@@ -89,13 +92,13 @@ export default async function ServicesPage({
                           {description}
                         </p>
                         <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-2">
-                          {service.durationMin ? (
+                          {service.durationMinutes ? (
                             <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/60 px-3 py-1 text-xs text-muted-foreground">
                               <Clock
                                 className="size-3.5 text-gold"
                                 aria-hidden="true"
                               />
-                              {t("duration", { n: service.durationMin })}
+                              {t("duration", { n: service.durationMinutes })}
                             </span>
                           ) : (
                             <span />
