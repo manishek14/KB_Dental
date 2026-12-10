@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import {
-  getOrchardServices,
+  getOrchardServicesWithStatus,
   getValidAccessToken,
   orchardFetch,
 } from "@/lib/api/orchard-server";
@@ -19,6 +19,15 @@ export const dynamic = "force-dynamic";
  * Incoming payload keeps the frontend shape; the Next route resolves the
  * service details (name/duration/price) from the real clinic data so the
  * client cannot tamper with prices.
+ *
+ * Error contract (audit §4):
+ *   CLINIC_UNAVAILABLE  — Orchard unreachable/erroring (502/5xx): NOT the
+ *                         same thing as "the picked service does not exist".
+ *   APPOINTMENT_SERVICE_NOT_FOUND — Orchard answered 200 but the service id
+ *                         is unknown/unpublished (a real client mistake).
+ *   APPOINTMENT_SLOT_UNAVAILABLE — the slot was taken between listing and
+ *                         booking (409).
+ *   APPOINTMENT_VALIDATION_FAILED — Orchard-side input rejections.
  */
 
 const createSchema = z.object({
@@ -77,7 +86,22 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const services = await getOrchardServices();
+  // Status-aware resolution: an Orchard outage (network error / 5xx) must
+  // NEVER surface as "service not found" (which would tell the visitor the
+  // clinic offers nothing and would let them blame the form). Only a genuine
+  // 200 from Orchard may answer the not-found branch below.
+  const { status: servicesStatus, services } = await getOrchardServicesWithStatus();
+
+  if (servicesStatus !== 200) {
+    console.error(
+      `[appointments] orchard services unavailable (status ${servicesStatus}) — booking rejected as upstream failure`
+    );
+    return NextResponse.json(
+      { ok: false, error: "CLINIC_UNAVAILABLE" },
+      { status: servicesStatus === 0 ? 502 : servicesStatus === 200 ? 400 : servicesStatus }
+    );
+  }
+
   const service = services.find((s) => s.contentItemId === serviceId);
 
   if (!service) {
