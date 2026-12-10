@@ -22,6 +22,13 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: file:/app/db/custom.db
+      # Server-to-server address of the Orchard service (container DNS name,
+      # NOT 127.0.0.1: inside this container 127.0.0.1 would point at the web
+      # container itself and every Orchard call would fail). The /orchard path
+      # matches the backend PathBase (Banafsheh:PathBase in appsettings.json).
+      # The PUBLIC address (http://host:8080/orchard) is Caddy's job — never
+      # confuse the two.
+      ORCHARD_BASE_URL: http://orchard:3005/orchard
       ORCHARD_ADMIN_IDENTIFIER: ${ORCHARD_ADMIN_IDENTIFIER:?set ORCHARD_ADMIN_IDENTIFIER in .env}
       ORCHARD_ADMIN_PASSWORD: ${ORCHARD_ADMIN_PASSWORD:?set ORCHARD_ADMIN_PASSWORD in .env}
     volumes:
