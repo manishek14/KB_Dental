@@ -114,7 +114,7 @@ backend/
 │       ├── Banafsheh.Clinic/      # services, doctors, schedules content types
 │       ├── Banafsheh.Appointment/ # booking + appointment lifecycle
 │       ├── Banafsheh.Support/     # tickets/FAQ
-│       └── Banafseeh.Payment/     # invoices + payments
+│       └── Banafsheh.Payment/     # invoices + payments
 ```
 
 **Two integration modes are supported by design** (`src/lib/api/client.ts`):

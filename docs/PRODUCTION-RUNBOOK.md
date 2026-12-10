@@ -115,7 +115,7 @@ weekly working hours via the Orchard admin API
   with user approval).
 - Schema drift procedure: change `prisma/schema.prisma` → run `db:push`
   (auto-backup) → verify app. For schema review before push:
-  `bunx prisma db diff --from-url file:./db/custom.db --to-schema-datamodel prisma/schema.prisma`.
+  `pnpm exec prisma db diff --from-url file:./db/custom.db --to-schema-datamodel prisma/schema.prisma`.
 
 ### Git exclusion of databases
 

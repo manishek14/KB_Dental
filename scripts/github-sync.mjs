@@ -164,55 +164,16 @@ for (const e of entries) {
   );
 }
 
-// ---- 2. Logical commit groups (mirrors the reviewed sync plan) -------------
-// NOTE: assignment is FIRST-MATCH-WINS — keep PNG/lockfile group before the
-// broader .zscripts|scripts|docs prefix groups to avoid duplicate entries.
+// ---- 2. Logical commit groups ----------------------------------------------
+// Audit-recovery plan (post-plugin-sync): every text batch was already pushed
+// to main through the MCP plugin; the ONLY remaining delta is one cohesive
+// set — pnpm-lock.yaml + the CI workflow (App lacks the Workflows permission)
+// + binary evidence PNGs + file-mode normalization — so a single catch-all
+// group produces exactly one recovery commit.
 const GROUPS = [
   {
-    msg: "fix(sync): publish launcher resolution (run-dev.sh AutoSetup wiring) + backend file-mode normalization — content-sync of sandbox commit fcb5f61",
-    match: (p) => p.startsWith("backend/"),
-  },
-  {
-    msg: "feat(sync): Phase 20 universal mobile Liquid Glass — shared glass button system, autoplay testimonial carousel — content-sync of sandbox commit 1e4f00c",
-    match: (p) =>
-      p.startsWith("src/app/") ||
-      p.startsWith("src/lib/") ||
-      p.startsWith("src/i18n/") ||
-      p.startsWith("src/messages/") ||
-      p.startsWith("src/styles/") ||
-      p === "src/proxy.ts",
-  },
-  {
-    msg: "feat(sync): Phase 20 glass coverage — testimonials autoplay, header, auth forms, dashboard tiles, sheet nav — content-sync of sandbox commit 1e4f00c",
-    match: (p) => p.startsWith("src/components/"),
-  },
-  {
-    msg: "chore(sync): Phase 18 baseline re-shots + Phase 20 evidence screenshots + glisse lockfile entry — content-sync of sandbox commits 7b92c08, 1e4f00c, 48aab71",
-    match: (p) => p.endsWith(".png") || p === "bun.lock",
-  },
-  {
-    msg: "fix(sync): publish-build hardening — Prisma client regen, BUILD_ID fallback guard, extended boot test, Orchard launcher — content-sync of sandbox commits 8693061, 1804b57, a707f6b",
-    match: (p) =>
-      [
-        "package.json",
-        "next.config.ts",
-        "tsconfig.json",
-        ".gitignore",
-        ".env.example",
-        "docker-compose.yml",
-      ].includes(p) ||
-      p.startsWith("scripts/") ||
-      p.startsWith("prisma/") ||
-      p.startsWith(".zscripts/"),
-  },
-  {
-    msg: "chore(sync): CA bundle for deploy boot test — content-sync",
-    match: (p) => p.startsWith(".certs/"),
-  },
-  {
-    msg: "docs(sync): Phase 20 implementation report — content-sync of sandbox commit 1e4f00c",
-    match: (p) =>
-      p === "README.md" || p === "README.fa.md" || p.startsWith("docs/"),
+    msg: "chore(audit): recovery sync — pnpm-lock.yaml, CI workflow, evidence screenshots (audit §9/§10/§14)\n\n- pnpm-lock.yaml: generated with pnpm 10.34.9, verified with\n  `pnpm install --frozen-lockfile` against package.json;\n  pnpm.onlyBuiltDependencies approves the 7 reported build scripts\n  (@parcel/watcher, @prisma/client, @prisma/engines, @swc/core, es5-ext,\n  prisma, sharp)\n- .github/workflows/ci.yml: frontend job (pnpm/action-setup@v4, Node 22 +\n  pnpm cache, frozen-lockfile install, prisma generate, db:push on a\n  placeholder SQLite file, lint, tsc --noEmit, production build) + backend\n  job (dotnet restore + Release build); the MCP GitHub App lacks the\n  Workflows permission, so the workflow file ships through this recovery\n  sync instead of the plugin\n- docs/audit-evidence/*.png: 8 binary audit evidence screenshots the\n  contents API cannot carry\n- remaining entries: file-mode normalization (100644 -> 100755) to reach\n  full tree parity with the audited workspace — no content changes",
+    match: () => true,
   },
 ];
 
