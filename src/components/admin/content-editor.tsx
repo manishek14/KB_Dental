@@ -52,8 +52,13 @@ type EntityConfig = {
   slugSource?: "title" | "name";
   order?: boolean;
   duration?: boolean;
+  price?: boolean;
   icon?: boolean;
   image?: boolean;
+  subSpecialty?: boolean;
+  experience?: boolean;
+  visitPrice?: boolean;
+  linkedUser?: boolean;
   category?: readonly string[];
   publishedAt?: boolean;
   featured?: boolean;
@@ -61,11 +66,13 @@ type EntityConfig = {
 };
 
 const entityConfigs: Record<EditorEntity, EntityConfig> = {
+  // Services and doctors live on the ORCHARD backend (audit §3 single source
+  // of truth): no slug field — the trilingual title/name IS the identity and
+  // the booking form reads the very same items.
   services: {
-    slug: true,
-    slugSource: "title",
     order: true,
     duration: true,
+    price: true,
     icon: true,
     localized: [
       { base: "title", label: "title", input: "input" },
@@ -73,10 +80,12 @@ const entityConfigs: Record<EditorEntity, EntityConfig> = {
     ],
   },
   doctors: {
-    slug: true,
-    slugSource: "name",
     order: true,
     image: true,
+    subSpecialty: true,
+    experience: true,
+    visitPrice: true,
+    linkedUser: true,
     localized: [
       { base: "name", label: "title", input: "input" },
       { base: "specialty", label: "specialty", input: "input" },
@@ -122,7 +131,6 @@ function slugify(value: string): string {
 
 const createDefaults: Record<EditorEntity, Record<string, unknown>> = {
   services: {
-    slug: "",
     titleFa: "",
     titleEn: "",
     titleAr: "",
@@ -131,21 +139,25 @@ const createDefaults: Record<EditorEntity, Record<string, unknown>> = {
     descAr: "",
     icon: "Sparkles",
     durationMin: "",
+    price: "",
     order: 0,
     published: true,
   },
   doctors: {
-    slug: "",
     nameFa: "",
     nameEn: "",
     nameAr: "",
     specialtyFa: "",
     specialtyEn: "",
     specialtyAr: "",
+    subSpecialty: "",
     bioFa: "",
     bioEn: "",
     bioAr: "",
     image: "/images/doctor-1.png",
+    experienceYears: "",
+    pricePerVisit: "",
+    linkedUserId: "",
     order: 0,
     published: true,
   },
@@ -215,6 +227,11 @@ function normalizeInitial(
  * Orchard-style trilingual content editor used by all four content types.
  * "General" fields live in the first card; localized content switches
  * between fa / en / ar tabs.
+ *
+ * Services and doctors write through the Orchard-backed /api/admin/clinic/*
+ * proxy routes (audit §3 single source of truth) so every save is visible in
+ * the booking form immediately; news and gallery keep the local Prisma
+ * endpoints (panel-owned content).
  */
 export function ContentEditor({
   entity,
@@ -278,6 +295,57 @@ export function ContentEditor({
     );
   }, [config, values]);
 
+  const isClinicEntity = entity === "services" || entity === "doctors";
+
+  /** Clinic entities (Orchard): map editor values -> the proxy payload schema. */
+  function buildClinicPayload(): Record<string, unknown> {
+    if (entity === "services") {
+      return {
+        titleFa: values.titleFa,
+        titleEn: values.titleEn ?? "",
+        titleAr: values.titleAr ?? "",
+        descFa: values.descFa,
+        descEn: values.descEn ?? "",
+        descAr: values.descAr ?? "",
+        icon: values.icon || "Sparkles",
+        durationMin:
+          values.durationMin === "" || values.durationMin === null
+            ? null
+            : Number(values.durationMin),
+        price: values.price === "" || values.price === null ? 0 : Number(values.price),
+        order: Number(values.order ?? 0),
+        published: Boolean(values.published),
+      };
+    }
+    return {
+      nameFa: values.nameFa,
+      nameEn: values.nameEn ?? "",
+      nameAr: values.nameAr ?? "",
+      specialtyFa: values.specialtyFa,
+      specialtyEn: values.specialtyEn ?? "",
+      specialtyAr: values.specialtyAr ?? "",
+      subSpecialty: values.subSpecialty ?? "",
+      bioFa: values.bioFa,
+      bioEn: values.bioEn ?? "",
+      bioAr: values.bioAr ?? "",
+      image: values.image || "/images/doctor-1.png",
+      experienceYears:
+        values.experienceYears === "" || values.experienceYears === null
+          ? null
+          : Number(values.experienceYears),
+      pricePerVisit:
+        values.pricePerVisit === "" || values.pricePerVisit === null
+          ? null
+          : Number(values.pricePerVisit),
+      linkedUserId:
+        typeof values.linkedUserId === "string" && values.linkedUserId.trim().length > 0
+          ? values.linkedUserId.trim()
+          : undefined,
+      order: Number(values.order ?? 0),
+      published: Boolean(values.published),
+    };
+  }
+
   async function onSave() {
     if (missing) {
       toast.error(t("saveFailed"));
@@ -285,23 +353,33 @@ export function ContentEditor({
     }
     setSaving(true);
     try {
-      const payload: Record<string, unknown> = { ...values };
-      delete payload.id;
-      delete payload.createdAt;
-      delete payload.updatedAt;
-      if (entity === "news") {
-        payload.publishedAt = values.publishedAt
-          ? new Date(values.publishedAt as string).toISOString()
-          : undefined;
-      }
-      const response = await fetch(
-        mode === "create" ? `/api/admin/${entity}` : `/api/admin/${entity}/${id}`,
-        {
-          method: mode === "create" ? "POST" : "PATCH",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
+      const payload: Record<string, unknown> = isClinicEntity
+        ? buildClinicPayload()
+        : { ...values };
+      if (!isClinicEntity) {
+        delete payload.id;
+        delete payload.createdAt;
+        delete payload.updatedAt;
+        if (entity === "news") {
+          payload.publishedAt = values.publishedAt
+            ? new Date(values.publishedAt as string).toISOString()
+            : undefined;
         }
-      );
+      }
+      // Clinic entities go through the Orchard-backed proxy; news/gallery
+      // keep the local Prisma-backed generic endpoints.
+      const endpoint = isClinicEntity
+        ? mode === "create"
+          ? `/api/admin/clinic/${entity}`
+          : `/api/admin/clinic/${entity}/${id}`
+        : mode === "create"
+          ? `/api/admin/${entity}`
+          : `/api/admin/${entity}/${id}`;
+      const response = await fetch(endpoint, {
+        method: mode === "create" ? "POST" : isClinicEntity ? "PUT" : "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
       if (!response.ok) throw new Error(`Status ${response.status}`);
       toast.success(t("savedToast"));
       router.push(`/${locale}/admin/${entity}`);
@@ -406,6 +484,76 @@ export function ContentEditor({
                 value={String(values.durationMin ?? "")}
                 onChange={(e) => setValue("durationMin", e.target.value)}
               />
+            </div>
+          ) : null}
+
+          {config.price ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-price">{t("price")}</Label>
+              <Input
+                id="editor-price"
+                type="number"
+                dir="ltr"
+                min={0}
+                step={50000}
+                value={String(values.price ?? "")}
+                onChange={(e) => setValue("price", e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          {config.subSpecialty ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-subSpecialty">{t("subSpecialty")}</Label>
+              <Input
+                id="editor-subSpecialty"
+                dir="auto"
+                value={String(values.subSpecialty ?? "")}
+                onChange={(e) => setValue("subSpecialty", e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          {config.experience ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-experienceYears">{t("experienceYears")}</Label>
+              <Input
+                id="editor-experienceYears"
+                type="number"
+                dir="ltr"
+                min={0}
+                max={80}
+                value={String(values.experienceYears ?? "")}
+                onChange={(e) => setValue("experienceYears", e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          {config.visitPrice ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-pricePerVisit">{t("pricePerVisit")}</Label>
+              <Input
+                id="editor-pricePerVisit"
+                type="number"
+                dir="ltr"
+                min={0}
+                step={50000}
+                value={String(values.pricePerVisit ?? "")}
+                onChange={(e) => setValue("pricePerVisit", e.target.value)}
+              />
+            </div>
+          ) : null}
+
+          {config.linkedUser ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="editor-linkedUserId">{t("linkedUserId")}</Label>
+              <Input
+                id="editor-linkedUserId"
+                dir="ltr"
+                value={String(values.linkedUserId ?? "")}
+                onChange={(e) => setValue("linkedUserId", e.target.value)}
+              />
+              <p className="text-xs text-muted-foreground">{t("linkedUserIdHint")}</p>
             </div>
           ) : null}
 
