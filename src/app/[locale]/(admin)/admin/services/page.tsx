@@ -1,7 +1,7 @@
-import { Plus } from "lucide-react";
+import { Plus, ServerOff } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { db } from "@/lib/db";
+import { getOrchardAdminServices } from "@/lib/orchard";
 import { pickLocalized } from "@/lib/utils/localize";
 import { PageHeader } from "@/components/admin/page-header";
 import { RowActions } from "@/components/admin/row-actions";
@@ -19,6 +19,12 @@ import {
 
 export const dynamic = "force-dynamic";
 
+/**
+ * Admin services list (audit §3 single source of truth).
+ * Reads the Orchard admin list (drafts included) — the SAME content the
+ * booking form reads, so creating/editing/unpublishing here is immediately
+ * reflected in the appointment form.
+ */
 export default async function AdminServicesPage({
   params,
 }: {
@@ -30,9 +36,13 @@ export default async function AdminServicesPage({
   const t = await getTranslations({ locale, namespace: "admin.list" });
   const numberFormat = new Intl.NumberFormat(locale);
 
-  const items = await db.contentService.findMany({
-    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
-  });
+  const { status, services } = await getOrchardAdminServices();
+  const items =
+    status === 200
+      ? [...services].sort(
+          (a, b) => (a.order ?? 999) - (b.order ?? 999)
+        )
+      : [];
 
   const newButton = (
     <Button asChild variant="gold" className="font-bold shadow-gold">
@@ -42,6 +52,26 @@ export default async function AdminServicesPage({
       </Link>
     </Button>
   );
+
+  if (status !== 200) {
+    return (
+      <>
+        <PageHeader
+          title={t("servicesTitle")}
+          subtitle={t("servicesSub")}
+          action={null}
+        />
+        <Card>
+          <CardContent className="flex flex-col items-center gap-4 py-16 text-center">
+            <ServerOff className="size-8 text-destructive" aria-hidden="true" />
+            <p className="text-muted-foreground" role="alert">
+              {t("orchardUnavailable")}
+            </p>
+          </CardContent>
+        </Card>
+      </>
+    );
+  }
 
   return (
     <>
@@ -66,7 +96,7 @@ export default async function AdminServicesPage({
                 <TableHeader>
                   <TableRow className="hover:bg-transparent">
                     <TableHead>{t("title")}</TableHead>
-                    <TableHead>{t("slug")}</TableHead>
+                    <TableHead>{t("durationPrice")}</TableHead>
                     <TableHead>{t("order")}</TableHead>
                     <TableHead>{t("status")}</TableHead>
                     <TableHead className="text-end">{t("actions")}</TableHead>
@@ -74,7 +104,7 @@ export default async function AdminServicesPage({
                 </TableHeader>
                 <TableBody>
                   {items.map((item) => (
-                    <TableRow key={item.id}>
+                    <TableRow key={item.contentItemId}>
                       <TableCell className="max-w-64 truncate font-bold">
                         {pickLocalized(item, "title", locale)}
                       </TableCell>
@@ -82,10 +112,14 @@ export default async function AdminServicesPage({
                         dir="ltr"
                         className="text-start text-muted-foreground"
                       >
-                        {item.slug}
+                        {item.durationMinutes ?? "—"}
+                        {" · "}
+                        {item.price !== null && item.price !== undefined
+                          ? numberFormat.format(item.price)
+                          : "—"}
                       </TableCell>
                       <TableCell className="text-muted-foreground">
-                        {numberFormat.format(item.order)}
+                        {numberFormat.format(item.order ?? 0)}
                       </TableCell>
                       <TableCell>
                         <Badge
@@ -101,10 +135,10 @@ export default async function AdminServicesPage({
                       </TableCell>
                       <TableCell className="text-end">
                         <RowActions
-                          entity="services"
-                          id={item.id}
-                          published={item.published}
-                          editHref={`/admin/services/${item.id}`}
+                          entity="clinic/services"
+                          id={item.contentItemId}
+                          published={item.published ?? false}
+                          editHref={`/admin/services/${item.contentItemId}`}
                         />
                       </TableCell>
                     </TableRow>

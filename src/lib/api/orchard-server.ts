@@ -12,8 +12,29 @@
 
 import { cookies } from "next/headers";
 
+const ORCHARD_BASE_FALLBACK = "http://127.0.0.1:3005/orchard";
+
 export const ORCHARD_BASE =
-  process.env.ORCHARD_BASE_URL ?? "http://127.0.0.1:3005/orchard";
+  process.env.ORCHARD_BASE_URL ?? ORCHARD_BASE_FALLBACK;
+
+// Audit §2: in production the loopback default is only correct when the
+// Orchard process shares this host/network namespace (bare-metal, or the
+// compose file which now sets ORCHARD_BASE_URL explicitly). A missing
+// variable inside a standalone container silently points every Orchard call
+// at the web container itself — warn once so the failure mode is diagnosable
+// instead of looking like an empty clinic.
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.ORCHARD_BASE_URL === undefined &&
+  process.env.NEXT_PHASE !== "phase-production-build"
+) {
+  console.warn(
+    "[orchard] ORCHARD_BASE_URL is not set — falling back to " +
+      `${ORCHARD_BASE_FALLBACK}. Correct ONLY for bare-metal single-host ` +
+      "setups; inside Docker set it to http://orchard:3005/orchard " +
+      "(docker-compose.yml does this automatically)."
+  );
+}
 
 export const ORCHARD_API_BASE = `${ORCHARD_BASE}/api`;
 
@@ -205,13 +226,26 @@ export async function getOrchardUser(): Promise<OrchardMe | null> {
 
 // ----- Clinic read helpers (server-side, cached per call) -----
 
+/**
+ * Orchard clinic item (audit §3): the backend DTO now carries trilingual
+ * display fields, ordering metadata and the Published flag; …Fa values fall
+ * back server-side to DisplayText / single-language fields for legacy items.
+ */
 export interface OrchardService {
   contentItemId: string;
   title: string;
-  durationMinutes: number;
+  durationMinutes: number | null;
   price: number | null;
   shortDescription?: string;
   icon?: string;
+  titleFa?: string | null;
+  titleEn?: string | null;
+  titleAr?: string | null;
+  descFa?: string | null;
+  descEn?: string | null;
+  descAr?: string | null;
+  order?: number | null;
+  published?: boolean;
 }
 
 export interface OrchardDoctor {
@@ -224,6 +258,17 @@ export interface OrchardDoctor {
   experienceYears?: number | null;
   pricePerVisit?: number | null;
   photoUrl?: string;
+  nameFa?: string | null;
+  nameEn?: string | null;
+  nameAr?: string | null;
+  specialtyFa?: string | null;
+  specialtyEn?: string | null;
+  specialtyAr?: string | null;
+  bioFa?: string | null;
+  bioEn?: string | null;
+  bioAr?: string | null;
+  order?: number | null;
+  published?: boolean;
 }
 
 export async function getOrchardServices(): Promise<OrchardService[]> {
@@ -262,4 +307,11 @@ export async function getOrchardDoctorsWithStatus(): Promise<{
     status,
     doctors: status === 200 && Array.isArray(data) ? data : [],
   };
+}
+
+/** Stable ordering: explicit Order first (nulls last), ties keep upstream order. */
+export function byClinicOrder<T extends { order?: number | null }>(a: T, b: T): number {
+  const ao = a.order ?? Number.MAX_SAFE_INTEGER;
+  const bo = b.order ?? Number.MAX_SAFE_INTEGER;
+  return ao - bo;
 }

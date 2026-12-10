@@ -3,8 +3,8 @@ import { Phone, Stethoscope } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { db } from "@/lib/db";
 import { pickLocalized } from "@/lib/utils/localize";
+import { getClinicDoctors } from "@/lib/clinic-directory";
 import { clinicContact } from "@/lib/utils/constants";
 
 const doctorImages = [
@@ -15,27 +15,25 @@ const doctorImages = [
 ];
 
 /**
- * Homepage doctors teaser — reads the SAME published content the /doctors
- * page and the admin panel manage (single source of truth for display
- * content). Falls back to the localized static copy only when the content
- * store is empty, so the section never renders blank.
+ * Homepage doctors teaser — reads the SAME published Orchard doctors the
+ * /doctors page, the admin panel and the booking form use (single source of
+ * truth, audit §3). Falls back to the localized static copy only when the
+ * directory is empty or Orchard is unreachable, so the section never renders
+ * blank.
  */
 export async function DoctorsSection() {
   const t = await getTranslations("home.doctors");
   const locale = await getLocale();
 
-  const doctors = await db.contentDoctor.findMany({
-    where: { published: true },
-    orderBy: { order: "asc" },
-    take: 4,
-  });
+  const { doctors } = await getClinicDoctors();
+  const published = doctors.slice(0, 4);
 
-  const items = doctors.length
-    ? doctors.map((doctor, i) => ({
+  const items = published.length
+    ? published.map((doctor, i) => ({
         name: pickLocalized(doctor, "name", locale),
         specialty: pickLocalized(doctor, "specialty", locale),
         bio: pickLocalized(doctor, "bio", locale),
-        image: doctor.image || doctorImages[i % doctorImages.length],
+        image: doctor.photoUrl || doctorImages[i % doctorImages.length],
       }))
     : ((t.raw("items") ?? []) as { name: string; specialty: string; bio: string }[])
         .map((doctor, i) => ({ ...doctor, image: doctorImages[i] }));

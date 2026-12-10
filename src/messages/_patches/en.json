@@ -19,10 +19,29 @@
   "admin": {
     "editor": {
       "featured": "Display as Featured Event",
-      "featuredHint": "Featured events appear on the homepage with a distinct gold border."
+      "featuredHint": "Featured events appear on the homepage with a distinct gold border.",
+      "price": "Service price (Toman)",
+      "subSpecialty": "Sub-specialty",
+      "experienceYears": "Experience (years)",
+      "pricePerVisit": "Price per visit (Toman)",
+      "linkedUserId": "Linked Orchard user id",
+      "linkedUserIdHint": "A non-empty value makes the doctor bookable; empty means the doctor is listed for introduction only."
     },
     "list": {
-      "featuredYes": "Featured"
+      "featuredYes": "Featured",
+      "durationPrice": "Duration & price",
+      "bookable": "Bookable",
+      "bookableYes": "Linked to an account",
+      "bookableNo": "No account — not bookable",
+      "orchardUnavailable": "The clinic backend is unreachable; the services and doctors list is temporarily unavailable."
+    }
+  },
+  "pages": {
+    "services": {
+      "unavailable": "The services list is temporarily unavailable; please check back later."
+    },
+    "doctors": {
+      "unavailable": "The doctors list is temporarily unavailable; please check back later."
     }
   }
 }
