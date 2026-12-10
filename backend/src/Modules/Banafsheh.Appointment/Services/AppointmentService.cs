@@ -321,19 +321,24 @@ public class AppointmentService : IAppointmentService
 
         var minutesUntilStart = (record.StartTime - DateTime.UtcNow).TotalMinutes;
 
-        // Patients may only cancel up to NoCancelWindowMinutes before the start time.
-        if (!isStaff && minutesUntilStart < ClinicConstants.CancellationPolicy.NoCancelWindowMinutes)
+        // THE cancellation policy (pure evaluator in Banafsheh.Shared — unit
+        // tested at the 59/60/1439/1440/1441-minute boundaries):
+        //   < 60 min           -> patient cancellation forbidden;
+        //   60 min .. 24 h     -> allowed with the 15% penalty;
+        //   > 24 h             -> allowed without penalty;
+        //   clinic-side cancel -> always allowed without penalty.
+        // (Before this fix PenaltyWindowHours existed but was never applied,
+        // so even cancellations days ahead carried the 15% penalty.)
+        var decision = ClinicConstants.CancellationPolicy.Evaluate(isStaff, minutesUntilStart);
+        if (!decision.Allowed)
         {
-            return new CancelResult(false, "too_late_to_cancel", null);
+            return new CancelResult(false, decision.DenyReason, null);
         }
 
-        // Cancellation policy: paid appointments cancelled before the 1-hour cutoff
-        // incur a 15% penalty (85% refundable); free consultations refund nothing.
-        // Clinic-side cancellations never penalise the patient.
-        var penalty = !isStaff && record.Price > 0
-            ? Math.Round(record.Price * ClinicConstants.CancellationPolicy.PenaltyPercent / 100m, 2)
+        var penalty = record.Price > 0
+            ? Math.Round(record.Price * decision.PenaltyPercent / 100m, 2)
             : 0m;
-        var refund = isStaff ? record.Price : record.Price - penalty;
+        var refund = record.Price - penalty;
         var newStatus = isStaff
             ? ClinicConstants.AppointmentStatuses.CancelledByClinic
             : ClinicConstants.AppointmentStatuses.CancelledByPatient;

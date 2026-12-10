@@ -22,13 +22,16 @@ export async function ServicesSection() {
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   /**
-   * Audit §3: reads the SAME published Orchard services the /services page,
-   * the admin panel and the booking form use (single source of truth).
-   * Falls back to the localized static copy only when the directory is empty
-   * or Orchard is unreachable, so the section never renders blank.
+   * Audit §3 + P1: reads the SAME published Orchard services the /services
+   * page, the admin panel and the booking form use (single source of truth).
+   * In PRODUCTION a down/empty directory shows an availability notice —
+   * fabricated static services are never displayed. The static fallback
+   * copy exists for DEVELOPMENT only.
    */
-  const { services } = await getClinicServices();
+  const { status, services } = await getClinicServices();
   const published = services.slice(0, 6);
+  const isProduction = process.env.NODE_ENV === "production";
+  const directoryDownOrEmpty = published.length === 0;
 
   const serviceCards = published.length
     ? published.map((service, i) => ({
@@ -36,11 +39,13 @@ export async function ServicesSection() {
         name: pickLocalized(service, "title", locale),
         description: pickLocalized(service, "desc", locale),
       }))
-    : serviceOptions.map((key) => ({
-        key,
-        name: ts(`${key}.name`),
-        description: ts(`${key}.description`),
-      }));
+    : !isProduction
+      ? serviceOptions.map((key) => ({
+          key,
+          name: ts(`${key}.name`),
+          description: ts(`${key}.description`),
+        }))
+      : [];
 
   return (
     <section
@@ -100,6 +105,15 @@ export async function ServicesSection() {
             );
           })}
         </div>
+
+        {directoryDownOrEmpty && serviceCards.length === 0 ? (
+          <p
+            role="status"
+            className="mt-8 rounded-card border border-dashed border-border/70 bg-card/50 p-6 text-center text-sm leading-relaxed text-muted-foreground"
+          >
+            {ts("unavailable")}
+          </p>
+        ) : null}
       </div>
     </section>
   );

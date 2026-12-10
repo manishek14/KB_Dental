@@ -27,7 +27,11 @@ public class Startup : StartupBase
         services.AddIndexProvider<RefreshTokenIndexProvider>();
         services.AddIndexProvider<OtpCodeIndexProvider>();
 
-        services.AddScoped<ISmsSender, LoggingSmsSender>();
+        // SMS/OTP delivery (P1): the sender is environment-aware. A configured
+        // Kavenegar provider is used everywhere; Development falls back to
+        // LoggingSmsSender (body/OTP never logged); Production WITHOUT a
+        // provider fails loudly at send time instead of simulating success.
+        services.AddScoped<ISmsSender, SmsSenderSelector>();
         services.AddScoped<IOtpService, OtpService>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IAuthService, AuthService>();
