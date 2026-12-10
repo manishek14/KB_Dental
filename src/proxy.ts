@@ -28,6 +28,16 @@ export default function proxy(request: NextRequest) {
     ? "/" + (pathname.split("/").slice(2).join("/") || "")
     : pathname;
 
+  // GET "/" must answer 200 directly: platform health checks (ZCode Sites
+  // warmup) treat a 307 locale redirect as a failed readiness probe. Rewrite
+  // to the default locale's page instead of redirecting, so visitors and
+  // health probes get the fully rendered page at the clean "/" URL.
+  if (pathname === "/") {
+    return NextResponse.rewrite(
+      new URL(`/${routing.defaultLocale}`, request.nextUrl.origin)
+    );
+  }
+
   const isProtected =
     rest === "/admin" ||
     rest.startsWith("/admin/") ||
