@@ -351,6 +351,21 @@ echo "  - 复制 start.sh 到 $BUILD_DIR"
 cp "$SCRIPT_DIR/start.sh" "$BUILD_DIR/start.sh"
 chmod +x "$BUILD_DIR/start.sh"
 
+# ---------------------------------------------------------------------------
+# 磁盘空间守卫：实测事故（2026-12-12 07:53）——构建产物 ~1.2GB 落盘后剩余空间
+# 只剩 ~500MB，tar 需要 ~436MB，写入中途耗尽 → tar 静默退出 0、压缩包不存在，
+# 下方 gzip -t 校验报 "No such file" → 发布失败。这种"临门一脚"的失败必须
+# 在打包前就发现。700MB = 实测包体 436MB + 安全余量；同时主动清掉历史残留包。
+# ---------------------------------------------------------------------------
+rm -f /tmp/build_fullstack_*.tar.gz 2>/dev/null || true
+AVAIL_MB=$(df -m / 2>/dev/null | awk 'NR==2 {print $4}' | grep -E '^[0-9]+$' || echo 0)
+if [ "$AVAIL_MB" -lt 700 ]; then
+    echo "❌ 磁盘剩余空间不足: ${AVAIL_MB}MB < 700MB（构建产物 ~1.2GB + 压缩包 ~436MB 需要同时落盘）。"
+    echo "   请先清理空间（旧构建目录/备份/日志）后重试 publish。"
+    exit 1
+fi
+echo "💾 磁盘空间检查通过: ${AVAIL_MB}MB 可用"
+
 # 打包到 $BUILD_DIR.tar.gz
 PACKAGE_FILE="${BUILD_DIR}.tar.gz"
 echo ""
