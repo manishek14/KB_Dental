@@ -46,6 +46,11 @@ export NEXTAUTH_URL="${NEXTAUTH_URL:-http://localhost:${PORT}}"
 # (build-stage.sh removes backend/), and every clinic call would silently
 # point at the web container itself.
 export ORCHARD_BASE_URL="${ORCHARD_BASE_URL:-https://k133pa3kb6x1-d.space-z.ai/orchard}"
+# Bound every Orchard upstream call (see src/lib/api/orchard-server.ts) tighter
+# than the 10s code default: during the 90s cloud warmup window every server
+# render must fail FAST when the backend space is unreachable, or pages hang
+# instead of degrading gracefully.
+export ORCHARD_FETCH_TIMEOUT_MS="${ORCHARD_FETCH_TIMEOUT_MS:-4000}"
 
 # Bootstrap the empty SQLite schema (idempotent; skips existing databases).
 node db/boot-db.mjs || echo "[start] WARN: db bootstrap failed (continuing)"

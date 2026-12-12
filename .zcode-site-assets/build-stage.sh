@@ -97,6 +97,126 @@ cp -rL node_modules/.prisma/client/. "$STAGE/node_modules/.prisma/client/"
 mkdir -p "$STAGE/node_modules/@prisma/engines"
 cp -rL node_modules/@prisma/engines/. "$STAGE/node_modules/@prisma/engines/" 2>/dev/null || true
 rm -f "$STAGE/node_modules/@prisma/engines/libschema_engine"*
+# The generated client require()s @prisma/client/runtime/library.js at RUNTIME
+# — a dynamically loaded file the tracer does not reliably include. Ship the
+# full real package (deterministic; ~2 MB) instead of trusting the trace.
+rm -rf "$STAGE/node_modules/@prisma/client"
+mkdir -p "$STAGE/node_modules/@prisma/client"
+cp -rL node_modules/@prisma/client/. "$STAGE/node_modules/@prisma/client/"
+
+# Lifecycle-script neutralization (WARMUP_FAILED root cause #2, 2026-12-12):
+# the cloud unpack executes install lifecycle scripts against /app. The app
+# package ships "postinstall": "prisma generate", and @prisma/client carries
+# its own postinstall generator. Both call `prisma generate`, which needs the
+# prisma/ schema folder — pruned from the package by design. The generate
+# fails and npm ROLLS BACK node_modules/@prisma/client entirely (observed:
+# /app/node_modules/@prisma/client missing in the deployed container), so the
+# pre-generated client cannot resolve its runtime and every server render
+# 500s. The client is fully pre-generated and shipped below; no generate may
+# ever run in the cloud.
+node -e '
+const fs = require("fs");
+for (const p of process.argv.slice(1)) {
+  try {
+    const j = JSON.parse(fs.readFileSync(p, "utf8"));
+    if (j.scripts && j.scripts.postinstall) {
+      delete j.scripts.postinstall;
+      fs.writeFileSync(p, JSON.stringify(j, null, 2) + "\n");
+      console.log("stripped postinstall: " + p);
+    }
+  } catch (e) {
+    console.log("WARN: could not patch " + p + ": " + e.message);
+  }
+}
+' "$STAGE/package.json" "$STAGE/node_modules/@prisma/client/package.json"
+
+# Self-contained generated client (WARMUP_FAILED root cause #3, 2026-12-12):
+# the cloud deployment drops node_modules/@prisma/client ENTIRELY (observed
+# via a temporary diag fs probe on every deploy, independent of the
+# lifecycle scripts above), while node_modules/.prisma/client survives. The
+# generated index.js/edge.js/wasm.js require('@prisma/client/runtime/...') —
+# unresolvable without the package. Vendor the full @prisma/client INSIDE
+# the surviving .prisma/client dir and rewrite the generated requires to
+# relative paths so the client needs nothing outside its own directory.
+VENDOR="$STAGE/node_modules/.prisma/client/vendor-prisma"
+rm -rf "$VENDOR"
+mkdir -p "$VENDOR"
+cp -rL node_modules/@prisma/client/. "$VENDOR/"
+for _f in "$STAGE/node_modules/.prisma/client"/*.js; do
+  sed -i "s|require('@prisma/client/|require('./vendor-prisma/|g; s|require(\"@prisma/client/|require(\"./vendor-prisma/|g" "$_f"
+done
+echo "vendored prisma client into .prisma/client/vendor-prisma"
+
+# Package completeness guard (WARMUP_FAILED root cause, 2026-12-12):
+# Turbopack's file tracer emits PARTIAL packages for anything loaded through
+# dynamic require hooks — @prisma/client (runtime/library.js is require()d by
+# the generated client at runtime), @swc/helpers (cjs/), @img/sharp loaders.
+# A partial tree WORKS in local stage runs (Node resolves the missing file
+# through the real project node_modules up the directory tree) and 500s in
+# the cloud where /app has no parent store. Audit every top-level package,
+# repair the incomplete ones from the project store, re-audit, and fail the
+# build if anything is still incomplete.
+AUDIT_STAGE() {
+  node -e '
+const fs=require("fs");
+const stage=process.argv[1], real=process.argv[2];
+const bad=[];
+// main/exports entry resolvable in THIS base?
+function hasMain(base,p){
+  const pj=base+"/"+p+"/package.json";
+  if(!fs.existsSync(pj)) return null;
+  try{
+    const m=JSON.parse(fs.readFileSync(pj,"utf8"));
+    const main=m.main||"index.js";
+    if(typeof main!=="string") return null;
+    if(fs.existsSync(base+"/"+p+"/"+main)) return true;
+    if(m.exports){const e=m.exports["."]||m.exports;
+      const cand=[e&&e.require,e&&e.default,e&&e.import].flat(2).filter(x=>typeof x==="string");
+      if(cand.some(c=>fs.existsSync(base+"/"+p+"/"+c))) return true;}
+    return false;
+  }catch{return null;}
+}
+for(const dir of fs.readdirSync(stage)){
+  if(dir.startsWith(".")) continue;
+  const subs=dir.startsWith("@")?fs.readdirSync(stage+"/"+dir).map(s=>dir+"/"+s):[dir];
+  for(const p of subs){
+    const s=hasMain(stage,p);
+    // Flag ONLY a partial copy: the stage package cannot resolve its entry
+    // while the real store package can. Packages whose real store copy also
+    // has no main (sharp loader packages loaded by subpath) are fine.
+    if(s===false && hasMain(real,p)===true) bad.push(p);
+  }
+}
+process.stdout.write(bad.join("\n"));
+' "$STAGE/node_modules" "/home/z/my-project/node_modules"
+}
+REPAIR_PKG() {
+  local pkg="$1"
+  local real
+  real=$(readlink -f "/home/z/my-project/node_modules/$pkg" 2>/dev/null || true)
+  if [ -z "$real" ] || [ ! -e "$real" ]; then
+    local flat
+    flat=$(printf '%s' "$pkg" | sed 's|/|+|g')
+    real=$(ls -d /home/z/my-project/node_modules/.pnpm/${flat}@*/node_modules/$pkg 2>/dev/null | head -1 || true)
+  fi
+  if [ -n "$real" ] && [ -e "$real" ]; then
+    rm -rf "$STAGE/node_modules/$pkg"
+    mkdir -p "$STAGE/node_modules/$pkg"
+    cp -rL "$real/." "$STAGE/node_modules/$pkg/"
+    echo "repaired package: $pkg"
+  else
+    echo "FATAL: no real package to repair $pkg from"; exit 1
+  fi
+}
+INCOMPLETE=$(AUDIT_STAGE || true)
+for pkg in $INCOMPLETE; do REPAIR_PKG "$pkg"; done
+STILL=$(AUDIT_STAGE || true)
+if [ -n "$STILL" ]; then
+  echo "FATAL: packages still incomplete after repair:"
+  echo "$STILL"
+  exit 1
+fi
+echo "package completeness: OK"
 
 cp .zcode-site-assets/start.sh "$STAGE/start.sh"
 cp .zcode-site-assets/boot-db.mjs "$STAGE/db/boot-db.mjs"
