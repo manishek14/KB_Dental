@@ -37,6 +37,16 @@ export DATABASE_URL="file:${DATA_DIR}/custom.db"
 export NEXTAUTH_SECRET="${NEXTAUTH_SECRET:-$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')}"
 export NEXTAUTH_URL="${NEXTAUTH_URL:-http://localhost:${PORT}}"
 
+# Orchard Core backend (URL2). The ZCode Sites runtime never receives .env
+# files (build-stage.sh strips them), so the backend base URL is baked in
+# here — overridable through the platform dashboard env without code changes.
+# Without it the app falls back to http://127.0.0.1:3005/orchard (see
+# src/lib/api/orchard-server.ts), which is correct ONLY when the Orchard
+# process shares this container — it does NOT in the ZCode Sites package
+# (build-stage.sh removes backend/), and every clinic call would silently
+# point at the web container itself.
+export ORCHARD_BASE_URL="${ORCHARD_BASE_URL:-https://k133pa3kb6x1-d.space-z.ai/orchard}"
+
 # Bootstrap the empty SQLite schema (idempotent; skips existing databases).
 node db/boot-db.mjs || echo "[start] WARN: db bootstrap failed (continuing)"
 

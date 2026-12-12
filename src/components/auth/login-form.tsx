@@ -316,12 +316,21 @@ export function LoginForm() {
           <StepHeader
             title={t("login.title")}
             // The identifier may be an email or a phone — always LTR inside
-            // the RTL/AR sentence (audit §7B bidi hygiene).
+            // the RTL/AR sentence (audit §7B bidi hygiene). The translation
+            // wraps the placeholder in a <ltr> rich-text tag; the handler
+            // below isolates it in <bdi dir="ltr">. Passing a plain string
+            // (NOT a function) for {identifier} is what keeps ICU from
+            // emitting a function as a React child ("Functions are not
+            // valid as a React child").
             subtitle={t.rich("login.identifiedAs", {
-              identifier: () => (
-                <span dir="ltr" className="inline-block font-bold text-foreground">
-                  {identifier}
-                </span>
+              identifier,
+              ltr: (chunks) => (
+                <bdi
+                  dir="ltr"
+                  className="inline-block font-bold text-foreground"
+                >
+                  {chunks}
+                </bdi>
               ),
             })}
             onBack={() => {
@@ -416,12 +425,17 @@ export function LoginForm() {
             title={t("login.otpTitle")}
             // Masked phones contain bidi-neutral asterisks; without an LTR
             // isolation the digits/asterisks can visually reorder inside the
-            // Persian/Arabic sentence (audit §7B).
+            // Persian/Arabic sentence (audit §7B). Same rich-tag pattern as
+            // the identifier step: plain value + <ltr> handler.
             subtitle={t.rich("login.otpHint", {
-              phone: () => (
-                <span dir="ltr" className="inline-block font-bold text-foreground">
-                  {maskedDisplay}
-                </span>
+              phone: maskedDisplay,
+              ltr: (chunks) => (
+                <bdi
+                  dir="ltr"
+                  className="inline-block font-bold text-foreground"
+                >
+                  {chunks}
+                </bdi>
               ),
             })}
             onBack={() => {
