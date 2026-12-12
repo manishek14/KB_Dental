@@ -79,10 +79,20 @@ export async function orchardFetch<T>(
   path: string,
   init: RequestInit = {},
 ): Promise<OrchardResult<T>> {
+  // Bound EVERY upstream call. An unreachable/hanging Orchard (firewall drop,
+  // cold backend, dead upstream host) must fail FAST so server-rendered pages
+  // degrade gracefully through the status-aware helpers instead of hanging
+  // the whole request — this is exactly what deployment warmup probes hit
+  // (WARMUP_FAILED: GET / hung past the 90 s health window because a hanging
+  // TCP connect has no default timeout in undici). Override per call via
+  // init.signal; override globally via ORCHARD_FETCH_TIMEOUT_MS.
+  const timeoutMs = Number(process.env.ORCHARD_FETCH_TIMEOUT_MS ?? 10_000);
+
   try {
     const response = await fetch(`${ORCHARD_API_BASE}${path}`, {
       ...init,
       cache: "no-store",
+      signal: init.signal ?? AbortSignal.timeout(timeoutMs),
       headers: {
         "Content-Type": "application/json",
         ...(init.headers ?? {}),

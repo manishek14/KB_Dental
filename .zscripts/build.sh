@@ -78,7 +78,48 @@ fi
 echo "🧬 生成 Prisma Client（对齐 schema）..."
 bun run db:generate || echo "⚠️  prisma generate 失败，继续使用现有客户端"
 
+# ---------------------------------------------------------------------------
+# 内存守卫（发布构建 OOM 根因修复）：本沙箱 4 GB，常驻 Next dev(~1GB)、
+# Orchard(~200MB) 会让 next build 的 RSS 超过剩余内存而被内核 OOM 杀掉
+# （dmesg: "Out of memory: Killed process next-build (v16)"）→ 发布失败，
+# 部署页显示 Failed。构建前停掉常驻服务腾内存，并放置构建锁让 supervisor
+# 礼让；无论成败，退出时无条件恢复服务。锁 40 分钟自动过期，防止 build
+# 被 SIGKILL 后服务永远起不来。
+# ---------------------------------------------------------------------------
+BUILD_LOCK="/tmp/banafsheh-build-lock"
+mkdir -p "$BUILD_LOCK" 2>/dev/null || true
+restore_services() {
+    echo "♻️  恢复常驻服务（supervisor）..."
+    rm -rf "$BUILD_LOCK" 2>/dev/null || true
+    bash /home/z/my-project/scripts/supervise-services.sh >/dev/null 2>&1 || true
+}
+trap restore_services EXIT
+
+echo "🧹 构建前释放内存：停止 Next dev / Orchard（构建结束自动恢复）..."
+pkill -f "scripts/loop-next.sh" 2>/dev/null || true
+pkill -f "scripts/loop-orchard.sh" 2>/dev/null || true
+sleep 1
+pkill -f "next dev" 2>/dev/null || true
+pkill -f "next-server" 2>/dev/null || true
+pkill -f "Banafsheh.Web" 2>/dev/null || true
+# 验证端口确实关闭；未关闭则升级 SIGKILL（旧进程链可能持有 dev 锁导致
+# 构建后 keepalive 无法重新绑定 —— 实测事故：next-server 侥幸存活）。
+port_closed() { ! ss -tln 2>/dev/null | awk '{print $4}' | grep -E ":$1\$" | grep -q .; }
+for i in 1 2 3 4 5 6 7 8; do
+    if port_closed 3000 && port_closed 3005; then break; fi
+    pkill -9 -f "next-server" 2>/dev/null || true
+    pkill -9 -f "next dev" 2>/dev/null || true
+    pkill -9 -f "Banafsheh.Web" 2>/dev/null || true
+    sleep 1
+done
+port_closed 3000 && port_closed 3005 \
+    && echo "✅ 3000/3005 已停止" \
+    || echo "⚠️  3000/3005 未完全停止（继续构建，可能内存受限）"
+
 echo "🔨 构建 Next.js 应用..."
+# 构建堆上限：服务已停后可用内存约 2.5-3 GB；2 GB 上限促使 V8 提前 GC，
+# 防止无上限堆扩张再次触发内核 OOM。
+export NODE_OPTIONS="--max-old-space-size=2048"
 build_ok=0
 for attempt in 1 2; do
     if bun run build; then
