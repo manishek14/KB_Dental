@@ -70,3 +70,4 @@ server.log
 .zscripts/dev.pid
 /backups/
 db/custom.db.pre-phase19-*.backup
+.zcode-site/
