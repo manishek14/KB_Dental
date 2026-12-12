@@ -22,7 +22,8 @@ export default async function EditServicePage({
 
   const t = await getTranslations({ locale, namespace: "admin.editor" });
   const { status, services } = await getOrchardAdminServices();
-  const item = status === 200 ? services.find((s) => s.contentItemId === id) : undefined;
+  const item =
+    status === 200 ? services.find((s) => s.contentItemId === id) : undefined;
 
   if (!item) notFound();
 
@@ -43,7 +44,12 @@ export default async function EditServicePage({
   return (
     <>
       <PageHeader title={t("editServiceTitle")} subtitle={t("subtitle")} />
-      <ContentEditor entity="services" mode="edit" id={item.contentItemId} initial={initial} />
+      <ContentEditor
+        entity="services"
+        mode="edit"
+        id={item.contentItemId}
+        initial={initial}
+      />
     </>
   );
 }

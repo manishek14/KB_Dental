@@ -2,7 +2,7 @@
 #
 #   docker compose up --build
 #
-#   web      : Next.js frontend (standalone, bun)        internal :3000
+#   web      : Next.js frontend (standalone, pnpm)      internal :3000
 #   orchard  : Orchard Core backend (REST API + Admin)   internal :3005
 #   caddy    : single entrypoint, routes /orchard/*      host 8080 -> 80
 #

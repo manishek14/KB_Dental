@@ -237,10 +237,7 @@ export default async function AdminDashboardPage({
               )}
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-muted-foreground">
-                <CalendarCheck className="size-3.5 text-gold" aria-hidden="true" />
-                {ts("appointments")}
-              </span>
+              <span className="text-muted-foreground">{ts("appointments")}</span>
               <span className="font-bold">{numberFormat.format(orchard.appointmentsTotal)}</span>
             </div>
             <div className="flex items-center justify-between gap-3">

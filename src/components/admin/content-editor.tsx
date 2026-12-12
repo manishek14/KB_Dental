@@ -227,6 +227,11 @@ function normalizeInitial(
  * Orchard-style trilingual content editor used by all four content types.
  * "General" fields live in the first card; localized content switches
  * between fa / en / ar tabs.
+ *
+ * Services and doctors write through the Orchard-backed /api/admin/clinic/*
+ * proxy routes (audit §3 single source of truth) so every save is visible in
+ * the booking form immediately; news and gallery keep the local Prisma
+ * endpoints (panel-owned content).
  */
 export function ContentEditor({
   entity,

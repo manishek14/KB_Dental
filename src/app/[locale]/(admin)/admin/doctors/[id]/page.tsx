@@ -21,7 +21,8 @@ export default async function EditDoctorPage({
 
   const t = await getTranslations({ locale, namespace: "admin.editor" });
   const { status, doctors } = await getOrchardAdminDoctors();
-  const item = status === 200 ? doctors.find((d) => d.contentItemId === id) : undefined;
+  const item =
+    status === 200 ? doctors.find((d) => d.contentItemId === id) : undefined;
 
   if (!item) notFound();
 
@@ -47,7 +48,12 @@ export default async function EditDoctorPage({
   return (
     <>
       <PageHeader title={t("editDoctorTitle")} subtitle={t("subtitle")} />
-      <ContentEditor entity="doctors" mode="edit" id={item.contentItemId} initial={initial} />
+      <ContentEditor
+        entity="doctors"
+        mode="edit"
+        id={item.contentItemId}
+        initial={initial}
+      />
     </>
   );
 }
