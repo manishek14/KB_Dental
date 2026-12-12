@@ -18,7 +18,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { clinicContact } from "@/lib/utils/constants";
 import { Button } from "@/components/ui/button";
 import {
@@ -243,13 +248,42 @@ export function DashboardView({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <Button
-                    variant="gold"
-                    onClick={() => toast(t("dashboard.next.changeHint"))}
-                  >
-                    <CalendarClock className="me-2 size-4" aria-hidden="true" />
-                    {t("dashboard.next.change")}
-                  </Button>
+                  {/* Reschedule (audit §8E): no decorative buttons. The old
+                      button only fired a toast; now it opens a menu whose
+                      EVERY item performs a real operation — booking a new
+                      slot through the booking flow, or opening the support
+                      view where a reschedule message can actually be sent
+                      (the phone path stays available via the header). */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="gold">
+                        <CalendarClock className="me-2 size-4" aria-hidden="true" />
+                        {t("dashboard.next.change")}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      className="w-64 data-[state=open]:animate-menu-spring-in data-[state=closed]:animate-menu-spring-out"
+                    >
+                      <DropdownMenuItem
+                        onClick={onBook}
+                        className="gap-2.5 py-2.5"
+                      >
+                        <CalendarPlus className="size-4 text-gold" aria-hidden="true" />
+                        {t("dashboard.next.changeBook")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => onNavigate("support")}
+                        className="gap-2.5 py-2.5"
+                      >
+                        <MessageSquarePlus className="size-4 text-gold" aria-hidden="true" />
+                        {t("dashboard.next.changeSupport")}
+                      </DropdownMenuItem>
+                      <p className="px-3 pb-2 pt-1.5 text-xs leading-relaxed text-muted-foreground">
+                        {t("dashboard.next.changeHint")}
+                      </p>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <Button variant="outline" asChild>
                     <a href={mapsHref} target="_blank" rel="noreferrer">
                       <MapPin className="me-2 size-4" aria-hidden="true" />

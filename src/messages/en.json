@@ -710,7 +710,9 @@
     "followUs": "Follow us",
     "patientPanel": "Patient panel",
     "adminPanel": "Admin panel",
-    "rights": "All rights reserved for Banafsheh Dental Clinic."
+    "rights": "All rights reserved for Banafsheh Dental Clinic.",
+    "newsletterUnavailable": "The newsletter service is not connected to storage yet; nothing was saved.",
+    "newsletterRateLimited": "Too many attempts in a short window; please try again a bit later."
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -775,7 +777,9 @@
         "change": "Reschedule",
         "route": "Directions",
         "changeHint": "To reschedule, call the front desk or send a message from the support section.",
-        "noUpcoming": "No upcoming appointment — book a new one from quick actions."
+        "noUpcoming": "No upcoming appointment — book a new one from quick actions.",
+        "changeBook": "Book a new time",
+        "changeSupport": "Send a reschedule request via Support"
       },
       "quick": {
         "title": "Quick actions",
@@ -942,7 +946,7 @@
       "title": "Sign in to your account",
       "subtitle": "Enter your email or mobile number — we detect the type automatically.",
       "identifierLabel": "Email or mobile number",
-      "identifierPlaceholder": "name@example.com or 0912 345 6789",
+      "identifierPlaceholder": "0912 345 6789 | name@example.com",
       "continue": "Continue",
       "identifiedAs": "Signing in with {identifier}",
       "changeIdentifier": "Change identifier",

@@ -67,6 +67,8 @@
   --radius-modal: var(--bs-radius-modal);
 
   --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+  /* iOS-like spring: slight overshoot for menu/picker entrances (§2A). */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 
   --shadow-soft: var(--bs-shadow-soft);
   --shadow-card: var(--bs-shadow-card);
@@ -429,6 +431,35 @@
   }
 }
 
+/* iOS-like spring entrance/exit for locale switcher + glass pickers (§2A):
+   opacity + scale + a whisper of translateY; a 60% overshoot frame gives
+   the natural spring feel without layout shift (portal-rendered menus). */
+@keyframes menu-spring-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.92);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(1px) scale(1.015);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes menu-spring-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
 /* Slow cinematic zoom for hero slides (Ken Burns effect) */
 @keyframes ken-burns {
   from {
@@ -495,6 +526,15 @@
   /* Hero slide image: slow zoom while the slide is active */
   .animate-ken-burns {
     animation: ken-burns 9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+
+  /* Spring menu animations — applied via data-[state] variants so they
+     override the tw-animate defaults by specificity (§2A). */
+  .animate-menu-spring-in {
+    animation: menu-spring-in 340ms var(--ease-spring) both;
+  }
+  .animate-menu-spring-out {
+    animation: menu-spring-out 150ms var(--ease-smooth) both;
   }
 
   /* Freeze the Ken Burns zoom in place when autoplay is paused/stopped */

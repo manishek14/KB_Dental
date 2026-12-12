@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import Image from "next/image";
 import {
   ArrowLeft,
@@ -23,12 +29,25 @@ export type HeroSlide = {
 };
 
 const AUTOPLAY_MS = 7000;
+const SWIPE_THRESHOLD_PX = 48;
 const HERO_IMAGES = ["/images/hero-1.png", "/images/hero-2.png", "/images/hero-3.png"];
 
 /**
  * Full-width luxury hero slider (≈88vh) with cross-fading slides,
  * slow Ken Burns zoom and a frosted glass control bar
  * (play/pause, prev/next, slide progress line, slide number and dots).
+ *
+ * Autoplay contract (audit §3B):
+ *   ONE timing source drives BOTH the slide advance and the visible
+ *   progress bar. A shared `elapsedRef` counts the milliseconds the
+ *   current slide has been displayed:
+ *     - the autoplay `setTimeout` uses the remaining time,
+ *     - a rAF loop paints the bar from the same elapsed value,
+ *     - pause/hover/hidden-tab accumulate elapsed and stop both timers,
+ *     - resume continues from where it stopped,
+ *     - any manual navigation (arrows/dots/swipe) resets elapsed to 0,
+ *     - index/unmount cleanups tear the timers down (no leaks, no
+ *       double timers).
  */
 export function HeroSlider({
   slides,
@@ -46,14 +65,186 @@ export function HeroSlider({
   const [autoplay, setAutoplay] = useState(true);
   const count = slides.length;
 
-  const goNext = useCallback(() => setIndex((i) => (i + 1) % count), [count]);
-  const goPrev = useCallback(() => setIndex((i) => (i - 1 + count) % count), [count]);
+  // ---- shared single-source-of-truth timer state -------------------------
+  const elapsedRef = useRef(0); // ms the current slide has been shown
+  const startedAtRef = useRef<number | null>(null); // window start of the run
+  const runningRef = useRef(false);
+  const timerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const progressRef = useRef<HTMLSpanElement>(null);
+  const autoplayRef = useRef(autoplay);
+  const pausedRef = useRef(paused);
+  const visibilityRef = useRef<string>("visible");
+
+  const paintProgress = useCallback(() => {
+    const bar = progressRef.current;
+    if (!bar) return;
+    const pct = Math.min(1, elapsedRef.current / AUTOPLAY_MS);
+    // The bar keeps origin-left / rtl:origin-right from the CSS classes, so
+    // the fill direction is correct in both LTR and RTL with one transform.
+    bar.style.transform = `scaleX(${pct})`;
+  }, []);
+
+  const stopRun = useCallback(() => {
+    if (runningRef.current && startedAtRef.current !== null) {
+      // Accumulate the partial progress BEFORE freezing — resume continues
+      // from exactly where this run stopped. (The rAF loop only PAINTS the
+      // elapsed window; this accumulation is the single writer, so nothing
+      // is ever double-counted.)
+      elapsedRef.current += performance.now() - startedAtRef.current;
+      if (elapsedRef.current >= AUTOPLAY_MS) {
+        elapsedRef.current = AUTOPLAY_MS;
+      }
+    }
+    startedAtRef.current = null;
+    runningRef.current = false;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    paintProgress();
+  }, [paintProgress]);
+
+  const startRun = useCallback(() => {
+    if (runningRef.current) return;
+    if (count <= 1) return;
+    if (visibilityRef.current !== "visible") return;
+    runningRef.current = true;
+    startedAtRef.current = performance.now();
+
+    const remaining = Math.max(0, AUTOPLAY_MS - elapsedRef.current);
+    // Slide advance — the ONLY timeout in the component.
+    timerRef.current = window.setTimeout(() => {
+      runningRef.current = false;
+      startedAtRef.current = null;
+      timerRef.current = null;
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      elapsedRef.current = 0; // the index effect paints the reset bar
+      setIndex((i) => (i + 1) % count);
+    }, remaining);
+
+    // Progress painting — reads the SAME elapsed window as the timeout,
+    // without writing it (the single writer is stopRun's accumulation),
+    // so pausing mid-frame can never double-count time.
+    const loop = (ts: number) => {
+      const bar = progressRef.current;
+      if (bar && startedAtRef.current !== null) {
+        const pct = Math.min(
+          1,
+          (elapsedRef.current + (ts - startedAtRef.current)) / AUTOPLAY_MS
+        );
+        bar.style.transform = `scaleX(${pct})`;
+      }
+      rafRef.current = window.requestAnimationFrame(loop);
+    };
+    rafRef.current = window.requestAnimationFrame(loop);
+  }, [count, paintProgress]);
 
   useEffect(() => {
-    if (!autoplay || paused) return;
-    const timer = window.setTimeout(goNext, AUTOPLAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [index, autoplay, paused, goNext]);
+    autoplayRef.current = autoplay;
+  }, [autoplay]);
+  useEffect(() => {
+    pausedRef.current = paused;
+  }, [paused]);
+
+  /** True when every pause gate is open and the run should be live. */
+  const shouldRun = useCallback(
+    () =>
+      autoplayRef.current &&
+      !pausedRef.current &&
+      visibilityRef.current === "visible" &&
+      count > 1,
+    [count]
+  );
+
+  // Slide change → progress restarts from zero for the new slide. Declared
+  // BEFORE the arm/disarm effect: React runs every cleanup before any setup,
+  // so the ordering here is [stopRun(accumulate stale)] → [reset to 0] →
+  // [startRun for the new slide with a clean 7s window].
+  useEffect(() => {
+    elapsedRef.current = 0;
+    paintProgress();
+  }, [index, paintProgress]);
+
+  // Arm/disarm the shared run when any gate changes.
+  useEffect(() => {
+    if (shouldRun()) {
+      startRun();
+    } else {
+      stopRun();
+    }
+    return stopRun;
+  }, [index, autoplay, paused, shouldRun, startRun, stopRun]);
+
+  // Page visibility: freeze on hide, continue the same slide on return.
+  useEffect(() => {
+    const onVisibility = () => {
+      visibilityRef.current = document.visibilityState;
+      if (shouldRun()) {
+        startRun();
+      } else {
+        stopRun();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", onVisibility);
+      stopRun();
+    };
+  }, [shouldRun, startRun, stopRun]);
+
+  // ---- navigation --------------------------------------------------------
+
+  const goTo = useCallback(
+    (next: number) => {
+      setIndex((current) => {
+        const target = ((next % count) + count) % count;
+        return target === current ? current : target;
+      });
+    },
+    [count]
+  );
+
+  const goNext = useCallback(() => goTo(index + 1), [goTo, index]);
+  const goPrev = useCallback(() => goTo(index - 1), [goTo, index]);
+
+  const onTouchStart = useCallback(
+    (event: React.TouchEvent) => {
+      const touch = event.touches[0];
+      if (!touch) return;
+      (event.currentTarget as HTMLElement).dataset.swipeStartX = String(
+        touch.clientX
+      );
+    },
+    []
+  );
+
+  const onTouchEnd = useCallback(
+    (event: React.TouchEvent) => {
+      const el = event.currentTarget as HTMLElement;
+      const startX = Number(el.dataset.swipeStartX ?? "");
+      if (!Number.isFinite(startX)) return;
+      delete el.dataset.swipeStartX;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      if (Math.abs(touch.clientX - startX) < SWIPE_THRESHOLD_PX) return;
+      // Swipe direction is screen-space, not document-space: moving the
+      // finger left always reveals the NEXT image in reading order.
+      if (touch.clientX < startX) {
+        goNext();
+      } else {
+        goPrev();
+      }
+    },
+    [goNext, goPrev]
+  );
 
   /* Locale-aware zero-padded slide numbers (۰۱ / 01 / ٠١) */
   const numberFmt = useMemo(
@@ -72,6 +263,8 @@ export function HeroSlider({
       className="relative h-[88svh] min-h-[560px] w-full overflow-hidden"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
+      onTouchStart={onTouchStart}
+      onTouchEnd={onTouchEnd}
       // Only KEYBOARD focus pauses autoplay. React's onFocus is the bubbling
       // focusin event: on mobile, a tap leaves the tapped control focused,
       // so an unconditional pause here never resumed (autoplay silently died
@@ -206,7 +399,9 @@ export function HeroSlider({
             <PrevIcon className="size-4.5" aria-hidden="true" />
           </button>
 
-          {/* Slide number + thin progress line (fills by current slide) */}
+          {/* Slide number + thin progress line — a REAL slide timer (§3B):
+              fills 0→100% over AUTOPLAY_MS for the displayed slide and
+              resets with every slide change; freezes while paused. */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             <span className="flex items-baseline gap-1 tabular-nums">
               <span className="text-sm font-bold text-gold">
@@ -221,27 +416,28 @@ export function HeroSlider({
               className="relative h-0.5 w-10 overflow-hidden rounded-full bg-white/20 sm:w-28"
             >
               <span
-                className="absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft transition-transform duration-700 ease-smooth origin-left rtl:origin-right"
-                style={{ transform: `scaleX(${(index + 1) / count})` }}
+                ref={progressRef}
+                className="absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft origin-left rtl:origin-right will-change-transform"
+                style={{ transform: "scaleX(0)" }}
               />
             </div>
           </div>
 
-          {/* Dots */}
+          {/* Dots — always perfect circles (audit §3A): fixed diameter in
+              every state; the active dot is marked by gold color and a soft
+              glow only. No scale, no stretching, no radius morphing. */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {slides.map((_, i) => (
               <button
                 key={i}
                 type="button"
                 data-mgb-dot=""
-                onClick={() => setIndex(i)}
+                onClick={() => goTo(i)}
                 aria-label={t("goToSlide", { n: i + 1 })}
                 aria-current={i === index}
                 className={cn(
-                  "h-1.5 w-1.5 origin-center rounded-full transition-[transform,background-color,box-shadow] duration-200 ease-smooth",
-                  i === index
-                    ? "scale-x-[2.33] bg-gold shadow-gold"
-                    : "bg-white/35 hover:bg-white/70"
+                  "size-1.5 rounded-full transition-[background-color,box-shadow] duration-200 ease-smooth",
+                  i === index ? "bg-gold" : "bg-white/35 hover:bg-white/70"
                 )}
               />
             ))}

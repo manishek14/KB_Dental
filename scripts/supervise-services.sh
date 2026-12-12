@@ -25,7 +25,7 @@ start_detached() {
   bash -c "(setsid bash '$1' < /dev/null > /dev/null 2>&1 &); exit"
 }
 
-export PATH="$HOME/.bun/bin:$HOME/.dotnet:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.dotnet:$PATH"
 SCRIPTS=/home/z/my-project/scripts
 
 if ! port_up 3005; then

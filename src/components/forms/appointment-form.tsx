@@ -372,7 +372,7 @@ export function AppointmentForm() {
                     <FormLabel>{t("service")}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="h-11 w-full rounded-input bg-card/60 backdrop-blur-sm">
                           <SelectValue
                             placeholder={
                               servicesQuery.isLoading
@@ -382,7 +382,13 @@ export function AppointmentForm() {
                           />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent className="max-h-72">
+                      {/* Glass picker (audit §4B): frosted surface, hairline
+                          border, soft card depth and the shared iOS-like
+                          spring entrance — Radix keeps it inside the viewport
+                          on mobile and handles touch/keyboard/RTL. */}
+                      <SelectContent
+                        className="max-h-72 rounded-card border-border/70 bg-popover/90 shadow-card backdrop-blur-md data-[state=open]:animate-menu-spring-in data-[state=closed]:animate-menu-spring-out"
+                      >
                         {services.map((service) => (
                           <SelectItem
                             key={service.contentItemId}
@@ -406,7 +412,7 @@ export function AppointmentForm() {
                     <FormLabel>{t("doctor")}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
-                        <SelectTrigger className="w-full">
+                        <SelectTrigger className="h-11 w-full rounded-input bg-card/60 backdrop-blur-sm">
                           <SelectValue
                             placeholder={
                               doctorsQuery.isLoading
@@ -416,7 +422,9 @@ export function AppointmentForm() {
                           />
                         </SelectTrigger>
                       </FormControl>
-                      <SelectContent className="max-h-72">
+                      <SelectContent
+                        className="max-h-72 rounded-card border-border/70 bg-popover/90 shadow-card backdrop-blur-md data-[state=open]:animate-menu-spring-in data-[state=closed]:animate-menu-spring-out"
+                      >
                         {bookableDoctors.map((doctor) => (
                           <SelectItem
                             key={doctor.doctorUserId ?? doctor.contentItemId}
