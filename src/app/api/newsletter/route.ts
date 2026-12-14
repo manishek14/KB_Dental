@@ -1,29 +1,29 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { db } from "@/lib/db";
 import { clientIpFrom, rateLimit } from "@/lib/utils/rate-limit";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Newsletter subscription endpoint (audit §5).
+ * Newsletter subscription endpoint (§7E of the final readiness instruction).
  *
- * STATE OF THE WORLD (documented, audit §5 note): there is currently NO
- * storage/CRM provider for newsletter subscribers — the Orchard backend has
- * no subscription module and the previous UI only SIMULATED success with a
- * client-side setTimeout (fake feedback, no persistence). Per the audit
- * contract this route does NOT pretend to succeed.
+ * HISTORY: the previous UI SIMULATED success with a client-side setTimeout
+ * (fake feedback, no persistence); the first honest revision answered
+ * 501 NEWSLETTER_NOT_CONFIGURED because no storage was wired. The storage
+ * backend IS available in this stack (SQLite via Prisma), so subscriptions
+ * are now PERSISTED FOR REAL:
  *
- * What is real today:
  *   1. server-side validation (same contract as the client),
  *   2. per-IP rate limiting (anti-abuse budget),
- *   3. an explicit, honest error contract:
- *        501 { ok:false, error:"NEWSLETTER_NOT_CONFIGURED" }
- *      — the UI shows a real failure toast, never a fake success.
+ *   3. idempotent persistence in the NewsletterSubscriber table —
+ *      re-subscribing an existing address re-activates it,
+ *   4. an honest error contract on storage failure (503),
+ *      rate limiting (429) and invalid input (400). The UI renders
+ *      every branch truthfully — there is no fake success path.
  *
- * Correct implementation path (when a provider is chosen — e.g. an
- * Orchard `Banafsheh.Support` subscribe action or a mailing service):
- * replace the 501 block below with the provider call and return
- * { ok:true } on acceptance. The client already renders both branches.
+ * When a mailing/CRM provider is later chosen, a forwarder can be added
+ * after the upsert without changing the client contract.
  */
 
 const subscribeSchema = z.object({
@@ -65,9 +65,22 @@ export async function POST(request: Request) {
     );
   }
 
-  // No storage provider is wired yet (see docblock) — fail HONESTLY.
-  return NextResponse.json(
-    { ok: false, error: "NEWSLETTER_NOT_CONFIGURED" },
-    { status: 501 }
-  );
+  // Real persistence (§7E): SQLite storage is available, so the validated
+  // address is stored. Idempotent upsert keeps repeat submissions safe.
+  try {
+    await db.newsletterSubscriber.upsert({
+      where: { email: parsed.data.email },
+      create: { email: parsed.data.email },
+      update: { active: true },
+    });
+  } catch (error) {
+    // Honest failure: never fake a success when persistence broke.
+    console.error("[newsletter] persistence failed:", error);
+    return NextResponse.json(
+      { ok: false, error: "NEWSLETTER_UNAVAILABLE" },
+      { status: 503 }
+    );
+  }
+
+  return NextResponse.json({ ok: true }, { status: 200 });
 }

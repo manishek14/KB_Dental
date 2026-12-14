@@ -76,11 +76,16 @@ export function Header() {
             const active = isActive(item.href);
             return (
               <Link
-                key={item.label}
+                key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group relative rounded-input px-3 py-2 text-sm font-medium transition-colors duration-300 ease-smooth",
+                  // §5B: whitespace-nowrap prevents Persian label wrapping
+                  // (درباره ما / نمونه کارها / تماس با ما) at intermediate
+                  // desktop widths; padding narrows at lg and restores at xl
+                  // so the 7-item nav + phone + controls stay balanced without
+                  // shrinking font sizes or using fixed widths.
+                  "group relative rounded-input px-2.5 py-2 text-sm font-medium whitespace-nowrap transition-colors duration-300 ease-smooth xl:px-3",
                   overlay
                     ? active
                       ? "text-gold"
@@ -126,7 +131,7 @@ export function Header() {
             // contract (rules are mobile-scoped — desktop look unchanged).
             data-mgb-compact=""
             className={cn(
-              "hidden items-center gap-2 rounded-input px-3 py-2 text-sm font-bold transition-colors duration-200 xl:inline-flex",
+              "hidden items-center gap-2 rounded-input px-3 py-2 text-sm font-bold whitespace-nowrap tabular-nums transition-colors duration-200 xl:inline-flex",
               overlay ? "text-white hover:text-gold" : "text-foreground hover:text-gold"
             )}
           >
@@ -145,12 +150,26 @@ export function Header() {
             <Button
               variant="outline"
               size="sm"
-              className="hidden font-bold md:inline-flex"
               onClick={() => openPanel()}
               aria-label={t("panel")}
+              className={cn(
+                // §5A: the patient-panel action is the header's primary
+                // identity CTA — refined GLASS pill (brand dark-green surface,
+                // gold rim, soft shadow) instead of the plain white outline,
+                // in BOTH the transparent-overlay and scrolled states. The
+                // glass look maps the theme-scoped --glass-* tokens directly
+                // as utilities (arbitrary values) so they win the cascade
+                // over the outline variant's bg/border utilities.
+                "hidden border border-[var(--glass-border)] bg-[var(--glass-bg)] font-bold backdrop-blur-md md:inline-flex",
+                "shadow-[var(--glass-shadow)] transition-[background-color,border-color,box-shadow] duration-200 ease-smooth",
+                "hover:border-gold/45 hover:bg-[var(--glass-bg-hover)] hover:shadow-gold active:scale-[0.97]",
+              )}
             >
-              <UserRound className="me-2 size-4" aria-hidden="true" />
-              {t("panel")}
+              <UserRound className="me-0 size-4 text-gold xl:me-2" aria-hidden="true" />
+              {/* §5B: icon-only pill below xl (saves ~70px at 1024–1279 so
+                  the nav, phone and CTA fit without wrapping); full label
+                  from xl up. aria-label keeps it accessible. */}
+              <span className="hidden xl:inline">{t("panel")}</span>
             </Button>
             <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
               <SheetTrigger asChild>

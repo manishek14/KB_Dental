@@ -266,3 +266,17 @@ model AuthSession {
 
   @@index([accountId, expiresAt])
 }
+
+/// Newsletter subscriber (§7E of the final readiness instruction): the
+/// footer subscription form previously had NO storage and answered 501
+/// honestly. SQLite/Prisma IS available in this stack, so subscriptions are
+/// now persisted for real. Idempotent: the email is unique and re-subscribing
+/// re-activates an existing row instead of failing.
+model NewsletterSubscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  active    Boolean  @default(true)
+  source    String   @default("footer")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
