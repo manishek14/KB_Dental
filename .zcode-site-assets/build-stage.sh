@@ -93,7 +93,7 @@ rm -f "$STAGE/AGENTS.md" "$STAGE/README.md" "$STAGE/README.fa.md" \
   "$STAGE/tailwind.config.ts" "$STAGE/postcss.config.mjs" \
   "$STAGE/components.json" "$STAGE/next.config.ts" \
   "$STAGE/tsconfig.json" "$STAGE/tsconfig.tsbuildinfo" \
-  "$STAGE/bun.lock" "$STAGE/pnpm-lock.yaml"
+  "$STAGE/pnpm-lock.yaml"
 
 # Prisma runtime files: the query engine binary is required at runtime.
 mkdir -p "$STAGE/node_modules/.prisma/client"
