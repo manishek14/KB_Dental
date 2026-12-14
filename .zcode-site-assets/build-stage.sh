@@ -85,7 +85,7 @@ rm -rf "$STAGE/.next/cache" \
   "$STAGE/mini-services" "$STAGE/scripts" "$STAGE/prisma" \
   "$STAGE/db/custom.db" "$STAGE/db/custom.db-journal" \
   "$STAGE/docs" "$STAGE/skills" "$STAGE/src" \
-  "$STAGE/tests" "$STAGE/probe-real.js" "$STAGE/hello2.js"
+  "$STAGE/tests" "$STAGE/probe-real.js" "$STAGE/hello2.js" "$STAGE/dev.log"
 find "$STAGE" -maxdepth 2 \( -name ".env" -o -name ".env.*" \) ! -name "*.example" -delete
 rm -f "$STAGE/AGENTS.md" "$STAGE/README.md" "$STAGE/README.fa.md" \
   "$STAGE/Caddyfile" "$STAGE/Dockerfile" "$STAGE/docker-compose.yml" \
@@ -222,6 +222,132 @@ if [ -n "$STILL" ]; then
 fi
 echo "package completeness: OK"
 
+# ---------------------------------------------------------------------------
+# Dead-weight slim (2026-12-14): the traced tree ships several hundred MB the
+# cloud runtime never touches. Every removal below is evidence-based:
+#
+# 1. @prisma/client/runtime — ~73 MB. The generated client in .prisma/client
+#    was rewritten to require('./vendor-prisma/...'), so the real
+#    @prisma/client package is only a stub whose main entry is default.js
+#    (re-exports .prisma/client/default). Its runtime/ dir is never resolved.
+# 2. vendor-prisma/runtime — only library.js executes under Node SSR
+#    (generated index.js requires ./vendor-prisma/runtime/library.js).
+#    edge.js / wasm engine stubs / query_engine_bg.*.wasm-base64.* (tens of
+#    MB of base64 WASM for OTHER databases) are inert here.
+# 3. @prisma/engines — the generated client loads its query engine from
+#    .prisma/client/libquery_engine-debian-openssl-3.0.x.so.node (guarded
+#    below). Duplicate engine binaries in @prisma/engines are dead weight.
+# 4. @img/sharp-*linuxmusl* — Alpine (musl) binaries; the cloud is Debian
+#    glibc and loads the -linux-x64 loaders only.
+rm -rf "$STAGE/node_modules/@prisma/client/runtime" \
+       "$STAGE/node_modules/@prisma/client/generator-build"
+if [ -d "$STAGE/node_modules/.prisma/client/vendor-prisma/runtime" ]; then
+  (
+    cd "$STAGE/node_modules/.prisma/client/vendor-prisma/runtime"
+    ls | grep -vE '^(library\.js|index\.js|index-browser\.js|index\.d\.ts|package\.json)$' | xargs -r rm -rf
+  )
+fi
+find "$STAGE/node_modules/@prisma/engines" -maxdepth 1 -type f \
+  \( -name '*.so.node' -o -name '*.exe' -o -name '*.dll' \) -delete 2>/dev/null || true
+rm -rf "$STAGE/node_modules/@img/sharp-libvips-linuxmusl-x64" \
+       "$STAGE/node_modules/@img/sharp-linuxmusl-x64"
+
+# ---------------------------------------------------------------------------
+# Orchard Core backend (2026-12-14): the deployment used to point
+# ORCHARD_BASE_URL at the sandbox public edge, which dies on every sandbox
+# recycle (observed: k133pa3kb6x1-d.space-z.ai edge 500 after recycle). The
+# backend is now a SINGLE-FILE self-contained publish (~126 MB compressed
+# bundle) shipped INSIDE the package and bound to 127.0.0.1:3005. All clinic
+# calls are server-to-server from Next API routes, so the backend needs no
+# public exposure. Source: Release publish of the deploy worktree
+# (backend content identical to main — verified git diff 2f4b259..90b22aa).
+ORCHARD_PUBLISH=/home/z/kb-wt/backend/publish-production
+ORCHARD_RECIPES=/home/z/kb-wt/backend/src/Banafsheh.Web/bin/Debug/net8.0/Recipes
+if [ ! -x "$ORCHARD_PUBLISH/Banafsheh.Web" ]; then
+  echo "FATAL: $ORCHARD_PUBLISH/Banafsheh.Web missing — run dotnet publish first"; exit 1
+fi
+mkdir -p "$STAGE/orchard/Recipes"
+cp "$ORCHARD_PUBLISH/Banafsheh.Web" "$STAGE/orchard/Banafsheh.Web"
+cp "$ORCHARD_PUBLISH/appsettings.json" "$STAGE/orchard/appsettings.json"
+[ -f "$ORCHARD_PUBLISH/libe_sqlite3.so" ] && cp "$ORCHARD_PUBLISH/libe_sqlite3.so" "$STAGE/orchard/"
+# Package contract: NO file may exceed 25 MB, and the compressed single-file
+# bundle is ~121 MB. Ship it as 20 MB part files; start.sh reassembles the
+# executable into \$DATA_DIR (writable) before the first boot.
+split -b 20m -d "$STAGE/orchard/Banafsheh.Web" "$STAGE/orchard/Banafsheh.Web.part-"
+rm -f "$STAGE/orchard/Banafsheh.Web"
+PARTS=$(find "$STAGE/orchard" -name 'Banafsheh.Web.part-*' | wc -l)
+[ "$PARTS" -ge 2 ] || { echo "FATAL: orchard exe split produced $PARTS parts"; exit 1; }
+echo "orchard exe shipped as $PARTS parts"
+# ICU globalization libraries (2026-12-14): the cloud container has NO libicu
+# and .NET FailFasts at host init ("Couldn't find a valid ICU package"),
+# killing every clinic call (observed via the temporary /api/diag/orchard
+# route).
+#
+# TWO constraints discovered live:
+# 1. .NET probes ONLY VERSIONED names (libicui18n.so.<major>, descending from
+#    its compiled-in maximum = 72 for .NET 8); unversioned names are ignored.
+# 2. The build machine runs glibc 2.41 — ICU 76 binaries from this distro
+#    require GLIBC_2.38 symbols and cannot dlopen on the cloud (Debian 12,
+#    glibc 2.36). OBSERVED: files staged correctly, probe still failed.
+#
+# => ship Debian 12's libicu72 (72.1-3+deb12u1): glibc ≤2.34-compatible AND
+#    named .72 — exactly the FIRST name .NET 8 probes. libicudata (~31 MB)
+#    ships as 20 MB parts and start.sh reassembles it next to the executable.
+#    Invariant-globalization mode was rejected deliberately: without ICU the
+#    runtime loses the tz database and Asia/Tehran appointment scheduling
+#    breaks. (A invariant last-resort relaunch still exists in start.sh.)
+mkdir -p "$STAGE/orchard/icu"
+ICU72_DIR=/home/z/vendor-icu72
+if [ ! -f "$ICU72_DIR/libicuuc.so.72" ]; then
+  echo "fetching Debian 12 libicu72 (glibc 2.36-compatible) ..."
+  mkdir -p "$ICU72_DIR" /tmp/icu72-extract
+  curl -fsSL -o /tmp/libicu72.deb \
+    "http://deb.debian.org/debian/pool/main/i/icu/libicu72_72.1-3+deb12u1_amd64.deb" \
+    || curl -fsSL -o /tmp/libicu72.deb \
+    "http://deb.debian.org/debian/pool/main/i/icu/libicu72_72.1-3_amd64.deb"
+  dpkg-deb -x /tmp/libicu72.deb /tmp/icu72-extract
+  for f in libicuuc.so.72 libicui18n.so.72 libicudata.so.72; do
+    cp -L "/tmp/icu72-extract/usr/lib/x86_64-linux-gnu/$f" "$ICU72_DIR/$f"
+  done
+fi
+[ -f "$ICU72_DIR/libicuuc.so.72" ] \
+  || { echo "FATAL: vendor-icu72 missing and download failed"; exit 1; }
+cp -L "$ICU72_DIR/libicui18n.so.72" "$STAGE/orchard/icu/libicui18n.so.72"
+cp -L "$ICU72_DIR/libicuuc.so.72" "$STAGE/orchard/icu/libicuuc.so.72"
+cp -L "$ICU72_DIR/libicudata.so.72" "$STAGE/orchard/icu/libicudata.so.72"
+split -b 20m -d "$STAGE/orchard/icu/libicudata.so.72" "$STAGE/orchard/icu/libicudata.so.72.part-"
+rm -f "$STAGE/orchard/icu/libicudata.so.72"
+echo "icu libs shipped: $(ls "$STAGE/orchard/icu" | tr '\n' ' ')"
+[ -d "$ORCHARD_PUBLISH/wwwroot" ] && cp -rL "$ORCHARD_PUBLISH/wwwroot" "$STAGE/orchard/"
+[ -d "$ORCHARD_PUBLISH/Localization" ] && cp -rL "$ORCHARD_PUBLISH/Localization" "$STAGE/orchard/"
+# AutoSetup provisions the site from the Banafsheh.Setup recipe on first boot;
+# without it the site comes up without roles/theme steps. Ship it ONLY as the
+# start.sh copy source (orchard/Recipes): start.sh stages it into the runtime
+# content root. Shipping it at BOTH the application base and the content root
+# made Orchard's SetupService harvest TWO recipes named "Banafsheh.Setup" and
+# AutoSetup crashed with "Sequence contains more than one matching element".
+if [ ! -f "$ORCHARD_RECIPES/Banafsheh.Setup.recipe.json" ]; then
+  echo "FATAL: Banafsheh.Setup.recipe.json missing at $ORCHARD_RECIPES"; exit 1
+fi
+# Ship OUTSIDE orchard/ (base dir): the recipe must exist at EXACTLY ONE
+# runtime location — the staged content root — or Orchard's SetupService
+# harvests TWO recipes named "Banafsheh.Setup" and AutoSetup crashes with
+# "Sequence contains more than one matching element". start.sh copies it
+# from orchard-recipe/ into the content root.
+mkdir -p "$STAGE/orchard-recipe"
+cp "$ORCHARD_RECIPES/Banafsheh.Setup.recipe.json" "$STAGE/orchard-recipe/"
+test -f "$STAGE/orchard/Recipes/Banafsheh.Setup.recipe.json" && rm -rf "$STAGE/orchard/Recipes"
+echo "orchard backend bundled: $(du -sh "$STAGE/orchard" | cut -f1)"
+
+# Turbopack emits hashed external dirs under .next/node_modules as SYMLINKS;
+# the cloud file store does not preserve symlinks (see header), so every
+# linked entry must be materialized into a real directory before packaging.
+find "$STAGE/.next" -type l | while read -r l; do
+  tgt=$(readlink -f "$l")
+  rm -f "$l"
+  if [ -e "$tgt" ]; then cp -rL "$tgt" "$l"; else echo "FATAL: dangling .next symlink -> $tgt"; exit 1; fi
+done
+
 cp .zcode-site-assets/start.sh "$STAGE/start.sh"
 cp .zcode-site-assets/boot-db.mjs "$STAGE/db/boot-db.mjs"
 cp .zcode-site-assets/schema.sql "$STAGE/db/schema.sql"
@@ -235,6 +361,12 @@ echo "largest node_modules entries:"
 du -h --max-depth=1 "$STAGE/node_modules" 2>/dev/null | sort -rh | head -6
 ls "$STAGE/"
 test -f "$STAGE/server.js"
+test -f "$STAGE/orchard/Banafsheh.Web.part-00"
+test -f "$STAGE/orchard/appsettings.json"
+test -f "$STAGE/orchard/icu/libicui18n.so.72"
+test -f "$STAGE/orchard/icu/libicuuc.so.72"
+test -f "$STAGE/orchard/icu/libicudata.so.72.part-00"
+test -f "$STAGE/orchard-recipe/Banafsheh.Setup.recipe.json"
 test -f "$STAGE/node_modules/next/dist/server/next-server.js"
 test -f "$STAGE/node_modules/@swc/helpers/esm/_interop_require_default.js"
 test -f "$STAGE/node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node"
