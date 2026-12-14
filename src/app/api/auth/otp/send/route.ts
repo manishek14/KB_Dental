@@ -161,7 +161,17 @@ export async function POST(request: Request) {
     ok: true,
     data: {
       expiresInSec,
-      ...(data.debugCode ? { devCode: data.debugCode } : {}),
+      // SECURITY (defense in depth, audit P1): devCode is a Development-only
+      // artifact of the Orchard OTP service (OtpIssueResult.DebugCode is
+      // gated on environment.IsDevelopment()). If a production backend were
+      // ever misconfigured with ASPNETCORE_ENVIRONMENT=Development, the
+      // upstream would start returning debugCode — this relay must still
+      // never forward it to browsers outside local development. A test OTP
+      // can therefore never leak through this route in production, even with
+      // a misconfigured backend.
+      ...(data.debugCode && process.env.NODE_ENV === "development"
+        ? { devCode: data.debugCode }
+        : {}),
     },
   });
 }
