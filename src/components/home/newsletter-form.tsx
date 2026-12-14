@@ -99,8 +99,17 @@ export function NewsletterForm() {
         aria-describedby={invalid ? "newsletter-email-error" : undefined}
         placeholder={t("newsletterPlaceholder")}
         className={cn(
-          "h-11 flex-1 border-border/70 bg-background/40 text-foreground transition-[border-color,box-shadow] duration-200",
-          invalid && "border-destructive/60 focus-visible:ring-destructive/30"
+          // §7A/§7B: refined input on the always-dark newsletter strip —
+          // clean translucent surface with a subtle rim (no muddy gray),
+          // readable placeholder/value in both themes (the footer re-scopes
+          // the text tokens via .on-dark-surface), gold focus state.
+          "h-11 flex-1 rounded-xl border border-white/20 bg-white/[0.07] text-foreground",
+          "placeholder:text-white/45",
+          "transition-[border-color,background-color,box-shadow] duration-200",
+          "hover:border-white/30 hover:bg-white/[0.1]",
+          "focus-visible:border-gold/70 focus-visible:bg-white/[0.12] focus-visible:ring-[3px] focus-visible:ring-gold/25",
+          invalid &&
+            "border-destructive/70 focus-visible:border-destructive/70 focus-visible:ring-destructive/30"
         )}
         autoComplete="email"
       />

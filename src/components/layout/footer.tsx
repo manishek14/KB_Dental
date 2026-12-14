@@ -23,7 +23,7 @@ export function Footer() {
   const ts = useTranslations("services");
 
   return (
-    <footer className="relative mt-auto overflow-hidden bg-primary-dark text-foreground">
+    <footer className="on-dark-surface relative mt-auto overflow-hidden bg-primary-dark text-foreground">
       <div
         aria-hidden="true"
         className="divider-gold absolute inset-x-0 top-0"
