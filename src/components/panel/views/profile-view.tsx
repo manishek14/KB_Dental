@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Gift, Pencil, Save, UserRound } from "lucide-react";
+import { Gift, Loader2, Pencil, Save, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PanelPageHeader } from "@/components/panel/panel-ui";
 import type { PanelOverview } from "@/lib/panel-types";
+import { usePanelAction } from "@/lib/panel-api";
 import { panelNumber, panelPhone } from "@/lib/utils/panel-format";
 
 type ProfileForm = {
@@ -43,12 +44,28 @@ const fieldKeys: (keyof ProfileForm)[] = [
   "birthDate",
 ];
 
+/** Backend error contract (api/panel profile.update) → localized message (relative to the "panel" namespace). */
+function profileErrorToKey(error: string): string | null {
+  switch (error) {
+    case "PROFILE_INVALID_EMAIL":
+      return "profile.invalidEmail";
+    case "PROFILE_EMAIL_TAKEN":
+      return "profile.emailTaken";
+    case "PROFILE_PHONE_TAKEN":
+      return "profile.phoneTaken";
+    default:
+      return null;
+  }
+}
+
 export function ProfileView({ data }: { data: PanelOverview }) {
   const t = useTranslations("panel");
   const tc = useTranslations("common");
   const locale = useLocale();
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<ProfileForm>(profileFrom(data.profile));
+  const action = usePanelAction();
+  const saving = action.isPending;
 
   const startEditing = () => {
     setForm(profileFrom(data.profile));
@@ -58,6 +75,26 @@ export function ProfileView({ data }: { data: PanelOverview }) {
   const cancelEditing = () => {
     setForm(profileFrom(data.profile));
     setEditing(false);
+  };
+
+  const save = () => {
+    // REAL persistence: PUT via /api/panel -> Orchard PUT /api/auth/me
+    // (PatientProfileRecord). The success toast fires ONLY after the
+    // backend confirms; the invalidated query refetches the stored values
+    // so they survive a refresh.
+    action.mutate(
+      { type: "profile.update", fullName: form.fullName, email: form.email },
+      {
+        onSuccess: () => {
+          setEditing(false);
+          toast.success(t("profile.savedToast"));
+        },
+        onError: (error: Error) => {
+          const key = profileErrorToKey(error.message);
+          toast.error(key ? t(key) : t("profile.saveFailed"));
+        },
+      }
+    );
   };
 
   const initial = data.profile.fullName.trim()[0];
@@ -126,38 +163,50 @@ export function ProfileView({ data }: { data: PanelOverview }) {
           </CardHeader>
           <CardContent className="space-y-5 p-6 pt-0">
             <div className="grid gap-4 sm:grid-cols-2">
-              {fieldKeys.map((key) => (
-                <div key={key} className="space-y-2">
-                  <Label htmlFor={`profile-${key}`}>
-                    {t(`profile.fields.${key}`)}
-                  </Label>
-                  <Input
-                    id={`profile-${key}`}
-                    value={form[key]}
-                    disabled={!editing}
-                    dir={key === "fullName" ? undefined : "ltr"}
-                    onChange={(e) =>
-                      setForm((prev) => ({ ...prev, [key]: e.target.value }))
-                    }
-                    className="bg-background/60"
-                  />
-                </div>
-              ))}
+              {fieldKeys.map((key) => {
+                // Only fullName + email are persisted by the Orchard profile
+                // API; phone (needs SMS re-verification through the clinic),
+                // nationalId and birthDate are clinic-managed and stay
+                // read-only instead of pretending to save.
+                const readOnly = key !== "fullName" && key !== "email";
+                return (
+                  <div key={key} className="space-y-2">
+                    <Label htmlFor={`profile-${key}`}>
+                      {t(`profile.fields.${key}`)}
+                    </Label>
+                    <Input
+                      id={`profile-${key}`}
+                      value={form[key]}
+                      disabled={!editing || readOnly || saving}
+                      dir={key === "fullName" ? undefined : "ltr"}
+                      onChange={(e) =>
+                        setForm((prev) => ({ ...prev, [key]: e.target.value }))
+                      }
+                      className="bg-background/60"
+                    />
+                  </div>
+                );
+              })}
             </div>
+            <p className="text-xs text-muted-foreground">
+              {t("profile.readonlyHint")}
+            </p>
             {editing && (
               <div className="flex flex-wrap justify-end gap-2.5">
-                <Button variant="ghost" onClick={cancelEditing}>
+                <Button variant="ghost" onClick={cancelEditing} disabled={saving}>
                   {tc("cancel")}
                 </Button>
                 <Button
                   variant="gold"
-                  onClick={() => {
-                    setEditing(false);
-                    toast.success(t("profile.savedToast"));
-                  }}
+                  onClick={save}
+                  disabled={saving}
                 >
-                  <Save className="me-2 size-4" aria-hidden="true" />
-                  {t("profile.save")}
+                  {saving ? (
+                    <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <Save className="me-2 size-4" aria-hidden="true" />
+                  )}
+                  {saving ? t("profile.saving") : t("profile.save")}
                 </Button>
               </div>
             )}

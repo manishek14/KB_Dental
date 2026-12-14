@@ -16,12 +16,19 @@ Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Support", "src\Mo
 EndProject
 Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Payment", "src\Modules\Banafsheh.Payment\Banafsheh.Payment.csproj", "{8590DF99-8B6D-4C04-AC36-A6212F0932AC}"
 EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Banafsheh.Tests", "tests\Banafsheh.Tests\Banafsheh.Tests.csproj", "{36432413-ABF0-440B-8C04-BDC6106478A9}"
+EndProject
+
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
 		Release|Any CPU = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{36432413-ABF0-440B-8C04-BDC6106478A9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{36432413-ABF0-440B-8C04-BDC6106478A9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{36432413-ABF0-440B-8C04-BDC6106478A9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{36432413-ABF0-440B-8C04-BDC6106478A9}.Release|Any CPU.Build.0 = Release|Any CPU
 		{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F37F21FD-CFC3-4B5C-9307-D76F73DF3DA1}.Release|Any CPU.ActiveCfg = Release|Any CPU

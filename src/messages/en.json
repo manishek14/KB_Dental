@@ -246,7 +246,8 @@
     "preventive": {
       "name": "Scaling & prevention",
       "description": "Scaling, fluoride therapy and periodic check-ups for lasting oral health."
-    }
+    },
+    "unavailable": "The services list is temporarily unavailable — the clinic backend could not be reached, or no service has been published yet. Please check back later."
   },
   "why": {
     "experts": {
@@ -779,7 +780,14 @@
         "changeHint": "To reschedule, call the front desk or send a message from the support section.",
         "noUpcoming": "No upcoming appointment — book a new one from quick actions.",
         "changeBook": "Book a new time",
-        "changeSupport": "Send a reschedule request via Support"
+        "changeSupport": "Send a reschedule request via Support",
+"changeConfirmTitle": "Reschedule appointment",
+        "changeConfirmBody": "To reschedule, the current appointment will be cancelled (clinic cancellation policy and refund rules apply) and you will be taken to the booking form for the new slot. Continue?",
+        "changeConfirmCancel": "Keep appointment",
+        "changeConfirmAccept": "Cancel & rebook",
+        "changeCancelledToast": "Current appointment cancelled; pick your new slot now.",
+        "changeFailed": "Cancelling the appointment failed; please retry or contact the front desk.",
+        "changeTooLate": "Less than 60 minutes remain before this appointment — it can no longer be cancelled online; please call the front desk."
       },
       "quick": {
         "title": "Quick actions",
@@ -898,7 +906,13 @@
         "email": "Email",
         "nationalId": "National ID",
         "birthDate": "Date of birth"
-      }
+      },
+      "saving": "Saving…",
+      "saveFailed": "Saving your profile failed; changes were NOT stored.",
+      "invalidEmail": "The email address is not valid.",
+      "emailTaken": "This email is already used by another account.",
+      "phoneTaken": "This phone number is already in use.",
+      "readonlyHint": "Phone changes require SMS re-verification; national ID and birth date can only be edited by the clinic front desk."
     },
     "settings": {
       "title": "Settings",
@@ -1019,5 +1033,8 @@
       "AUTH_ACCOUNT_NOT_VERIFIED": "Your account is not verified yet; verify the code first.",
       "AUTH_ALREADY_VERIFIED": "This account is already verified; please sign in."
     }
+  },
+  "doctors": {
+    "unavailable": "The doctors list is temporarily unavailable — the clinic backend could not be reached, or no doctor has been published yet. Please check back later."
   }
 }

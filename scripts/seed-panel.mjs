@@ -1,10 +1,43 @@
 /**
- * Seeds demo data for the Banafsheh patient panel.
- * Run: node scripts/seed-panel.mjs
+ * Seeds DEMO data for the Banafsheh patient panel — DEVELOPMENT ONLY.
+ *
+ * P0 guard rails (audit: "no demo content in production"):
+ *  1. Production is HARD-BLOCKED: this script exits with an error when
+ *     NODE_ENV=production, even if DEMO_SEED=true is set.
+ *  2. Every other run requires an explicit DEMO_SEED=true — nothing runs
+ *     "by accident".
+ *  3. It NEVER wipes whole tables. Deletion is scoped to the demo patient
+ *     this seed itself owns (phone 09123456789 + full name marker), so real
+ *     patients that were created through the app or the Orchard sync are
+ *     untouched. Nothing outside the seeded demo records is deleted.
+ *  4. Every decision is logged (seed started / skipped + reason).
+ *
+ * Run: DEMO_SEED=true node scripts/seed-panel.mjs
  */
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
+
+const NODE_ENV = (process.env.NODE_ENV ?? "").toLowerCase();
+const DEMO_SEED = (process.env.DEMO_SEED ?? "").toLowerCase();
+const DEMO_PHONE = "09123456789"; // the ONLY record owner this script may touch
+
+if (NODE_ENV === "production") {
+  console.error(
+    "[seed-panel] BLOCKED: production database protection. This script seeds " +
+      "fictional demo data and must never run against a production database " +
+      "(NODE_ENV=production), even with DEMO_SEED=true."
+  );
+  process.exit(1);
+}
+
+if (DEMO_SEED !== "true") {
+  console.error(
+    "[seed-panel] BLOCKED: demo seeding requires an explicit opt-in. " +
+      "Re-run with DEMO_SEED=true (development only)."
+  );
+  process.exit(1);
+}
 
 const HOUR = 3600_000;
 const DAY = 24 * HOUR;
@@ -17,18 +50,32 @@ function at(days, hour, minute = 0) {
 }
 
 async function main() {
-  // Clear previous panel data (panel tables are exclusively demo-owned).
-  await db.panelAppointment.deleteMany();
-  await db.panelInvoice.deleteMany();
-  await db.panelMessage.deleteMany();
-  await db.panelTreatmentSession.deleteMany();
-  await db.panelSettings.deleteMany();
-  await db.panelPatient.deleteMany();
+  console.log(
+    `[seed-panel] STARTED (NODE_ENV=${NODE_ENV || "unset"}, DEMO_SEED=true) — ` +
+      `demo data is scoped to the seeded patient ${DEMO_PHONE} only.`
+  );
+
+  // ---- Scoped cleanup: ONLY the demo patient this script owns -------------
+  // (No blanket deleteMany(): real patient rows are never touched.)
+  const previous = await db.panelPatient.findMany({
+    where: { phone: DEMO_PHONE },
+    select: { id: true, fullName: true },
+  });
+
+  for (const old of previous) {
+    await db.panelAppointment.deleteMany({ where: { patientId: old.id } });
+    await db.panelInvoice.deleteMany({ where: { patientId: old.id } });
+    await db.panelMessage.deleteMany({ where: { patientId: old.id } });
+    await db.panelTreatmentSession.deleteMany({ where: { patientId: old.id } });
+    await db.panelSettings.deleteMany({ where: { patientId: old.id } });
+    await db.panelPatient.delete({ where: { id: old.id } });
+    console.log(`[seed-panel] removed previous demo rows of "${old.fullName}" (${DEMO_PHONE})`);
+  }
 
   const patient = await db.panelPatient.create({
     data: {
       fullName: "سارا محمدی",
-      phone: "09123456789",
+      phone: DEMO_PHONE,
       email: "sara.mohammadi@example.com",
       nationalId: "0061234567",
       birthDate: "1372/04/15",
@@ -208,12 +255,12 @@ async function main() {
     },
   });
 
-  console.log("Panel seed complete for patient:", patient.fullName);
+  console.log(`[seed-panel] COMPLETE for demo patient: ${patient.fullName} (${DEMO_PHONE})`);
 }
 
 main()
   .catch((err) => {
-    console.error(err);
+    console.error("[seed-panel] FAILED:", err.message);
     process.exit(1);
   })
   .finally(() => db.$disconnect());

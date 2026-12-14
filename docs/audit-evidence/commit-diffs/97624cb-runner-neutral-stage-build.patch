@@ -1,0 +1,30 @@
+From 97624cbd9282b066c1ba8c640622f355969b9f7c Mon Sep 17 00:00:00 2001
+From: mani shekofteh <96682900+manishek14@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 08:36:47 +0000
+Subject: [PATCH] build(stage): runner-neutral npm build in ZCode stage script
+ (pnpm-migration coordination, P0-1 follow-up)
+
+---
+ .zcode-site-assets/build-stage.sh | 6 +++++-
+ 1 file changed, 5 insertions(+), 1 deletion(-)
+
+diff --git a/.zcode-site-assets/build-stage.sh b/.zcode-site-assets/build-stage.sh
+index bfa86c1..48b2627 100644
+--- a/.zcode-site-assets/build-stage.sh
++++ b/.zcode-site-assets/build-stage.sh
+@@ -19,7 +19,11 @@ cd /home/z/my-project
+ 
+ STAGE=/home/z/kb-dental-stage
+ 
+-bun run build
++# Runner-neutral build (pnpm-migration coordination, P0-1): npm ships with
++# Node everywhere, so the stage build never depends on bun or pnpm binaries
++# being installed. It only RUNS package.json scripts; whichever package
++# manager installed node_modules keeps working unchanged.
++npm run build
+ 
+ rm -rf "$STAGE"
+ mkdir -p "$STAGE/db"
+-- 
+2.47.3
+

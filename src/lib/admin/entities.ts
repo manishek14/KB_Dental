@@ -5,6 +5,15 @@ import { db } from "@/lib/db";
  * Registry of Orchard-style content entities exposed through the admin API.
  * Each entry maps a URL entity name to its Prisma delegate and the Zod
  * schemas used for create / update payloads.
+ *
+ * P1 (single source of truth): "services" and "doctors" are DELIBERATELY
+ * absent — clinic services and doctors live ONLY in Orchard and are managed
+ * through the Orchard-backed /api/admin/clinic/{services,doctors} proxy
+ * routes. This generic Prisma registry must never become a parallel data
+ * source for them (the old Prisma ContentService/ContentDoctor rows are
+ * legacy read-only data kept for the one-way migration script).
+ * News, gallery and contact messages stay Prisma-managed per the current
+ * architecture.
  */
 
 type Delegate = {
@@ -24,36 +33,6 @@ const slugSchema = z
 
 const orderField = z.coerce.number().int().min(0).max(999);
 const publishedField = z.boolean();
-
-const serviceCreateSchema = z.object({
-  slug: slugSchema,
-  titleFa: z.string().min(1),
-  titleEn: z.string().min(1),
-  titleAr: z.string().min(1),
-  descFa: z.string().min(1),
-  descEn: z.string().min(1),
-  descAr: z.string().min(1),
-  icon: z.string().min(1).max(40).default("Sparkles"),
-  durationMin: z.coerce.number().int().positive().max(600).nullable().optional(),
-  order: orderField.default(0),
-  published: publishedField.default(true),
-});
-
-const doctorCreateSchema = z.object({
-  slug: slugSchema,
-  nameFa: z.string().min(1),
-  nameEn: z.string().min(1),
-  nameAr: z.string().min(1),
-  specialtyFa: z.string().min(1),
-  specialtyEn: z.string().min(1),
-  specialtyAr: z.string().min(1),
-  bioFa: z.string().min(1),
-  bioEn: z.string().min(1),
-  bioAr: z.string().min(1),
-  image: z.string().min(1).max(200),
-  order: orderField.default(0),
-  published: publishedField.default(true),
-});
 
 const articleCreateSchema = z.object({
   slug: slugSchema,
@@ -98,16 +77,6 @@ type AdminEntityConfig = {
 };
 
 export const adminEntities = {
-  services: {
-    delegate: db.contentService as unknown as Delegate,
-    create: serviceCreateSchema,
-    update: serviceCreateSchema.partial(),
-  },
-  doctors: {
-    delegate: db.contentDoctor as unknown as Delegate,
-    create: doctorCreateSchema,
-    update: doctorCreateSchema.partial(),
-  },
   news: {
     delegate: db.contentArticle as unknown as Delegate,
     create: articleCreateSchema,

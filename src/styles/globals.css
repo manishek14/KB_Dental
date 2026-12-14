@@ -470,6 +470,21 @@
   }
 }
 
+/* Hero slide progress line: fills 0 -> 1 over the autoplay duration
+   (the element sets animation-duration to AUTOPLAY_MS and flips
+   animation-play-state when paused, so the bar stays in sync with the
+   autoplay timer). The transform-origin is set by the component
+   (left in LTR / right in RTL) so the fill always grows from the
+   reading-flow start edge. */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
 /* Gentle floating motion for decorative elements */
 @keyframes float-soft {
   0%,
@@ -540,6 +555,11 @@
   /* Freeze the Ken Burns zoom in place when autoplay is paused/stopped */
   .animate-ken-burns.ken-burns-paused {
     animation-play-state: paused;
+  }
+
+  /* Hero slide progress fill: duration + play-state are inline styles */
+  .animate-hero-progress {
+    animation: hero-progress linear forwards;
   }
 
   .animate-float-soft {

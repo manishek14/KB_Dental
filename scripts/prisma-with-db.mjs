@@ -20,15 +20,23 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
-const repoRoot = path.resolve(new URL("..", import.meta.url).pathname);
+// Repo root, derived from THIS FILE's location (P2 fix: NOT process.cwd()).
+// The launcher must reach the same database no matter which directory it is
+// invoked from (repo root, scripts/, a CI workspace root, a scheduler cron
+// dir …). Anchoring to the file location makes `file:` URLs deterministic.
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 function resolvedDatabaseUrl() {
   const raw = process.env.DATABASE_URL || "";
   if (!raw.startsWith("file:")) return raw;
   const filePath = raw.slice("file:".length);
   if (path.isAbsolute(filePath)) return raw;
-  return `file:${path.resolve(process.cwd(), filePath)}`;
+  // Relative file: URLs are anchored to the REPO ROOT — the same anchor
+  // src/lib/db.ts uses for the runtime client — so `file:./db/custom.db`
+  // resolves identically from any working directory.
+  return `file:${path.resolve(repoRoot, filePath)}`;
 }
 
 const prismaCli = path.join(repoRoot, "node_modules", "prisma", "build", "index.js");

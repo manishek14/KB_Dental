@@ -24,6 +24,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useState } from "react";
+import { toast } from "sonner";
 import { clinicContact } from "@/lib/utils/constants";
 import { Button } from "@/components/ui/button";
 import {
@@ -32,8 +34,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AppointmentsTable } from "@/components/panel/appointments-table";
+import { usePanelAction } from "@/lib/panel-api";
 import {
   PanelEmpty,
   PanelPageHeader,
@@ -74,6 +87,11 @@ export function DashboardView({
   const t = useTranslations("panel");
   const locale = useLocale();
   const BackIcon = getDirection(locale) === "rtl" ? ArrowRight : ArrowLeft;
+  // REAL reschedule flow (P1): the "change" button cancels the upcoming
+  // appointment through the backend (Orchard policy + refund rules apply)
+  // and then opens the booking form for the replacement slot. No fake toast.
+  const action = usePanelAction();
+  const [confirmingChange, setConfirmingChange] = useState(false);
 
   const firstName = data.profile.fullName.trim().split(/\s+/)[0];
   const now = Date.now();
@@ -248,15 +266,14 @@ export function DashboardView({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  {/* Reschedule (audit §8E): no decorative buttons. The old
-                      button only fired a toast; now it opens a menu whose
-                      EVERY item performs a real operation — booking a new
-                      slot through the booking flow, or opening the support
-                      view where a reschedule message can actually be sent
-                      (the phone path stays available via the header). */}
+                  {/* Reschedule (audit §8E + P1): the change menu's first item
+                      performs the REAL cancellation (backend call, Orchard
+                      cancellation policy + refund rules apply) and then opens
+                      the booking form for the replacement slot; the second
+                      item routes to support for a manual reschedule message. */}
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button variant="gold">
+                      <Button variant="gold" disabled={action.isPending}>
                         <CalendarClock className="me-2 size-4" aria-hidden="true" />
                         {t("dashboard.next.change")}
                       </Button>
@@ -266,7 +283,8 @@ export function DashboardView({
                       className="w-64 data-[state=open]:animate-menu-spring-in data-[state=closed]:animate-menu-spring-out"
                     >
                       <DropdownMenuItem
-                        onClick={onBook}
+                        onClick={() => setConfirmingChange(true)}
+                        disabled={action.isPending}
                         className="gap-2.5 py-2.5"
                       >
                         <CalendarPlus className="size-4 text-gold" aria-hidden="true" />
@@ -437,6 +455,50 @@ export function DashboardView({
           </CardContent>
         </Card>
       </div>
+
+      {/* Reschedule = cancel (real backend call, Orchard policy applies) + rebook */}
+      <AlertDialog open={confirmingChange} onOpenChange={setConfirmingChange}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("dashboard.next.changeConfirmTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("dashboard.next.changeConfirmBody")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={action.isPending}>
+              {t("dashboard.next.changeConfirmCancel")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              disabled={action.isPending}
+              onClick={(event) => {
+                event.preventDefault(); // keep the dialog open until the backend answers
+                if (!next) return;
+                action.mutate(
+                  { type: "appointment.cancel", id: next.id },
+                  {
+                    onSuccess: () => {
+                      setConfirmingChange(false);
+                      toast.success(t("dashboard.next.changeCancelledToast"));
+                      onBook(); // open the real booking form for the replacement
+                    },
+                    onError: (error: Error) => {
+                      setConfirmingChange(false);
+                      const key =
+                        error.message === "APPOINTMENT_TOO_LATE"
+                          ? "dashboard.next.changeTooLate"
+                          : "dashboard.next.changeFailed";
+                      toast.error(t(key));
+                    },
+                  }
+                );
+              }}
+            >
+              {t("dashboard.next.changeConfirmAccept")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

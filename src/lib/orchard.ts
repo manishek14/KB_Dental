@@ -133,6 +133,29 @@ export interface OrchardMutationResult<T> {
   error?: string | null;
 }
 
+export interface OrchardLinkableUser {
+  userId: string;
+  userName: string;
+  email: string | null;
+}
+
+/**
+ * Orchard accounts that may be linked to a Doctor content item
+ * (ManageClinic-guarded). Used by the admin doctor form's account picker so
+ * operators choose a REAL account instead of typing a raw LinkedUserId, and
+ * by the migration script to validate its --doctor-user-map entries.
+ */
+export async function getOrchardLinkableUsers(): Promise<OrchardLinkableUser[]> {
+  const token = await login();
+  if (!token) return [];
+
+  const data = await orchardGet<OrchardLinkableUser[]>(
+    "/api/clinic/admin/users/linkable",
+    token.accessToken,
+  );
+  return Array.isArray(data) ? data : [];
+}
+
 async function orchardSend<T>(
   method: "POST" | "PUT" | "PATCH" | "DELETE",
   path: string,

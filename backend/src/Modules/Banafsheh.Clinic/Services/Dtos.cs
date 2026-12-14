@@ -24,7 +24,8 @@ public record ServiceDto(
     string? DescEn,
     string? DescAr,
     int? Order,
-    bool Published);
+    bool Published,
+    string? LegacySourceId = null);
 
 public record DoctorDto(
     string ContentItemId,
@@ -46,7 +47,8 @@ public record DoctorDto(
     string? BioEn,
     string? BioAr,
     int? Order,
-    bool Published);
+    bool Published,
+    string? LegacySourceId = null);
 
 public record WorkingHourDto(int DayOfWeek, int StartMinutes, int EndMinutes, bool IsEnabled = true);
 
@@ -61,7 +63,8 @@ public record ServiceInput(
     string? ShortDescriptionEn,
     string? ShortDescriptionAr,
     int Order,
-    bool Published)
+    bool Published,
+    string? LegacySourceId = null)
 {
     /// <summary>Compact constructor: legacy clients may omit the newer fields.</summary>
     public ServiceInput(
@@ -90,7 +93,8 @@ public record DoctorInput(
     string? BioEn,
     string? BioAr,
     int Order,
-    bool Published)
+    bool Published,
+    string? LegacySourceId = null)
 {
     /// <summary>Compact constructor: legacy clients may omit the newer fields.</summary>
     public DoctorInput(

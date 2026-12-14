@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Loader2, Save } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
+import type { OrchardLinkableUser } from "@/lib/orchard";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -21,6 +22,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
+  SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -547,11 +549,9 @@ export function ContentEditor({
           {config.linkedUser ? (
             <div className="flex flex-col gap-2">
               <Label htmlFor="editor-linkedUserId">{t("linkedUserId")}</Label>
-              <Input
-                id="editor-linkedUserId"
-                dir="ltr"
+              <LinkedUserPicker
                 value={String(values.linkedUserId ?? "")}
-                onChange={(e) => setValue("linkedUserId", e.target.value)}
+                onChange={(id) => setValue("linkedUserId", id)}
               />
               <p className="text-xs text-muted-foreground">{t("linkedUserIdHint")}</p>
             </div>
@@ -734,5 +734,66 @@ export function ContentEditor({
         </Link>
       </div>
     </div>
+  );
+}
+
+/**
+ * Doctor account picker (P0 remediation): lists REAL Orchard accounts from
+ * the ManageClinic-guarded /api/admin/clinic/linkable-users proxy instead of
+ * accepting a raw LinkedUserId string. The backend validates the chosen id
+ * on every save (400 linked_user_not_found), and a doctor without a linked
+ * account is clearly non-bookable.
+ */
+function LinkedUserPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+}) {
+  const [users, setUsers] = useState<OrchardLinkableUser[] | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/admin/clinic/linkable-users")
+      .then((res) => (res.ok ? res.json() : { data: [] }))
+      .then((payload: { data?: OrchardLinkableUser[] }) => {
+        if (alive) setUsers(Array.isArray(payload?.data) ? payload.data : []);
+      })
+      .catch(() => {
+        if (alive) setUsers([]);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const noneValue = "__none__";
+  const known = users?.some((u) => u.userId === value) ?? false;
+
+  return (
+    <Select
+      value={value && known ? value : value ? "__stale__" : noneValue}
+      onValueChange={(next) => onChange(next === noneValue || next === "__stale__" ? "" : next)}
+      disabled={users === null}
+    >
+      <SelectTrigger id="editor-linkedUserId" dir="ltr" className="w-full">
+        <SelectValue
+          placeholder={users === null ? "…" : undefined}
+        />
+      </SelectTrigger>
+      <SelectContent className="max-h-64 overflow-y-auto">
+        <SelectItem value={noneValue}>—</SelectItem>
+        {value && !known ? (
+          <SelectItem value="__stale__">{value}</SelectItem>
+        ) : null}
+        {(users ?? []).map((user) => (
+          <SelectItem key={user.userId} value={user.userId}>
+            {user.userName}
+            {user.email ? ` · ${user.email}` : ""}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }

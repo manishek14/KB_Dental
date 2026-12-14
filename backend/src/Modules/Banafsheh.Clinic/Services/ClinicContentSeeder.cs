@@ -2,6 +2,7 @@ using Banafsheh.Clinic.Models;
 using Banafsheh.Shared;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
@@ -16,11 +17,18 @@ namespace Banafsheh.Clinic.Services;
 
 /// <summary>
 /// Seeds demo clinic content (services, doctors, doctor accounts and weekly
-/// schedules) when the tenant shell activates. Running this as an
-/// <see cref="IModularTenantEvents"/> activation hook — instead of inside a
-/// data migration — guarantees every Orchard core table (ContentItemIndex,
-/// Users, roles …) already exists, regardless of recipe/migration ordering.
-/// All checks are idempotent, so re-running on every restart is safe.
+/// schedules) when the tenant shell activates — ONLY when the demo seed gate
+/// (<see cref="DemoSeedGuard"/>) allows it: Development by default, or an
+/// explicit Banafsheh__Seeding__DemoData=true override.
+///
+/// Production never fabricates clinic content: if the services/doctors lists
+/// are empty in Production they stay empty and the real clinic content must
+/// be entered through the admin panel (or the Orchard migration script).
+/// Running this as an <see cref="IModularTenantEvents"/> activation hook —
+/// instead of inside a data migration — guarantees every Orchard core table
+/// (ContentItemIndex, Users, roles …) already exists, regardless of
+/// recipe/migration ordering. All checks are idempotent, so re-running on
+/// every restart is safe.
 /// </summary>
 public class ClinicContentSeeder : IModularTenantEvents
 {
@@ -34,6 +42,8 @@ public class ClinicContentSeeder : IModularTenantEvents
     private readonly IContentManager _contentManager;
     private readonly ISession _session;
     private readonly UserManager<IUser> _userManager;
+    private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
+    private readonly IHostEnvironment _environment;
     private readonly ILogger<ClinicContentSeeder> _logger;
 
     public ClinicContentSeeder(
@@ -41,11 +51,14 @@ public class ClinicContentSeeder : IModularTenantEvents
         ISession session,
         UserManager<IUser> userManager,
         Microsoft.Extensions.Configuration.IConfiguration configuration,
+        IHostEnvironment environment,
         ILogger<ClinicContentSeeder> logger)
     {
         _contentManager = contentManager;
         _session = session;
         _userManager = userManager;
+        _configuration = configuration;
+        _environment = environment;
         _logger = logger;
         _doctorUserPassword = ResolveSeededPassword(
             configuration, "Banafsheh:Seeding:DoctorUserPassword");
@@ -84,6 +97,23 @@ public class ClinicContentSeeder : IModularTenantEvents
 
     public async Task ActivatedAsync()
     {
+        // ---- Demo seed gate (P0): production must never fabricate content.
+        // Explicit override Banafsheh__Seeding__DemoData=true|false wins over
+        // the environment default (Development only).
+        var explicitFlag = _configuration[DemoSeedGuard.ConfigKey];
+        var demoSeedingEnabled = DemoSeedGuard.IsEnabled(_configuration, _environment);
+        if (!demoSeedingEnabled)
+        {
+            _logger.LogInformation(
+                "Clinic content seeding SKIPPED: demo seed gate disabled (environment: {Environment}, " +
+                    "{ConfigKey}: {ConfiguredValue}). Empty services/doctors lists are left empty — " +
+                    "enter real clinic content via the admin panel or the migration script.",
+                _environment.EnvironmentName,
+                DemoSeedGuard.ConfigKey,
+                string.IsNullOrWhiteSpace(explicitFlag) ? "(unset)" : explicitFlag);
+            return;
+        }
+
         try
         {
             var hasServices = await _session.Query<ContentItem, ContentItemIndex>(x =>
@@ -96,8 +126,19 @@ public class ClinicContentSeeder : IModularTenantEvents
 
             if (hasServices && hasDoctors)
             {
+                _logger.LogDebug(
+                    "Clinic content seeding skipped: services and doctors already exist (demo seed gate: enabled, environment: {Environment}).",
+                    _environment.EnvironmentName);
                 return;
             }
+
+            _logger.LogInformation(
+                "Clinic demo content seeding STARTED (demo seed gate: enabled — {ConfigKey}={ConfiguredValue}, environment: {Environment}; " +
+                    "missing: {Missing}).",
+                DemoSeedGuard.ConfigKey,
+                string.IsNullOrWhiteSpace(explicitFlag) ? "(unset, Development default)" : explicitFlag,
+                _environment.EnvironmentName,
+                (hasServices ? "" : "services ") + (hasDoctors ? "" : "doctors").Trim());
 
             if (!hasServices)
             {

@@ -1,0 +1,41 @@
+From 4dd9f3fe1b567aa3005b3fc87e5fb6c36a202476 Mon Sep 17 00:00:00 2001
+From: mani shekofteh <96682900+manishek14@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 09:08:42 +0000
+Subject: [PATCH] =?UTF-8?q?fix(deploy):=20regenerate=20cloud=20SQLite=20sc?=
+ =?UTF-8?q?hema=20from=20merged=20Prisma=20schema=20=E2=80=94=20adds=20Pan?=
+ =?UTF-8?q?elPatient.orchardUserId=20+=20Orchard=20sync=20columns=20(P1=20?=
+ =?UTF-8?q?profile=20persistence=20would=20500=20in=20cloud;=20caught=20by?=
+ =?UTF-8?q?=20stage=20browser=20verification)?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+---
+ .zcode-site-assets/schema.sql | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/.zcode-site-assets/schema.sql b/.zcode-site-assets/schema.sql
+index e680537..977744e 100644
+--- a/.zcode-site-assets/schema.sql
++++ b/.zcode-site-assets/schema.sql
+@@ -27,6 +27,7 @@ CREATE TABLE "PanelPatient" (
+     "nationalId" TEXT NOT NULL,
+     "birthDate" TEXT NOT NULL,
+     "loyaltyPoints" INTEGER NOT NULL DEFAULT 0,
++    "orchardUserId" TEXT,
+     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+ );
+ 
+@@ -222,6 +223,9 @@ CREATE TABLE "AuthSession" (
+ -- CreateIndex
+ CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+ 
++-- CreateIndex
++CREATE UNIQUE INDEX "PanelPatient_orchardUserId_key" ON "PanelPatient"("orchardUserId");
++
+ -- CreateIndex
+ CREATE UNIQUE INDEX "PanelAppointment_code_key" ON "PanelAppointment"("code");
+ 
+-- 
+2.47.3
+

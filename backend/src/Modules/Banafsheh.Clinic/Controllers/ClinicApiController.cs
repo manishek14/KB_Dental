@@ -2,7 +2,9 @@ using Banafsheh.Clinic.Services;
 using Banafsheh.Clinic.Security;
 using Banafsheh.Shared;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using OrchardCore.Users;
 using System.Globalization;
 
 namespace Banafsheh.Clinic.Controllers;
@@ -20,15 +22,18 @@ public class ClinicApiController : ControllerBase
     private readonly IClinicService _clinicService;
     private readonly Banafsheh.Shared.Abstractions.ITimeSlotService _timeSlotService;
     private readonly IAuthorizationService _authorizationService;
+    private readonly UserManager<IUser> _userManager;
 
     public ClinicApiController(
         IClinicService clinicService,
         Banafsheh.Shared.Abstractions.ITimeSlotService timeSlotService,
-        IAuthorizationService authorizationService)
+        IAuthorizationService authorizationService,
+        UserManager<IUser> userManager)
     {
         _clinicService = clinicService;
         _timeSlotService = timeSlotService;
         _authorizationService = authorizationService;
+        _userManager = userManager;
     }
 
     // ----- Services -----
@@ -116,6 +121,10 @@ public class ClinicApiController : ControllerBase
     {
         if (!await IsStaffAsync()) return Forbid();
         if (string.IsNullOrWhiteSpace(input.FullName)) return BadRequest(new { error = "name_required" });
+        if (!await _clinicService.ValidateLinkedUserAsync(input.LinkedUserId))
+        {
+            return BadRequest(new { error = "linked_user_not_found" });
+        }
         var doctor = await _clinicService.CreateDoctorAsync(input);
         return Ok(doctor);
     }
@@ -125,6 +134,10 @@ public class ClinicApiController : ControllerBase
     public async Task<IActionResult> UpdateDoctor(string contentItemId, [FromBody] DoctorInput input)
     {
         if (!await IsStaffAsync()) return Forbid();
+        if (!await _clinicService.ValidateLinkedUserAsync(input.LinkedUserId))
+        {
+            return BadRequest(new { error = "linked_user_not_found" });
+        }
         var doctor = await _clinicService.UpdateDoctorAsync(contentItemId, input);
         return doctor is null ? NotFound(new { error = "not_found" }) : Ok(doctor);
     }
@@ -138,6 +151,37 @@ public class ClinicApiController : ControllerBase
             ? Ok(new { ok = true })
             : NotFound(new { error = "not_found" });
     }
+
+    /// <summary>
+    /// Orchard accounts that can be linked to a Doctor content item
+    /// (ManageClinic-guarded). Feeds the admin doctor form's account picker
+    /// so operators select a REAL account instead of typing a raw
+    /// LinkedUserId; the migration script also validates its
+    /// --doctor-user-map entries against this list.
+    /// </summary>
+    [HttpGet("admin/users/linkable")]
+    [Authorize(AuthenticationSchemes = BanafshehAuthConstants.JwtScheme)]
+    public async Task<IActionResult> GetLinkableUsers()
+    {
+        if (!await IsStaffAsync()) return Forbid();
+
+        var users = new List<LinkableUserDto>();
+        foreach (var user in _userManager.Users)
+        {
+            var userId = _userManager.GetUserIdAsync(user).GetAwaiter().GetResult();
+            var email = await _userManager.GetEmailAsync(user);
+            users.Add(new LinkableUserDto(userId, user.UserName ?? string.Empty, email));
+
+            if (users.Count >= 500)
+            {
+                break; // admin panel scale guard
+            }
+        }
+
+        return Ok(users.OrderBy(u => u.UserName, StringComparer.OrdinalIgnoreCase));
+    }
+
+    private sealed record LinkableUserDto(string UserId, string UserName, string? Email);
 
     // ----- Working hours -----
 

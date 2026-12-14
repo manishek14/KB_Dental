@@ -43,6 +43,11 @@ model PanelPatient {
   nationalId    String
   birthDate     String
   loyaltyPoints Int      @default(0)
+  // Orchard account that OWNS this record (P1 audit: ownership is controlled
+  // by the authenticated Orchard user id, not merely the phone number). Set
+  // when a signed-in account claims the record; afterwards only that account
+  // may read/write it. Nullable = legacy row not yet claimed.
+  orchardUserId String?  @unique
   createdAt     DateTime @default(now())
 
   appointments PanelAppointment[]
