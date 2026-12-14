@@ -19,7 +19,11 @@ cd /home/z/my-project
 
 STAGE=/home/z/kb-dental-stage
 
-bun run build
+# Runner-neutral build (pnpm-migration coordination, P0-1): npm ships with
+# Node everywhere, so the stage build never depends on bun or pnpm binaries
+# being installed. It only RUNS package.json scripts; whichever package
+# manager installed node_modules keeps working unchanged.
+npm run build
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/db"
