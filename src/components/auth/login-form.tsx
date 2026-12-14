@@ -237,7 +237,11 @@ export function LoginForm() {
   const errorMessage = serverError ? t(`errors.${serverError}`) : null;
 
   return (
-    <div className="rounded-card border border-border/60 bg-card/70 p-6 shadow-soft backdrop-blur-sm sm:p-8">
+    // Light-mode contrast (audit §7A): a solid-but-glass surface with a
+    // full-strength border and the deeper card shadow so the card reads as
+    // a distinct elevated plane in BOTH themes (white-on-white was washing
+    // out; the token-driven border/shadow scale with each theme).
+    <div className="rounded-card border border-border bg-card/80 p-6 shadow-card backdrop-blur-md sm:p-8">
       {step === "identifier" && (
         <>
           <StepHeader
@@ -267,7 +271,17 @@ export function LoginForm() {
                           className="ps-10 text-start"
                           placeholder={t("login.identifierPlaceholder")}
                           autoComplete="username"
-                          inputMode="email"
+                          // Dynamic keyboard (audit §7B): the clinic's users
+                          // are phone-first, so a numeric/tel pad opens by
+                          // default and switches to the email pad as soon as
+                          // the value contains letters or "@" — direction
+                          // stays LTR with start-aligned text in both cases.
+                          inputMode={
+                            detectIsEmail(field.value) ||
+                            /[a-zA-Z@._-]/.test(field.value)
+                              ? "email"
+                              : "tel"
+                          }
                         />
                       </div>
                     </FormControl>
@@ -301,7 +315,24 @@ export function LoginForm() {
         <>
           <StepHeader
             title={t("login.title")}
-            subtitle={t("login.identifiedAs", { identifier })}
+            // The identifier may be an email or a phone — always LTR inside
+            // the RTL/AR sentence (audit §7B bidi hygiene). The translation
+            // wraps the placeholder in a <ltr> rich-text tag; the handler
+            // below isolates it in <bdi dir="ltr">. Passing a plain string
+            // (NOT a function) for {identifier} is what keeps ICU from
+            // emitting a function as a React child ("Functions are not
+            // valid as a React child").
+            subtitle={t.rich("login.identifiedAs", {
+              identifier,
+              ltr: (chunks) => (
+                <bdi
+                  dir="ltr"
+                  className="inline-block font-bold text-foreground"
+                >
+                  {chunks}
+                </bdi>
+              ),
+            })}
             onBack={() => {
               setStep("identifier");
               setIdentity(null);
@@ -392,7 +423,21 @@ export function LoginForm() {
         <>
           <StepHeader
             title={t("login.otpTitle")}
-            subtitle={t("login.otpHint", { phone: maskedDisplay })}
+            // Masked phones contain bidi-neutral asterisks; without an LTR
+            // isolation the digits/asterisks can visually reorder inside the
+            // Persian/Arabic sentence (audit §7B). Same rich-tag pattern as
+            // the identifier step: plain value + <ltr> handler.
+            subtitle={t.rich("login.otpHint", {
+              phone: maskedDisplay,
+              ltr: (chunks) => (
+                <bdi
+                  dir="ltr"
+                  className="inline-block font-bold text-foreground"
+                >
+                  {chunks}
+                </bdi>
+              ),
+            })}
             onBack={() => {
               setStep("identifier");
               setIdentity(null);
@@ -502,7 +547,7 @@ function StepHeader({
   backIcon: Icon,
 }: {
   title: string;
-  subtitle: string;
+  subtitle: React.ReactNode;
   onBack?: () => void;
   backLabel?: string;
   backIcon?: typeof ArrowLeft;

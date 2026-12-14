@@ -14,7 +14,7 @@ toolchain call picks it up automatically), and the **.NET 8 SDK** only if you
 want to run the Orchard Core backend.
 
 ```bash
-# one-time: activates the pnpm version pinned in package.json
+corepack enable          # one-time: activates the pnpm version pinned in package.json
 pnpm install             # install dependencies (frozen lockfile; generates the Prisma client)
 copy .env.example .env   # then fill in the values documented inside it
 pnpm run db:push         # create/update the SQLite database (Prisma)

@@ -684,3 +684,16 @@
     }
   }
 }
+
+/* ── Active slider dot halo (audit §3A) ──────────────────────────────────
+   Geometry NEVER changes across states: the selected dot stays the same
+   circle and is marked by gold color (component class) plus a soft gold
+   halo. The mobile rim from the media-scoped rules above is folded into
+   the halo stack. Unlayered (like the hit-slop rules) so it survives
+   against utility-layer shadows, and global so desktop matches mobile. */
+[data-mgb-dot][aria-current='true'] {
+  box-shadow:
+    inset 0 0 0 1px rgb(212 175 55 / 0.55),
+    0 0 0 3px rgb(212 175 55 / 0.16),
+    0 0 12px 2px rgb(212 175 55 / 0.40);
+}

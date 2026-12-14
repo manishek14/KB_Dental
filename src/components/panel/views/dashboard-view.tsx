@@ -18,6 +18,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useState } from "react";
 import { toast } from "sonner";
 import { clinicContact } from "@/lib/utils/constants";
@@ -260,14 +266,42 @@ export function DashboardView({
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-3">
-                  <Button
-                    variant="gold"
-                    onClick={() => setConfirmingChange(true)}
-                    disabled={action.isPending}
-                  >
-                    <CalendarClock className="me-2 size-4" aria-hidden="true" />
-                    {t("dashboard.next.change")}
-                  </Button>
+                  {/* Reschedule (audit §8E + P1): the change menu's first item
+                      performs the REAL cancellation (backend call, Orchard
+                      cancellation policy + refund rules apply) and then opens
+                      the booking form for the replacement slot; the second
+                      item routes to support for a manual reschedule message. */}
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="gold" disabled={action.isPending}>
+                        <CalendarClock className="me-2 size-4" aria-hidden="true" />
+                        {t("dashboard.next.change")}
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent
+                      align="start"
+                      className="w-64 data-[state=open]:animate-menu-spring-in data-[state=closed]:animate-menu-spring-out"
+                    >
+                      <DropdownMenuItem
+                        onClick={() => setConfirmingChange(true)}
+                        disabled={action.isPending}
+                        className="gap-2.5 py-2.5"
+                      >
+                        <CalendarPlus className="size-4 text-gold" aria-hidden="true" />
+                        {t("dashboard.next.changeBook")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onClick={() => onNavigate("support")}
+                        className="gap-2.5 py-2.5"
+                      >
+                        <MessageSquarePlus className="size-4 text-gold" aria-hidden="true" />
+                        {t("dashboard.next.changeSupport")}
+                      </DropdownMenuItem>
+                      <p className="px-3 pb-2 pt-1.5 text-xs leading-relaxed text-muted-foreground">
+                        {t("dashboard.next.changeHint")}
+                      </p>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                   <Button variant="outline" asChild>
                     <a href={mapsHref} target="_blank" rel="noreferrer">
                       <MapPin className="me-2 size-4" aria-hidden="true" />

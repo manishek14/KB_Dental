@@ -70,6 +70,7 @@ server.log
 .zscripts/dev.pid
 /backups/
 db/custom.db.pre-phase19-*.backup
+.zcode-site/
 
 # Local .NET SDK install used for backend unit tests (not committed)
 .dotnet/

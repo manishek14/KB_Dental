@@ -44,6 +44,29 @@ Legend: **M** = mandatory, **O** = optional, **C** = needs user confirmation.
 and every seeded-account password that was ever committed publicly MUST be
 rotated on the deploy host (see §4 Credential rotation runbook).
 
+### Clinic content source of truth (audit §3)
+
+Services and doctors live ONLY in Orchard (Banafsheh.Clinic content items).
+The admin panel's services/doctors pages, the dashboard counters, the public
+/services and /doctors pages, the home sections and the booking form all read
+the same Orchard content. The legacy Prisma tables (`ContentService` /
+`ContentDoctor`) are no longer written and are kept read-only for reference —
+do NOT recreate clinic content there.
+
+Migrating legacy rows into Orchard (non-destructive, idempotent, skips items
+that already exist by Persian title; never deletes anything):
+
+```bash
+DATABASE_URL="file:./db/custom.db" node scripts/sync-content-to-orchard.mjs --dry-run
+# review the plan, then run without --dry-run
+DATABASE_URL="file:./db/custom.db" node scripts/sync-content-to-orchard.mjs
+```
+
+Afterwards, link each doctor's Orchard account in the admin panel
+(doctors → edit → Linked Orchard user id) to make them bookable, and manage
+weekly working hours via the Orchard admin API
+(`PUT /api/clinic/doctors/{doctorUserId}/working-hours`).
+
 ### First-boot sequence (fresh deploy)
 
 1. Operator sets `OrchardCore__…AdminPassword` (policy-compliant!) and

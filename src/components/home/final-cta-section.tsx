@@ -77,7 +77,7 @@ export async function FinalCtaSection() {
             </Reveal>
 
             <Reveal delay={200} className="w-full">
-              <Card id="contact" className="w-full scroll-mt-28 border-gold/20 bg-background/60 backdrop-blur-md">
+              <Card id="contact" className="w-full scroll-mt-28 border-gold/20 bg-primary-dark/60 backdrop-blur-md">
                 <CardContent className="flex flex-col gap-4 p-6 text-sm">
                   <div className="flex items-center gap-3">
                     <span className="flex size-11 items-center justify-center rounded-input bg-gold/10 ring-1 ring-gold/30">
@@ -120,9 +120,13 @@ export async function FinalCtaSection() {
             </Reveal>
           </div>
 
-          {/* Booking form */}
+          {/* Booking form — the wrapper uses dark-tinted glass (NOT
+              bg-background, which flips light and stranded its white text
+              on a light card in light mode). The dark band is a brand
+              constant, so the glass on it stays dark-tinted in BOTH themes
+              and the white heading keeps proper contrast (audit §6). */}
           <Reveal delay={150} variant="start">
-            <div className="rounded-card border border-gold/25 bg-background/70 p-5 shadow-card backdrop-blur-md sm:p-7">
+            <div className="rounded-card border border-gold/25 bg-primary-dark/60 p-5 shadow-card backdrop-blur-md sm:p-7">
               <h3 className="mb-1 flex items-center gap-2 text-xl font-extrabold text-white">
                 <CalendarPlus className="size-5 text-gold" aria-hidden="true" />
                 {t("eyebrow")}

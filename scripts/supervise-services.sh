@@ -13,6 +13,20 @@
 set -u
 
 LOG=/tmp/supervisor.log
+
+# Publish-build guard: .zscripts/build.sh intentionally stops Next/Orchard
+# before the production build to free memory (OOM root-cause fix). Don't
+# fight it: skip this pass while a fresh build lock exists. Locks older than
+# 40 minutes are stale (hard-killed build) and get cleaned so services can
+# never stay down forever.
+BUILD_LOCK=/tmp/banafsheh-build-lock
+if [ -d "$BUILD_LOCK" ]; then
+  if [ -z "$(find "$BUILD_LOCK" -maxdepth 0 -mmin +40 2>/dev/null)" ]; then
+    echo "[$(ts)] build lock present -> skipping pass" >> "$LOG"
+    exit 0
+  fi
+  rm -rf "$BUILD_LOCK" 2>/dev/null || true
+fi
 ts() { date '+%Y-%m-%d %H:%M:%S'; }
 
 port_up() {
@@ -25,7 +39,7 @@ start_detached() {
   bash -c "(setsid bash '$1' < /dev/null > /dev/null 2>&1 &); exit"
 }
 
-export PATH="$HOME/.bun/bin:$HOME/.dotnet:$PATH"
+export PATH="$HOME/.local/bin:$HOME/.bun/bin:$HOME/.dotnet:$PATH"
 SCRIPTS=/home/z/my-project/scripts
 
 if ! port_up 3005; then
