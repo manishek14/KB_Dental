@@ -27,6 +27,7 @@ CREATE TABLE "PanelPatient" (
     "nationalId" TEXT NOT NULL,
     "birthDate" TEXT NOT NULL,
     "loyaltyPoints" INTEGER NOT NULL DEFAULT 0,
+    "orchardUserId" TEXT,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -221,6 +222,9 @@ CREATE TABLE "AuthSession" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "PanelPatient_orchardUserId_key" ON "PanelPatient"("orchardUserId");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "PanelAppointment_code_key" ON "PanelAppointment"("code");
