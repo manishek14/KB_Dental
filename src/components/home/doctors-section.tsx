@@ -17,16 +17,21 @@ const doctorImages = [
 /**
  * Homepage doctors teaser — reads the SAME published Orchard doctors the
  * /doctors page, the admin panel and the booking form use (single source of
- * truth, audit §3). Falls back to the localized static copy only when the
- * directory is empty or Orchard is unreachable, so the section never renders
- * blank.
+ * truth, audit §3).
+ *
+ * P1: in PRODUCTION a down/empty directory shows an availability notice —
+ * fabricated static doctors are never displayed. The localized static copy
+ * exists for DEVELOPMENT only.
  */
 export async function DoctorsSection() {
   const t = await getTranslations("home.doctors");
+  const td = await getTranslations("doctors");
   const locale = await getLocale();
 
-  const { doctors } = await getClinicDoctors();
+  const { status, doctors } = await getClinicDoctors();
   const published = doctors.slice(0, 4);
+  const isProduction = process.env.NODE_ENV === "production";
+  const directoryDownOrEmpty = published.length === 0;
 
   const items = published.length
     ? published.map((doctor, i) => ({
@@ -35,8 +40,10 @@ export async function DoctorsSection() {
         bio: pickLocalized(doctor, "bio", locale),
         image: doctor.photoUrl || doctorImages[i % doctorImages.length],
       }))
-    : ((t.raw("items") ?? []) as { name: string; specialty: string; bio: string }[])
-        .map((doctor, i) => ({ ...doctor, image: doctorImages[i] }));
+    : !isProduction
+      ? ((t.raw("items") ?? []) as { name: string; specialty: string; bio: string }[])
+          .map((doctor, i) => ({ ...doctor, image: doctorImages[i] }))
+      : [];
 
   return (
     <section id="doctors" className="scroll-mt-24 py-24 sm:py-32">
@@ -103,6 +110,15 @@ export async function DoctorsSection() {
             )
           )}
         </div>
+
+        {directoryDownOrEmpty && items.length === 0 ? (
+          <p
+            role="status"
+            className="mt-8 rounded-card border border-dashed border-border/70 bg-card/50 p-6 text-center text-sm leading-relaxed text-muted-foreground"
+          >
+            {td("unavailable")}
+          </p>
+        ) : null}
       </div>
     </section>
   );

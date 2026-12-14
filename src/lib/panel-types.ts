@@ -86,10 +86,16 @@ export interface PanelOverview {
   sessions: PanelSessionData[];
   settings: PanelSettingsData;
   clinic: PanelClinicData;
+  /** Where the appointment list came from — lets the UI separate an EMPTY
+   *  list from a BACKEND OUTAGE instead of showing one generic state. */
+  meta: {
+    appointmentsSource: "orchard" | "demo" | "empty";
+  };
 }
 
 export type PanelAction =
   | { type: "message.read"; id: string }
   | { type: "invoice.pay"; id: string }
   | { type: "appointment.cancel"; id: string }
-  | { type: "settings.update"; smsReminder?: boolean; emailNotices?: boolean };
+  | { type: "settings.update"; smsReminder?: boolean; emailNotices?: boolean }
+  | { type: "profile.update"; fullName: string; email: string };

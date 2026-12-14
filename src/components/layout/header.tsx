@@ -104,6 +104,22 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          {/* P2 mobile/tablet phone access: an icon-only 44px tel: button on
+              widths below xl (the desktop text link below stays unchanged).
+              Hiding the phone number completely is NOT an acceptable
+              "responsive" solution — it must stay reachable and tappable on
+              mobile without overflowing the header. */}
+          <a
+            href={`tel:${clinicContact.phoneE164}`}
+            data-mgb-compact=""
+            aria-label={tc("phoneValue")}
+            className={cn(
+              "inline-flex size-11 items-center justify-center rounded-input transition-colors duration-200 xl:hidden",
+              overlay ? "text-white hover:bg-white/15 hover:text-gold" : "text-foreground hover:bg-accent hover:text-gold"
+            )}
+          >
+            <Phone className="size-5 text-gold" aria-hidden="true" />
+          </a>
           <a
             href={`tel:${clinicContact.phoneE164}`}
             // Text-link on desktop; hooked for consistency with the glass

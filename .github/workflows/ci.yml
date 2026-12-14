@@ -11,9 +11,13 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - audit/**
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - audit/**
 
 jobs:
   frontend:
@@ -68,3 +72,6 @@ jobs:
 
       - name: Build
         run: dotnet build backend/Banafsheh.sln -c Release --no-restore --nologo
+
+      - name: Unit tests
+        run: dotnet test backend/Banafsheh.sln -c Release --no-build --nologo

@@ -63,6 +63,42 @@ public static class ClinicConstants
 
         /// <summary>Percentage (0-100) of the price retained as a penalty.</summary>
         public const int PenaltyPercent = 15;
+
+        /// <summary>
+        /// The outcome of evaluating the cancellation policy for one attempt.
+        /// PenaltyPercent is 0 when no penalty applies (or cancellation is denied).
+        /// </summary>
+        public readonly record struct Decision(bool Allowed, decimal PenaltyPercent, string? DenyReason);
+
+        /// <summary>
+        /// THE cancellation policy, in one pure, unit-testable function:
+        ///  - clinic staff may always cancel, without any penalty;
+        ///  - patients: LESS than 60 minutes to start  -> cancellation forbidden;
+        ///  - patients: 60 minutes up to 24 hours      -> allowed with a 15% penalty;
+        ///  - patients: MORE than 24 hours             -> allowed, no penalty.
+        /// Boundary semantics (covered by unit tests): exactly 60 minutes is
+        /// allowed (with penalty) and exactly 1440 minutes still carries the
+        /// penalty; 1441 minutes and beyond are penalty-free.
+        /// </summary>
+        public static Decision Evaluate(bool isStaff, double minutesUntilStart)
+        {
+            if (isStaff)
+            {
+                return new Decision(true, 0m, null);
+            }
+
+            if (minutesUntilStart < NoCancelWindowMinutes)
+            {
+                return new Decision(false, 0m, "too_late_to_cancel");
+            }
+
+            if (minutesUntilStart <= PenaltyWindowHours * 60)
+            {
+                return new Decision(true, PenaltyPercent, null);
+            }
+
+            return new Decision(true, 0m, null);
+        }
     }
 
     /// <summary>Payment channels.</summary>

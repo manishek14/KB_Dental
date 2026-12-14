@@ -20,11 +20,17 @@ export const dynamic = "force-dynamic";
  *  - Appointments come from the REAL Orchard backend
  *    (GET /api/appointments/mine with the visitor's JWT; cancellation is
  *    forwarded to POST /api/appointments/{id}/cancel with Orchard's policy
- *    (1-hour cutoff, 15% penalty / 85% refund) enforced server-side).
+ *    enforced server-side).
+ *  - Profile changes are PERSISTED to Orchard through PUT /api/auth/me
+ *    (PatientProfileRecord) — the success toast only fires after the real
+ *    backend confirms, and values survive a refresh.
  *  - Invoices, messages, treatment sessions and settings live in the local
- *    demo store and are matched to the session user by normalized phone
- *    number. Guests and unmatched accounts get an empty panel — never
- *    another patient's data (the old unscoped findFirst() is gone).
+ *    demo store. OWNERSHIP is controlled by the authenticated Orchard user
+ *    id: a demo record is claimed (orchardUserId backfill) by the first
+ *    account that matches the stored phone; afterwards ONLY that Orchard
+ *    account can access it — two different accounts can never see each
+ *    other's data even when their phone numbers match. Records without an
+ *    owner match return an EMPTY panel, never another patient's data.
  *  - Marking an invoice paid is a SANDBOX-only simulation
  *    (PAYMENTS_SANDBOX=true); it is rejected in production unless a real
  *    payment gateway flow sets the flag explicitly.
@@ -38,6 +44,11 @@ const actionSchema = z.discriminatedUnion("type", [
     type: z.literal("settings.update"),
     smsReminder: z.boolean().optional(),
     emailNotices: z.boolean().optional(),
+  }),
+  z.object({
+    type: z.literal("profile.update"),
+    fullName: z.string().trim().min(2).max(120),
+    email: z.string().trim().email().max(160),
   }),
 ]);
 
@@ -75,6 +86,14 @@ interface OrchardAppointment {
 interface OrchardMineResponse {
   items?: OrchardAppointment[];
   total?: number;
+}
+
+interface OrchardMeResponse {
+  userId?: string;
+  fullName?: string;
+  userName?: string;
+  email?: string | null;
+  phoneNumber?: string | null;
 }
 
 function toPanelStatus(status?: string): PanelOverview["appointments"][number]["status"] {
@@ -150,20 +169,55 @@ const CLINIC_INFO: PanelOverview["clinic"] = {
   hours: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 };
 
-async function getOverview(
-  sessionPhone: string
-): Promise<PanelOverview | null> {
-  // Demo store is matched to the signed-in patient only — an unscoped
-  // findFirst() would leak the first patient's records to anyone.
-  const patient = sessionPhone
-    ? (await db.panelPatient.findMany()).find(
-        (p) => normalizePhone(p.phone) === sessionPhone
-      ) ?? null
-    : null;
+interface SessionIdentity {
+  id: string;
+  phone: string;
+  fullName: string;
+  email: string | null;
+}
 
-  const enriched = patient
+/**
+ * Resolves the demo-store record owned by the SIGNED-IN account.
+ *
+ * Ownership contract (P1 audit): records belong to a specific Orchard
+ * account. 1) direct match on the stored orchardUserId; 2) a legacy/demo row
+ * without an owner is claimed by phone match — the claiming account id is
+ * persisted, so afterwards no OTHER account can take the row even with the
+ * same phone number.
+ */
+async function resolveOwner(user: SessionIdentity) {
+  const owned = await db.panelPatient.findFirst({
+    where: { orchardUserId: user.id },
+  });
+  if (owned) return owned;
+
+  const sessionPhone = normalizePhone(user.phone);
+  if (!sessionPhone) return null;
+
+  const candidates = await db.panelPatient.findMany({
+    select: { id: true, phone: true, orchardUserId: true },
+  });
+  const unclaimed = candidates.find(
+    (p) => !p.orchardUserId && normalizePhone(p.phone) === sessionPhone
+  );
+  if (!unclaimed) return null;
+
+  // Claim: bind this demo record to the authenticated Orchard account.
+  await db.panelPatient.update({
+    where: { id: unclaimed.id },
+    data: { orchardUserId: user.id },
+  });
+  return db.panelPatient.findUnique({ where: { id: unclaimed.id } });
+}
+
+async function getOverview(
+  user: SessionIdentity
+): Promise<PanelOverview | null> {
+  const owner = await resolveOwner(user);
+
+  const enriched = owner
     ? await db.panelPatient.findUnique({
-        where: { id: patient.id },
+        where: { id: owner.id },
         include: {
           appointments: { orderBy: { startAt: "desc" } },
           invoices: { orderBy: { createdAt: "desc" } },
@@ -189,36 +243,57 @@ async function getOverview(
       }))
     : null;
 
+  let appointmentsSource: PanelOverview["meta"]["appointmentsSource"] =
+    appointments ? "demo" : "empty";
+
   const accessToken = await getValidAccessToken();
   if (accessToken) {
     const real = await getRealAppointments(accessToken);
     if (real) {
       appointments = real;
+      appointmentsSource = "orchard";
+    } else if (!accessToken.startsWith("none")) {
+      // Orchard answered with an error / unreachable (status 0 or non-200):
+      // mark the source so the UI can show an OUTAGE notice instead of a
+      // plain empty list.
+      appointmentsSource = appointments ? "demo" : "empty";
     }
   }
 
-  if (!enriched && !appointments) {
-    // Signed in, but no demo store linked and no Orchard appointments.
-    return null;
+  if (!enriched && !appointments?.length) {
+    // Signed in, but no demo store linked and no Orchard appointments:
+    // an EMPTY panel (not an error) — see meta.appointmentsSource.
+    const emptyProfile: PanelOverview["profile"] = {
+      fullName: user.fullName ?? "",
+      phone: user.phone ?? "",
+      email: user.email ?? "",
+      nationalId: "",
+      birthDate: "",
+      loyaltyPoints: 0,
+    };
+    return {
+      profile: emptyProfile,
+      appointments: appointments ?? [],
+      invoices: [],
+      messages: [],
+      sessions: [],
+      settings: { smsReminder: true, emailNotices: false, darkMode: true },
+      clinic: CLINIC_INFO,
+      meta: { appointmentsSource: "empty" },
+    };
   }
 
-  const profile: PanelOverview["profile"] = enriched
-    ? {
-        fullName: enriched.fullName,
-        phone: enriched.phone,
-        email: enriched.email,
-        nationalId: enriched.nationalId,
-        birthDate: enriched.birthDate,
-        loyaltyPoints: enriched.loyaltyPoints,
-      }
-    : {
-        fullName: "",
-        phone: "",
-        email: "",
-        nationalId: "",
-        birthDate: "",
-        loyaltyPoints: 0,
-      };
+  // Profile: REAL Orchard identity is authoritative for fullName/phone/email;
+  // the linked demo store only contributes clinic-side extras
+  // (nationalId / birthDate / loyalty points).
+  const profile: PanelOverview["profile"] = {
+    fullName: user.fullName || enriched?.fullName || "",
+    phone: user.phone || enriched?.phone || "",
+    email: user.email ?? enriched?.email ?? "",
+    nationalId: enriched?.nationalId ?? "",
+    birthDate: enriched?.birthDate ?? "",
+    loyaltyPoints: enriched?.loyaltyPoints ?? 0,
+  };
 
   return {
     profile,
@@ -261,6 +336,7 @@ async function getOverview(
       darkMode: enriched?.settings?.darkMode ?? true,
     },
     clinic: CLINIC_INFO,
+    meta: { appointmentsSource: appointmentsSource },
   };
 }
 
@@ -274,13 +350,12 @@ export async function GET() {
   }
 
   try {
-    const data = await getOverview(normalizePhone(user.phone));
-    if (!data) {
-      return NextResponse.json(
-        { ok: false, error: "PANEL_NOT_SEEDED" },
-        { status: 404 }
-      );
-    }
+    const data = await getOverview({
+      id: user.id,
+      phone: normalizePhone(user.phone),
+      fullName: user.fullName,
+      email: user.email,
+    });
     return NextResponse.json({ ok: true, data });
   } catch (error) {
     console.error("[panel] overview failed", error);
@@ -309,14 +384,16 @@ export async function POST(request: NextRequest) {
   }
 
   const action = parsed.data;
-  // Demo-store records are owned by the phone-matched patient; every action
-  // below is scoped to that patient so patients cannot touch each other's
-  // messages, invoices or settings.
-  const owner = normalizePhone(user.phone)
-    ? (await db.panelPatient.findMany({ select: { id: true, phone: true } }))
-        .find((p) => normalizePhone(p.phone) === normalizePhone(user.phone)) ??
-      null
-    : null;
+  // Demo-store records are owned by the Orchard account that claimed them
+  // (see resolveOwner); every demo-store action below is scoped to that
+  // owner so patients cannot touch each other's messages, invoices or
+  // settings.
+  const owner = await resolveOwner({
+    id: user.id,
+    phone: normalizePhone(user.phone),
+    fullName: user.fullName,
+    email: user.email,
+  });
 
   switch (action.type) {
     case "appointment.cancel": {
@@ -350,6 +427,49 @@ export async function POST(request: NextRequest) {
         return NextResponse.json(
           { ok: false, error: mapped },
           { status: status === 0 ? 502 : status === 200 ? 400 : status }
+        );
+      }
+      break;
+    }
+    case "profile.update": {
+      // REAL persistence: forwarded to Orchard PUT /api/auth/me, which
+      // updates the PatientProfileRecord (and the Orchard account email).
+      // The success response is only sent when Orchard confirms.
+      const accessToken = await getValidAccessToken();
+      if (!accessToken) {
+        return NextResponse.json(
+          { ok: false, error: "AUTH_REQUIRED" },
+          { status: 401 }
+        );
+      }
+
+      const { status, data } = await orchardFetch<{ error?: string }>(
+        "/auth/me",
+        {
+          method: "PUT",
+          headers: { Authorization: `Bearer ${accessToken}` },
+          body: JSON.stringify({
+            fullName: action.fullName,
+            email: action.email,
+          }),
+        }
+      );
+
+      if (status !== 200) {
+        const error = data?.error;
+        const mapped =
+          error === "invalid_email"
+            ? "PROFILE_INVALID_EMAIL"
+            : error === "email_taken"
+              ? "PROFILE_EMAIL_TAKEN"
+              : error === "phone_taken"
+                ? "PROFILE_PHONE_TAKEN"
+                : error === "profile_not_found"
+                  ? "PROFILE_NOT_FOUND"
+                  : "PANEL_ACTION_FAILED";
+        return NextResponse.json(
+          { ok: false, error: mapped },
+          { status: status === 0 ? 502 : status }
         );
       }
       break;

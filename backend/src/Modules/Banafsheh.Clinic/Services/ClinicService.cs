@@ -2,9 +2,11 @@ using Banafsheh.Clinic.Indexes;
 using Banafsheh.Clinic.Models;
 using Banafsheh.Shared;
 using Banafsheh.Shared.Content;
+using Microsoft.AspNetCore.Identity;
 using System.Text.Json.Nodes;
 using OrchardCore.ContentManagement;
 using OrchardCore.ContentManagement.Records;
+using OrchardCore.Users;
 using YesSql;
 
 namespace Banafsheh.Clinic.Services;
@@ -38,6 +40,12 @@ public interface IClinicService
 
     Task<bool> DeleteDoctorAsync(string contentItemId);
 
+    /// <summary>
+    /// Validates that a LinkedUserId references a REAL Orchard user account.
+    /// Empty/null values are valid (doctor intentionally unlinked).
+    /// </summary>
+    Task<bool> ValidateLinkedUserAsync(string? linkedUserId);
+
     Task<IReadOnlyList<WorkingHourDto>> GetWorkingHoursAsync(string doctorUserId);
 
     Task<IReadOnlyList<WorkingHourDto>> UpsertWorkingHoursAsync(string doctorUserId, IReadOnlyList<WorkingHourDto> hours);
@@ -47,11 +55,13 @@ public class ClinicService : IClinicService
 {
     private readonly ISession _session;
     private readonly IContentManager _contentManager;
+    private readonly UserManager<IUser> _userManager;
 
-    public ClinicService(ISession session, IContentManager contentManager)
+    public ClinicService(ISession session, IContentManager contentManager, UserManager<IUser> userManager)
     {
         _session = session;
         _contentManager = contentManager;
+        _userManager = userManager;
     }
 
     // ----- Services -----
@@ -210,6 +220,23 @@ public class ClinicService : IClinicService
         return true;
     }
 
+    /// <summary>
+    /// LinkedUserId is a foreign key to an Orchard user account — it decides
+    /// whether the doctor is bookable, so an arbitrary string must never be
+    /// persisted. Verified against UserManager; null/empty means "unlinked"
+    /// and is valid.
+    /// </summary>
+    public async Task<bool> ValidateLinkedUserAsync(string? linkedUserId)
+    {
+        if (string.IsNullOrWhiteSpace(linkedUserId))
+        {
+            return true;
+        }
+
+        var user = await _userManager.FindByIdAsync(linkedUserId.Trim());
+        return user is not null;
+    }
+
     // ----- Working hours -----
 
     public async Task<IReadOnlyList<WorkingHourDto>> GetWorkingHoursAsync(string doctorUserId)
@@ -314,6 +341,12 @@ public class ClinicService : IClinicService
         ["DescEn"] = input.ShortDescriptionEn ?? string.Empty,
         ["DescAr"] = input.ShortDescriptionAr ?? string.Empty,
         ["Order"] = input.Order,
+
+        // Stable id of the SOURCE record (e.g. the legacy Prisma ContentService
+        // slug) written by the migration script — re-running the migration
+        // detects already-migrated records by this id instead of guessing by
+        // title, so no duplicate items are ever created.
+        ["LegacySourceId"] = input.LegacySourceId ?? string.Empty,
     };
 
     private static JsonObject BuildDoctorPart(DoctorInput input)
@@ -357,6 +390,10 @@ public class ClinicService : IClinicService
                 : new JsonArray(input.LinkedUserId),
         };
 
+        // Stable id of the SOURCE record (legacy Prisma ContentDoctor slug) —
+        // see BuildServicePart; makes the migration idempotent.
+        part["LegacySourceId"] = input.LegacySourceId ?? string.Empty;
+
         return part;
     }
 
@@ -367,6 +404,21 @@ public class ClinicService : IClinicService
             obj.TryGetPropertyValue(key, out var node) &&
             node is JsonValue value &&
             value.TryGetValue<int>(out var parsed))
+        {
+            return parsed;
+        }
+
+        return null;
+    }
+
+    /// <summary>Reads a plain-JSON string (e.g. LegacySourceId) written without a field wrapper.</summary>
+    private static string? GetStringJson(ContentItem item, string part, string key)
+    {
+        if (item.Content[part] is JsonObject obj &&
+            obj.TryGetPropertyValue(key, out var node) &&
+            node is JsonValue value &&
+            value.TryGetValue<string>(out var parsed) &&
+            !string.IsNullOrWhiteSpace(parsed))
         {
             return parsed;
         }
@@ -388,7 +440,8 @@ public class ClinicService : IClinicService
         DescEn: item.GetTextField("ServicePart", "DescEn"),
         DescAr: item.GetTextField("ServicePart", "DescAr"),
         Order: GetIntJson(item, "ServicePart", "Order"),
-        Published: item.Published);
+        Published: item.Published,
+        LegacySourceId: GetStringJson(item, "ServicePart", "LegacySourceId"));
 
     private static DoctorDto MapDoctor(ContentItem item) => new(
         ContentItemId: item.ContentItemId,
@@ -410,5 +463,6 @@ public class ClinicService : IClinicService
         BioEn: item.GetTextField("DoctorProfilePart", "BioEn"),
         BioAr: item.GetTextField("DoctorProfilePart", "BioAr"),
         Order: GetIntJson(item, "DoctorProfilePart", "Order"),
-        Published: item.Published);
+        Published: item.Published,
+        LegacySourceId: GetStringJson(item, "DoctorProfilePart", "LegacySourceId"));
 }
