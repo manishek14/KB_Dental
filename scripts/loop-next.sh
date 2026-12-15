@@ -13,15 +13,25 @@
 # the 2026-12-12 reboot, leaving this loop spinning on "pnpm: command not
 # found". bun resolves the same package.json scripts against the existing
 # pnpm-layout node_modules without touching it.
-cd /home/z/my-project || exit 1
+cd /home/z/kb-build || exit 1
 export NODE_OPTIONS="--max-old-space-size=1024"
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:$PATH"
 while true; do
-  if [ ! -x "node_modules/.bin/next" ]; then
-    echo "[keepalive] node_modules/.bin/next missing -> running pnpm install" >> dev.log
-    pnpm install >> dev.log 2>&1
+  # Deep check: the sweeper can race an install and leave .bin/next present
+  # while core files are missing (observed: MODULE_NOT_FOUND from
+  # next/dist/server/config.js). Verify both before trusting the tree.
+  if [ ! -x "node_modules/.bin/next" ] || [ ! -f "node_modules/next/dist/server/config.js" ]; then
+    echo "[keepalive] node_modules incomplete -> reinstalling deps" >> dev.log
+    rm -rf node_modules
+    if command -v pnpm >/dev/null 2>&1; then
+      pnpm install --frozen-lockfile >> dev.log 2>&1
+    else
+      # pnpm is gone (reboot wiped the tmpfs home path): bun resolves the
+      # same package.json scripts and survives at /usr/local/bin/bun.
+      bun install >> dev.log 2>&1
+    fi
   fi
-  pnpm run dev >> dev.log 2>&1
+  bun run dev >> dev.log 2>&1
   echo "[keepalive] next dev exited, restarting in 3s" >> dev.log
   sleep 3
 done
