@@ -43,6 +43,51 @@ export NEXTAUTH_SECRET="${NEXTAUTH_SECRET:-$(node -e 'console.log(require("crypt
 export NEXTAUTH_URL="${NEXTAUTH_URL:-http://localhost:${PORT}}"
 
 # ---------------------------------------------------------------------------
+# JWT signing key (Banafsheh.Identity — TokenService/OtpService). PRODUCTION
+# refuses the public development key (BanafshehJwtOptions throws) and every
+# auth API call 500s into SAFE MODE without it — root cause of the 2026-12-15
+# "backend not working" report (v44 misattributed it to SMS credentials).
+# Provisioning (same trust model as the Orchard admin password): dashboard
+# env wins; otherwise a 64-byte random key is generated ONCE per instance,
+# persisted instance-locally and NEVER logged/packaged/committed.
+if [ -z "${Banafsheh__Jwt__SigningKey:-}" ]; then
+  if [ -f "$DATA_DIR/jwt-signing-key.txt" ]; then
+    Banafsheh__Jwt__SigningKey="$(cat "$DATA_DIR/jwt-signing-key.txt" 2>/dev/null || true)"
+    [ -n "$Banafsheh__Jwt__SigningKey" ] \
+      && echo "[start] jwt signing key loaded from \$DATA_DIR (never logged)"
+  fi
+  if [ -z "${Banafsheh__Jwt__SigningKey:-}" ]; then
+    Banafsheh__Jwt__SigningKey="$(node -e 'console.log(require("crypto").randomBytes(64).toString("hex"))')"
+    printf '%s' "$Banafsheh__Jwt__SigningKey" > "$DATA_DIR/jwt-signing-key.txt" 2>/dev/null \
+      && chmod 600 "$DATA_DIR/jwt-signing-key.txt" 2>/dev/null
+    echo "[start] jwt signing key generated -> \$DATA_DIR/jwt-signing-key.txt (never logged)"
+  fi
+  export Banafsheh__Jwt__SigningKey
+fi
+
+# ---------------------------------------------------------------------------
+# SMS provider credentials (Banafsheh.Identity OTP delivery). The site owner
+# may provide them either as dashboard env vars (win) or as an optional
+# instance-local file named sms.env placed at the stage root OUTSIDE git by
+# the deployment operator (never committed, never logged; build-stage copies
+# it only when it exists). Format: KEY=VALUE lines, e.g.
+#   Banafsheh__Sms__Provider=SmsIr
+#   Banafsheh__Sms__ApiKey=<sms.ir x-api-key>
+#   Banafsheh__Sms__TemplateId=<approved OTP template id>
+# Without any of these the SMS sender fails loudly (OTP returns a real
+# error) by design — OTP delivery is never simulated.
+if [ -f "$PWD/sms.env" ]; then
+  # shellcheck disable=SC1091
+  . "$PWD/sms.env"
+  for _sms_var in Banafsheh__Sms__Provider Banafsheh__Sms__ApiKey \
+                  Banafsheh__Sms__TemplateId Banafsheh__Sms__CodeParameterName; do
+    [ -n "${!_sms_var:-}" ] && export "$_sms_var"
+  done
+  unset _sms_var
+  echo "[start] sms provider credentials loaded from sms.env (values never logged)"
+fi
+
+# ---------------------------------------------------------------------------
 # Orchard Core backend (2026-12-14): a single-file self-contained publish is
 # shipped INSIDE the package (see build-stage.sh) and bound to the loopback.
 # The Next frontend calls it server-to-server; all public clinic traffic
@@ -161,17 +206,11 @@ if [ -z "${ORCHARD_ADMIN_PASSWORD:-}" ] && [ -f "$DATA_DIR/orchard-admin-passwor
 fi
 
 # ---------------------------------------------------------------------------
-# SMS provider (Banafsheh.Identity OTP delivery — SmsIrSmsSender). There is
-# nothing to GENERATE here: the API key is an external secret owned by the
-# site. It reaches the container only as dashboard-provided environment
-# variables, which this script inherits and the Orchard process receives
-# unchanged (ASP.NET env config keys):
-#   Banafsheh__Sms__Provider=SmsIr
-#   Banafsheh__Sms__ApiKey=<sms.ir x-api-key>          (SECRET — never log)
-#   Banafsheh__Sms__TemplateId=<approved OTP template>
-#   Banafsheh__Sms__CodeParameterName=CODE             (optional)
-# Without them the SMS sender fails loudly (OTP returns a real error) by
-# design — OTP delivery is never simulated.
+# SMS provider (Banafsheh.Identity OTP delivery — SmsIrSmsSender). The API
+# key is an external secret owned by the site: it reaches the container as
+# dashboard-provided environment variables (inherited) or via the optional
+# sms.env file loaded above. Without them the SMS sender fails loudly (OTP
+# returns a real error) by design — OTP delivery is never simulated.
 # ---------------------------------------------------------------------------
 
 ORCHARD_LOG="$DATA_DIR/orchard.log"

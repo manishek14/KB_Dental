@@ -27,6 +27,14 @@ npm run build
 
 rm -rf "$STAGE"
 mkdir -p "$STAGE/db"
+# Optional SMS provider credentials (site-owner-provided, gitignored, never
+# committed): if sms.env exists at the project root it ships to the instance
+# so start.sh can wire Banafsheh__Sms__* at boot. Absent file = no-op; the
+# .env FATAL guards below are unaffected (sms.env is not an .env file).
+if [ -f /home/z/my-project/sms.env ]; then
+  cp /home/z/my-project/sms.env "$STAGE/sms.env" && chmod 600 "$STAGE/sms.env"
+  echo "sms.env staged (600)"
+fi
 cp -a .next/standalone/. "$STAGE/"
 cp -a public/. "$STAGE/public/"
 

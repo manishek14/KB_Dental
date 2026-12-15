@@ -75,3 +75,6 @@ db/custom.db.pre-phase19-*.backup
 # Local .NET SDK install used for backend unit tests (not committed)
 .dotnet/
 .dotnet-install.sh
+
+# SMS provider credentials for the cloud instance (site-owner-provided, NEVER commit)
+sms.env
