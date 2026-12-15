@@ -10,27 +10,48 @@ using YesSql;
 namespace Banafsheh.Identity.Services;
 
 /// <summary>
-/// Seeds the demo patient account used for end-to-end testing of the booking
-/// and patient-panel flows. Idempotent: runs on every shell activation and
-/// returns immediately when the account already exists.
+/// Seeds the clinic's service administrator account requested by the owner.
 ///
-///   mobile  : 09123456789   (login identifier, e.g. in the OTP flow)
-///   email   : patient.demo@banafshehdentalclinic.ir
-///   password: from configuration (Banafsheh:Seeding:DemoPatientPassword /
-///             env Banafsheh__Seeding__DemoPatientPassword). Never hard-coded
-///             — when unset a random password is generated (not logged).
+///   username: admin
+///   email   : admin@example.com
+///   mobile  : 09123456789   (phone login resolves through PatientProfileRecord)
+///   password: from configuration (Banafsheh:Seeding:AdminPassword /
+///             env Banafsheh__Seeding__AdminPassword). In Development the
+///             owner-requested default below is used; in production seeding
+///             is skipped unless the environment variable is set — a weak
+///             credential is never silently provisioned into production.
+///
+/// The owner explicitly asked for this account to enter BOTH the Orchard
+/// admin panel (Administrator role) and the patient/staff panel (Next.js
+/// ADMIN_ROLES check). The password intentionally does not satisfy Orchard's
+/// patient password policy: it is provisioned by writing the password hash
+/// directly (IPasswordHasher) instead of UserManager.CreateAsync(user,
+/// password), which would run the policy validators. Login (CheckPassword)
+/// performs no policy validation, so the credential works normally.
+///
+/// Idempotent: runs on every shell activation and converges to the desired
+/// state; seeding failures never break shell activation (retried next time).
+///
+/// NOTE: the previous demo patient seeding (patient.demo / 09123456789) was
+/// removed because the owner reassigned that mobile number to the admin
+/// account — keeping both would have produced an ambiguous phone-login
+/// resolution (two PatientProfileRecords sharing one normalized number).
 /// </summary>
 public class IdentitySeeder : IModularTenantEvents
 {
-    public const string DemoUserName = "patient.demo";
-    public const string DemoEmail = "patient.demo@banafshehdentalclinic.ir";
-    public const string DemoPhone = "09123456789";
+    public const string AdminUserName = "admin";
+    public const string AdminEmail = "admin@example.com";
+    public const string AdminPhone = "09123456789";
+    public const string AdministratorRole = "Administrator";
 
-    private readonly string _demoPassword;
-    private readonly bool _demoSeedingEnabled;
+    /// <summary>Development-phase fallback (owner-requested credential).
+    /// Production must set Banafsheh__Seeding__AdminPassword explicitly.</summary>
+    private const string DevelopmentFallbackPassword = "123456789";
 
     private readonly UserManager<IUser> _userManager;
     private readonly ISession _session;
+    private readonly Microsoft.Extensions.Configuration.IConfiguration _configuration;
+    private readonly Microsoft.Extensions.Hosting.IHostEnvironment _environment;
     private readonly ILogger<IdentitySeeder> _logger;
 
     public IdentitySeeder(
@@ -42,21 +63,9 @@ public class IdentitySeeder : IModularTenantEvents
     {
         _userManager = userManager;
         _session = session;
+        _configuration = configuration;
+        _environment = environment;
         _logger = logger;
-
-        // SECURITY: the previous hard-coded demo password was leaked in a
-        // public repository and had to be rotated. Passwords now come from
-        // configuration only; a random value is generated when unset.
-        var configured = configuration["Banafsheh:Seeding:DemoPatientPassword"];
-        _demoPassword = string.IsNullOrWhiteSpace(configured)
-            // Random fallback must satisfy Orchard's default Identity password
-            // policy (digit + non-alphanumeric required): pure-hex values fail.
-            ? Banafsheh.Shared.SeededPassword.Generate()
-            : configured;
-
-        // Demo patient data must never reach production: enabled only in
-        // Development unless Banafsheh__Seeding__DemoData=true overrides it.
-        _demoSeedingEnabled = Banafsheh.Shared.DemoSeedGuard.IsEnabled(configuration, environment);
     }
 
     public Task ActivatingAsync() => Task.CompletedTask;
@@ -71,72 +80,144 @@ public class IdentitySeeder : IModularTenantEvents
     {
         try
         {
-            if (!_demoSeedingEnabled)
+            var configured = _configuration["Banafsheh:Seeding:AdminPassword"];
+            var password = !string.IsNullOrWhiteSpace(configured)
+                ? configured
+                : string.Equals(_environment.EnvironmentName, "Development", StringComparison.OrdinalIgnoreCase)
+                    ? DevelopmentFallbackPassword
+                    : null;
+
+            if (string.IsNullOrWhiteSpace(password))
             {
-                _logger.LogInformation("Demo patient seeding disabled (environment or Banafsheh__Seeding__DemoData=false).");
+                _logger.LogWarning(
+                    "Admin seeding skipped: set Banafsheh__Seeding__AdminPassword to provision the admin account in this environment.");
                 return;
             }
 
-            var user = await _userManager.FindByNameAsync(DemoUserName);
+            var user = await _userManager.FindByNameAsync(AdminUserName);
 
             if (user is null)
             {
+                // Create WITHOUT a password (validators run on username/email
+                // only); the hash is provisioned below, bypassing the policy
+                // validator by design (see class remarks).
                 user = new OrchardCore.Users.Models.User
                 {
-                    UserName = DemoUserName,
-                    Email = DemoEmail,
+                    UserName = AdminUserName,
+                    Email = AdminEmail,
                     EmailConfirmed = true,
                 };
 
-                var result = await _userManager.CreateAsync(user, _demoPassword);
-                if (!result.Succeeded)
+                var create = await _userManager.CreateAsync(user);
+                if (!create.Succeeded)
                 {
                     _logger.LogWarning(
-                        "Could not seed the demo patient account {UserName}: {Errors}",
-                        DemoUserName,
-                        string.Join("; ", result.Errors.Select(e => e.Description)));
+                        "Could not seed the admin account {UserName}: {Errors}",
+                        AdminUserName,
+                        string.Join("; ", create.Errors.Select(e => e.Description)));
+                    return;
+                }
+                _logger.LogInformation("Seeded admin account {UserName}", AdminUserName);
+            }
+            else if (user is OrchardCore.Users.Models.User orchardUser &&
+                     !string.Equals(orchardUser.Email, AdminEmail, StringComparison.OrdinalIgnoreCase))
+            {
+                // Keep the owner-requested email in sync (AutoSetup creates the
+                // same username with the setup email address).
+                await _userManager.SetEmailAsync(user, AdminEmail);
+                orchardUser.EmailConfirmed = true;
+                await _userManager.UpdateAsync(orchardUser);
+            }
+
+            var orchard = (OrchardCore.Users.Models.User)user;
+
+            // Password: rewrite the hash only when the credential does not
+            // verify (keeps activation runs idempotent, no rehash churn).
+            if (!await _userManager.CheckPasswordAsync(user, password))
+            {
+                orchard.PasswordHash = _userManager.PasswordHasher.HashPassword(orchard, password);
+                var update = await _userManager.UpdateAsync(orchard);
+                if (!update.Succeeded)
+                {
+                    _logger.LogWarning(
+                        "Could not set the admin password for {UserName}: {Errors}",
+                        AdminUserName,
+                        string.Join("; ", update.Errors.Select(e => e.Description)));
                     return;
                 }
             }
 
-            var userId = (user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName;
-
-            // The recipe creates the Patient role, but activation events may fire
-            // before the recipe steps complete on a fresh setup — role assignment
-            // is therefore best-effort and retried on the next activation.
+            // Administrator: grants the Orchard admin panel and, through the
+            // JWT roles, the Next.js admin panel (ADMIN_ROLES check).
             try
             {
-                await _userManager.AddToRoleAsync(user, ClinicConstants.Roles.Patient);
+                await _userManager.AddToRoleAsync(user, AdministratorRole);
             }
             catch (Exception roleEx)
             {
-                _logger.LogWarning(roleEx, "Patient role not available yet for the demo account; will retry on next activation.");
+                // Role may not exist yet on a fresh setup (recipe steps race
+                // activation); retried on the next shell activation.
+                _logger.LogWarning(roleEx, "Administrator role not available yet for the admin account; will retry on next activation.");
             }
 
-            var hasProfile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
-                .Where(x => x.UserId == userId).CountAsync() > 0;
+            // The AutoSetup service account (site-admin) drives the content
+            // sync (scripts/sync-content-to-orchard.mjs). The setup recipe
+            // re-creates the Administrator role WITHOUT explicit permissions,
+            // so the sync needs the SuperAdmin role (explicit ManageClinic /
+            // ManageUsers grants from the recipe).
+            var siteAdmin = await _userManager.FindByNameAsync("site-admin");
+            if (siteAdmin is not null)
+            {
+                try
+                {
+                    await _userManager.AddToRoleAsync(siteAdmin, ClinicConstants.Roles.SuperAdmin);
+                }
+                catch (Exception roleEx)
+                {
+                    _logger.LogWarning(roleEx, "SuperAdmin role not available yet for the site-admin service account; will retry on next activation.");
+                }
+            }
 
-            if (!hasProfile)
+            // PatientProfileRecord so the mobile identifier resolves at login
+            // (LoginAsync looks the phone up through PatientProfileIndex).
+            var userId = orchard.UserId ?? orchard.UserName;
+            var phone = PhoneNormalizer.Normalize(AdminPhone);
+
+            var existingProfile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+
+            if (existingProfile is null)
             {
                 await _session.SaveAsync(new PatientProfileRecord
                 {
                     UserId = userId,
-                    NormalizedPhoneNumber = DemoPhone,
-                    PhoneNumber = DemoPhone,
-                    FullName = "بیمار نمونه",
-                    Email = DemoEmail,
+                    NormalizedPhoneNumber = phone,
+                    PhoneNumber = AdminPhone,
+                    FullName = "مدیر کلینیک",
+                    Email = AdminEmail,
                     IsVerified = true,
                     IsActive = true,
                     CreatedAtUtc = DateTime.UtcNow,
                 });
                 await _session.SaveChangesAsync();
-                _logger.LogInformation("Seeded demo patient account {UserName} ({Phone})", DemoUserName, DemoPhone);
+                _logger.LogInformation("Seeded admin patient profile ({Phone})", AdminPhone);
+            }
+            else if (!string.Equals(existingProfile.UserId, userId, StringComparison.Ordinal))
+            {
+                // Another account already owns this mobile number (e.g. a
+                // patient who registered before seeding ran). Never delete
+                // patient data from the seeding path; surface the conflict so
+                // the owner can resolve it deliberately.
+                _logger.LogWarning(
+                    "Admin phone {Phone} is owned by profile of user {OwnerUserId}; admin phone-login will resolve to that account.",
+                    AdminPhone,
+                    existingProfile.UserId);
             }
         }
         catch (Exception ex)
         {
             // Seeding must never break shell activation; the next activation retries.
-            _logger.LogError(ex, "Banafsheh.Identity demo-patient seeding failed; will retry on next activation.");
+            _logger.LogError(ex, "Banafsheh.Identity admin seeding failed; will retry on next activation.");
         }
     }
 }

@@ -44,9 +44,14 @@ function store(): DevLogStoreShape {
   return globalRef.__banafshehDevLogStore;
 }
 
-/** True outside production builds (the "development phase" gate). */
+/**
+ * Logging gate. Enabled during the development phase of the clinic (which
+ * includes the deployed preview the owner tests); turn off with
+ * DISABLE_DEV_LOGGING=1. Never keyed on NODE_ENV: the owner asked for the
+ * /logging view on the deployed site as well.
+ */
 export function isDevPhase(): boolean {
-  return process.env.NODE_ENV !== "production";
+  return process.env.DISABLE_DEV_LOGGING !== "1";
 }
 
 export function pushDevLog(input: {

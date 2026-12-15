@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ThemeProvider } from "next-themes";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/sonner";
+import { DevConsoleCapture } from "@/components/dev/console-capture";
 
 /**
  * Smooth theme-switch animation (§7): next-themes flips [data-theme] on
@@ -67,6 +68,8 @@ export function Providers({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      {/* Dev-phase capture: forwards console errors/warnings to /api/dev/logs */}
+      <DevConsoleCapture />
       {/* disableTransitionOnChange removed (§7): the provider-managed global
           transition freeze made theme switches snap. The scoped
           `theme-transition` class above animates the switch instead. */}

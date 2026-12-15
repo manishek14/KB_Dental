@@ -172,7 +172,11 @@ export function AppointmentForm() {
     (d) => Boolean(d.doctorUserId)
   );
 
-  // watched values used for invalidation and slot loading
+  // watched values used for invalidation and slot loading.
+  // The react-hooks compiler treats useForm().watch as an incompatible
+  // library API and skips compilation; reading watched values synchronously
+  // here is intentional and safe.
+  // eslint-disable-next-line react-hooks/incompatible-library
   const serviceId = form.watch("serviceId");
   const doctorUserId = form.watch("doctorUserId");
   const dateValue = form.watch("date");

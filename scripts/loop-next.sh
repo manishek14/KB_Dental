@@ -13,7 +13,10 @@
 # the 2026-12-12 reboot, leaving this loop spinning on "pnpm: command not
 # found". bun resolves the same package.json scripts against the existing
 # pnpm-layout node_modules without touching it.
-cd /home/z/kb-build || exit 1
+# Project root = parent of scripts/ (the worktree path /home/z/kb-build no
+# longer exists after the sandbox reset — resolve relative to this script).
+PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$PROJECT_ROOT" || exit 1
 export NODE_OPTIONS="--max-old-space-size=1024"
 export PATH="$HOME/.local/bin:$HOME/.bun/bin:/usr/local/bin:$PATH"
 while true; do

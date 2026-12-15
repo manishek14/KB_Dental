@@ -66,15 +66,6 @@ public record ServiceInput(
     bool Published,
     string? LegacySourceId = null)
 {
-    /// <summary>Compact constructor: legacy clients may omit the newer fields.</summary>
-    public ServiceInput(
-        string Title, int DurationMinutes, decimal Price,
-        string? ShortDescription = null, string? Icon = null)
-        : this(Title, DurationMinutes, Price, ShortDescription, Icon,
-               TitleEn: null, TitleAr: null, ShortDescriptionEn: null,
-               ShortDescriptionAr: null, Order: 0, Published: true)
-    {
-    }
 }
 
 public record DoctorInput(
@@ -96,20 +87,6 @@ public record DoctorInput(
     bool Published,
     string? LegacySourceId = null)
 {
-    /// <summary>Compact constructor: legacy clients may omit the newer fields.</summary>
-    public DoctorInput(
-        string FullName, string? LinkedUserId = null, string? Specialty = null,
-        string? SubSpecialty = null, string? Bio = null,
-        int? ExperienceYears = null, decimal? PricePerVisit = null,
-        string? PhotoUrl = null)
-        : this(FullName, LinkedUserId, Specialty, SubSpecialty, Bio,
-               ExperienceYears, PricePerVisit, PhotoUrl,
-               FullNameEn: null, FullNameAr: null,
-               SpecialtyEn: null, SpecialtyAr: null,
-               BioEn: null, BioAr: null,
-               Order: 0, Published: true)
-    {
-    }
 }
 
 public record WorkingHoursInput(IReadOnlyList<WorkingHourDto> Hours);

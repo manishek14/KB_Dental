@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using OrchardCore.Users;
+using YesSql;
 using System.Globalization;
 
 namespace Banafsheh.Clinic.Controllers;
@@ -23,17 +24,20 @@ public class ClinicApiController : ControllerBase
     private readonly Banafsheh.Shared.Abstractions.ITimeSlotService _timeSlotService;
     private readonly IAuthorizationService _authorizationService;
     private readonly UserManager<IUser> _userManager;
+    private readonly ISession _session;
 
     public ClinicApiController(
         IClinicService clinicService,
         Banafsheh.Shared.Abstractions.ITimeSlotService timeSlotService,
         IAuthorizationService authorizationService,
-        UserManager<IUser> userManager)
+        UserManager<IUser> userManager,
+        ISession session)
     {
         _clinicService = clinicService;
         _timeSlotService = timeSlotService;
         _authorizationService = authorizationService;
         _userManager = userManager;
+        _session = session;
     }
 
     // ----- Services -----
@@ -165,20 +169,22 @@ public class ClinicApiController : ControllerBase
     {
         if (!await IsStaffAsync()) return Forbid();
 
-        var users = new List<LinkableUserDto>();
-        foreach (var user in _userManager.Users)
-        {
-            var userId = _userManager.GetUserIdAsync(user).GetAwaiter().GetResult();
-            var email = await _userManager.GetEmailAsync(user);
-            users.Add(new LinkableUserDto(userId, user.UserName ?? string.Empty, email));
+        // Orchard's user store does not implement IQueryableUserStore, so
+        // UserManager.Users throws (NotSupportedException). Query the User
+        // documents through YesSql instead (same store the users admin uses).
+        const int MaxUsers = 500; // admin panel scale guard
+        var orchardUsers = (await _session
+            .Query<OrchardCore.Users.Models.User, OrchardCore.Users.Indexes.UserIndex>()
+            .ListAsync())
+            .Take(MaxUsers)
+            .ToList();
 
-            if (users.Count >= 500)
-            {
-                break; // admin panel scale guard
-            }
-        }
+        var users = orchardUsers
+            .Select(u => new LinkableUserDto(u.UserId, u.UserName ?? string.Empty, u.Email))
+            .OrderBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-        return Ok(users.OrderBy(u => u.UserName, StringComparer.OrdinalIgnoreCase));
+        return Ok(users);
     }
 
     private sealed record LinkableUserDto(string UserId, string UserName, string? Email);
