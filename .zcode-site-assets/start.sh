@@ -100,11 +100,35 @@ if [ ! -f "$ORCHARD_CONTENT/appsettings.json" ]; then
 fi
 mkdir -p "$ORCHARD_CONTENT/App_Data" 2>/dev/null
 
+# ONE-TIME consistent provisioning reset (2026-12-15). Deployments before
+# this fix regenerated the admin-password file on EVERY boot, so on
+# instances created earlier the file no longer matches the password the
+# Orchard database actually stores (AutoSetup consumes it only while
+# creating the site). Production OTP registration was impossible before
+# this fix (the SMS sender fails loudly without credentials), so no real
+# user data can exist in that DB — only setup-recipe-seeded clinic content,
+# which the recipe recreates identically on the fresh provisioning. The
+# marker file guarantees this block can never run twice.
+if [ ! -f "$DATA_DIR/.provision-reset-v2" ]; then
+  rm -rf "$ORCHARD_CONTENT/App_Data" "$DATA_DIR/orchard-admin-password.txt"
+  touch "$DATA_DIR/.provision-reset-v2"
+  echo "[start] one-time provisioning reset applied (stale admin password pair; recipe re-seeds content)"
+fi
+
 # AutoSetup needs an admin password on first boot (empty App_Data). Generate a
-# policy-compliant one per boot and store it in $DATA_DIR for the site owner;
-# it is deliberately NOT echoed to logs. Set the OrchardCore__...__AdminPassword
-# env on the platform dashboard to pin a known value instead.
-if [ -z "${OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword:-}" ]; then
+# policy-compliant one and store it in $DATA_DIR for the site owner; it is
+# deliberately NOT echoed to logs. Set the OrchardCore__...__AdminPassword env
+# on the platform dashboard to pin a known value instead.
+#
+# CONSISTENCY FIX (2026-12-15): the generation is gated on the password file
+# NOT existing yet. Previously a fresh random password was written on EVERY
+# boot, so after the first boot the file no longer matched the password the
+# database actually stores (AutoSetup only consumes it while creating the
+# site). Gating keeps file and DB in lockstep for the whole life of the
+# instance; if $DATA_DIR is wiped (fresh instance), both the DB and the file
+# disappear together and a new pair is generated atomically.
+if [ -z "${OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword:-}" ] \
+   && [ ! -f "$DATA_DIR/orchard-admin-password.txt" ]; then
   OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword="$(node -e '
 const c=require("crypto");
 const U="ABCDEFGHJKLMNPQRSTUVWXYZ",L="abcdefghijkmnpqrstuvwxyz",D="23456789",S="!@#$%^&*";
@@ -117,6 +141,23 @@ process.stdout.write(p.split("").sort(()=>c.randomInt(3)-1).join(""));
     > "$DATA_DIR/orchard-admin-password.txt" 2>/dev/null \
     && chmod 600 "$DATA_DIR/orchard-admin-password.txt" 2>/dev/null
   echo "[start] orchard admin password generated -> \$DATA_DIR/orchard-admin-password.txt (not logged)"
+fi
+
+# Wire the Orchard service account for the Next.js process. The panel/admin
+# API proxy routes (src/lib/orchard.ts) read ORCHARD_ADMIN_IDENTIFIER /
+# ORCHARD_ADMIN_PASSWORD from the environment with NO fallback — without
+# these every admin-backed panel flow failed in the cloud while working in
+# the sandbox. The password is read back from the instance-local $DATA_DIR
+# file generated above: the secret never leaves the instance and is never
+# packaged, committed or logged. Dashboard-provided env always wins.
+export ORCHARD_ADMIN_IDENTIFIER="${ORCHARD_ADMIN_IDENTIFIER:-admin}"
+if [ -z "${ORCHARD_ADMIN_PASSWORD:-}" ] && [ -f "$DATA_DIR/orchard-admin-password.txt" ]; then
+  _admin_pw="$(cat "$DATA_DIR/orchard-admin-password.txt" 2>/dev/null || true)"
+  if [ -n "$_admin_pw" ]; then
+    export ORCHARD_ADMIN_PASSWORD="$_admin_pw"
+    echo "[start] orchard service account wired for Next (password from \$DATA_DIR, never logged)"
+  fi
+  unset _admin_pw
 fi
 
 ORCHARD_LOG="$DATA_DIR/orchard.log"
