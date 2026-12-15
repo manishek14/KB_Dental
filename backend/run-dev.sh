@@ -42,6 +42,24 @@ if [ -z "${OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword:-}" ]; 
   unset _env_files
 fi
 
+# SMS provider config (Banafsheh.Identity OTP delivery) from the same
+# gitignored .env. Exported as ASP.NET env config keys
+# (Banafsheh__Sms__* -> Banafsheh:Sms:*) and NEVER echoed/logged here.
+# Supported providers: SmsIr (verify template: ApiKey + TemplateId, optional
+# CodeParameterName, default CODE) and Kavenegar (ApiKey, optional Sender).
+for _sms_key in Banafsheh__Sms__Provider \
+                Banafsheh__Sms__ApiKey \
+                Banafsheh__Sms__TemplateId \
+                Banafsheh__Sms__CodeParameterName \
+                Banafsheh__Sms__Sender; do
+  if [ -z "${!_sms_key:-}" ]; then
+    _sms_val="$(sed -n "s/^${_sms_key}=//p" ../.env .env 2>/dev/null | head -1 || true)"
+    _sms_val="${_sms_val%\"}"; _sms_val="${_sms_val#\"}"; _sms_val="${_sms_val%\'}"; _sms_val="${_sms_val#\'}"
+    if [ -n "$_sms_val" ]; then export "$_sms_key=$_sms_val"; fi
+  fi
+done
+unset _sms_key _sms_val
+
 mkdir -p src/Banafsheh.Web/App_Data
 
 # Prefer a pre-built publish output: instant boot, no SDK / implicit rebuild needed.

@@ -1,5 +1,9 @@
+using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -99,6 +103,129 @@ public class KavenegarSmsSender : ISmsSender
 }
 
 /// <summary>
+/// Production SMS provider (SMS.ir — Iranian SMS gateway).
+///
+/// SMS.ir "verify" sends an APPROVED TEMPLATE (not free text): the OTP code
+/// is passed as a template parameter. The template used here is an OTP
+/// template whose single parameter is "CODE" (the parameter name is
+/// configurable — some templates use a different name).
+///
+/// SECURITY: the OTP code lives inside the message body, so ONLY the
+/// destination number is ever logged — never the body, never the code, never
+/// the API key.
+///
+/// RELIABILITY: a provider error THROWS (the OTP API returns a real failure
+/// to the patient) — a production sender must never simulate success.
+/// Configuration (appsettings / environment):
+///   Banafsheh:Sms:Provider          = "SmsIr"
+///   Banafsheh:Sms:ApiKey            = SMS.ir x-api-key (MANDATORY)
+///   Banafsheh:Sms:TemplateId        = approved OTP template id (MANDATORY)
+///   Banafsheh:Sms:CodeParameterName = template parameter holding the code
+///                                     (default "CODE")
+/// </summary>
+public class SmsIrSmsSender : ISmsSender
+{
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(10) };
+
+    private const string ApiBase = "https://api.sms.ir/v1/";
+
+    // The OtpService composes a body containing exactly one numeric code
+    // (CodeLength = 6 today). Match a bounded numeric word and take the FIRST
+    // occurrence; the message bodies contain no other numeric words.
+    private static readonly Regex OtpCodePattern = new(@"\b\d{4,8}\b", RegexOptions.Compiled);
+
+    private readonly string _apiKey;
+    private readonly int _templateId;
+    private readonly string _codeParameterName;
+    private readonly ILogger<SmsIrSmsSender> _logger;
+
+    public SmsIrSmsSender(IConfiguration configuration, ILogger<SmsIrSmsSender> logger)
+    {
+        _apiKey = configuration["Banafsheh:Sms:ApiKey"]?.Trim() ?? "";
+        _codeParameterName = configuration["Banafsheh:Sms:CodeParameterName"]?.Trim();
+
+        if (string.IsNullOrWhiteSpace(_apiKey))
+        {
+            throw new InvalidOperationException(
+                "SmsIrSmsSender requires Banafsheh:Sms:ApiKey (env Banafsheh__Sms__ApiKey).");
+        }
+
+        if (!int.TryParse(configuration["Banafsheh:Sms:TemplateId"]?.Trim(),
+                NumberStyles.Integer, CultureInfo.InvariantCulture, out _templateId) || _templateId <= 0)
+        {
+            throw new InvalidOperationException(
+                "SmsIrSmsSender requires a valid Banafsheh:Sms:TemplateId (env Banafsheh__Sms__TemplateId) — the approved OTP template id from the SMS.ir panel.");
+        }
+
+        if (string.IsNullOrWhiteSpace(_codeParameterName))
+        {
+            _codeParameterName = "CODE";
+        }
+    }
+
+    public async Task SendAsync(string phoneNumber, string message)
+    {
+        // SECURITY: never include `message` (OTP code) in logs. The code is
+        // extracted here but never logged, never included in error text.
+        var code = OtpCodePattern.Match(message).Value;
+        if (string.IsNullOrEmpty(code))
+        {
+            throw new InvalidOperationException(
+                $"sms_send_failed: no OTP code found in the message body for receptor {phoneNumber}.");
+        }
+
+        try
+        {
+            var payload = JsonSerializer.Serialize(new
+            {
+                mobile = phoneNumber,
+                templateId = _templateId,
+                parameters = new[] { new { name = _codeParameterName, value = code } },
+            });
+
+            using var content = new StringContent(payload, Encoding.UTF8, "application/json");
+            using var request = new HttpRequestMessage(HttpMethod.Post, $"{ApiBase}send/verify");
+            request.Headers.TryAddWithoutValidation("x-api-key", _apiKey);
+            request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
+            request.Content = content;
+
+            using var response = await Http.SendAsync(request);
+            var body = await response.Content.ReadAsStringAsync();
+
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                throw new InvalidOperationException(
+                    $"sms_send_failed: SMS.ir returned HTTP {(int)response.StatusCode} for receptor {phoneNumber}.");
+            }
+
+            // SMS.ir envelope: { "status": 1, "message": "...", "data": ... }
+            // status == 1 is success; anything else is a provider failure
+            // (104 = invalid mobile(s), auth errors, template errors, ...).
+            using var document = JsonDocument.Parse(body);
+            var status = document.RootElement.GetProperty("status").GetInt32();
+
+            if (status != 1)
+            {
+                throw new InvalidOperationException(
+                    $"sms_send_failed: SMS.ir status {status} for receptor {phoneNumber}.");
+            }
+
+            _logger.LogInformation("SMS delivered to {PhoneNumber} via SMS.ir (template).", phoneNumber);
+        }
+        catch (InvalidOperationException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "SMS delivery failed for {PhoneNumber}.", phoneNumber);
+            throw new InvalidOperationException(
+                $"sms_send_failed: could not reach the SMS provider for receptor {phoneNumber}.", ex);
+        }
+    }
+}
+
+/// <summary>
 /// Development-only sender: logs the DELIVERY (destination) without the body
 /// (OTP codes are never logged — Phase 14). In Development the OTP code is
 /// also exposed through the API response (OtpIssueResult.DebugCode).
@@ -115,12 +242,12 @@ public sealed class UnconfiguredSmsSender : ISmsSender
     public Task SendAsync(string phoneNumber, string message)
     {
         _logger.LogCritical(
-            "SMS SENDING IS NOT CONFIGURED: set Banafsheh:Sms:Provider=Kavenegar and Banafsheh:Sms:ApiKey " +
+            "SMS SENDING IS NOT CONFIGURED: set Banafsheh:Sms:Provider=SmsIr (or Kavenegar) with Banafsheh:Sms:ApiKey " +
             "(env Banafsheh__Sms__Provider / Banafsheh__Sms__ApiKey). OTP delivery cannot be simulated in this environment.");
 
         throw new InvalidOperationException(
             "sms_not_configured: no SMS provider is configured for this environment. " +
-            "Set Banafsheh:Sms:Provider=Kavenegar + Banafsheh:Sms:ApiKey — OTP delivery is required and is never simulated.");
+            "Set Banafsheh:Sms:Provider=SmsIr (or Kavenegar) + Banafsheh:Sms:ApiKey — OTP delivery is required and is never simulated.");
     }
 }
 
@@ -160,6 +287,11 @@ public class SmsSenderSelector : ISmsSender
         var provider = _configuration["Banafsheh:Sms:Provider"]?.Trim();
         var apiKey = _configuration["Banafsheh:Sms:ApiKey"]?.Trim();
 
+        if (string.Equals(provider, "SmsIr", StringComparison.OrdinalIgnoreCase))
+        {
+            return new SmsIrSmsSender(_configuration, _loggerFactory.CreateLogger<SmsIrSmsSender>());
+        }
+
         if (string.Equals(provider, "Kavenegar", StringComparison.OrdinalIgnoreCase))
         {
             return new KavenegarSmsSender(_configuration, _loggerFactory.CreateLogger<KavenegarSmsSender>());
@@ -179,7 +311,7 @@ public class SmsSenderSelector : ISmsSender
         else
         {
             _logger.LogCritical(
-                "Unsupported SMS provider '{Provider}' in {Environment}: supported value is 'Kavenegar'.",
+                "Unsupported SMS provider '{Provider}' in {Environment}: supported values are 'SmsIr' and 'Kavenegar'.",
                 provider, _environment.EnvironmentName);
         }
 

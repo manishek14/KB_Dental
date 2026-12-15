@@ -160,6 +160,20 @@ if [ -z "${ORCHARD_ADMIN_PASSWORD:-}" ] && [ -f "$DATA_DIR/orchard-admin-passwor
   unset _admin_pw
 fi
 
+# ---------------------------------------------------------------------------
+# SMS provider (Banafsheh.Identity OTP delivery — SmsIrSmsSender). There is
+# nothing to GENERATE here: the API key is an external secret owned by the
+# site. It reaches the container only as dashboard-provided environment
+# variables, which this script inherits and the Orchard process receives
+# unchanged (ASP.NET env config keys):
+#   Banafsheh__Sms__Provider=SmsIr
+#   Banafsheh__Sms__ApiKey=<sms.ir x-api-key>          (SECRET — never log)
+#   Banafsheh__Sms__TemplateId=<approved OTP template>
+#   Banafsheh__Sms__CodeParameterName=CODE             (optional)
+# Without them the SMS sender fails loudly (OTP returns a real error) by
+# design — OTP delivery is never simulated.
+# ---------------------------------------------------------------------------
+
 ORCHARD_LOG="$DATA_DIR/orchard.log"
 
 # prepare_orchard_runtime <dir>: reassemble the single-file executable from
