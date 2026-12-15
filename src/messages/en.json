@@ -781,7 +781,7 @@
         "noUpcoming": "No upcoming appointment — book a new one from quick actions.",
         "changeBook": "Book a new time",
         "changeSupport": "Send a reschedule request via Support",
-"changeConfirmTitle": "Reschedule appointment",
+        "changeConfirmTitle": "Reschedule appointment",
         "changeConfirmBody": "To reschedule, the current appointment will be cancelled (clinic cancellation policy and refund rules apply) and you will be taken to the booking form for the new slot. Continue?",
         "changeConfirmCancel": "Keep appointment",
         "changeConfirmAccept": "Cancel & rebook",
@@ -1031,7 +1031,12 @@
       "AUTH_INVALID_OTP": "The verification code is invalid or expired.",
       "AUTH_OTP_RATE_LIMITED": "Too many requests. Please wait a moment and try again.",
       "AUTH_ACCOUNT_NOT_VERIFIED": "Your account is not verified yet; verify the code first.",
-      "AUTH_ALREADY_VERIFIED": "This account is already verified; please sign in."
+      "AUTH_ALREADY_VERIFIED": "This account is already verified; please sign in.",
+      "AUTH_WEAK_PASSWORD": "Password must include an uppercase letter, a lowercase letter and a symbol.",
+      "SMS_API_KEY_INVALID": "Error: invalid api-key",
+      "SMS_SEND_FAILED": "SMS delivery failed. Please try again.",
+      "SMS_NOT_CONFIGURED": "SMS is not configured. Please contact support.",
+      "AUTH_BACKEND_UNAVAILABLE": "Service unavailable. Please try again shortly."
     }
   },
   "doctors": {

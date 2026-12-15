@@ -126,11 +126,12 @@ public class KavenegarSmsSender : ISmsSender
 
             _logger.LogInformation("SMS delivered to {PhoneNumber} via Kavenegar.", phoneNumber);
         }
-        catch (InvalidOperationException)
+        catch (SmsSendException)
         {
+            // More-derived type first (SmsSendException : InvalidOperationException).
             throw;
         }
-        catch (SmsSendException)
+        catch (InvalidOperationException)
         {
             throw;
         }

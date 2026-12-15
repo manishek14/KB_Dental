@@ -39,6 +39,10 @@ public interface IAuthService
     Task<(bool Ok, string? Error, MeResponse? Response)> UpdateProfileAsync(
         System.Security.Claims.ClaimsPrincipal principal, UpdateProfileRequest request);
 
+}
+
+public class AuthService : IAuthService
+{
     /// <summary>ASP.NET Identity password-policy error codes (weak password).</summary>
     private static readonly HashSet<string> PasswordErrorCodes = new(StringComparer.Ordinal)
     {
@@ -49,10 +53,7 @@ public interface IAuthService
         "PasswordRequiresUpper",
         "PasswordRequiresUniqueChars",
     };
-}
 
-public class AuthService : IAuthService
-{
     private readonly UserManager<IUser> _userManager;
     private readonly ISession _session;
     private readonly IOtpService _otpService;
