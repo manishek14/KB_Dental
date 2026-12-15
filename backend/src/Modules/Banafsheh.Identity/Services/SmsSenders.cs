@@ -141,8 +141,10 @@ public class SmsIrSmsSender : ISmsSender
 
     public SmsIrSmsSender(IConfiguration configuration, ILogger<SmsIrSmsSender> logger)
     {
+        _logger = logger;
         _apiKey = configuration["Banafsheh:Sms:ApiKey"]?.Trim() ?? "";
-        _codeParameterName = configuration["Banafsheh:Sms:CodeParameterName"]?.Trim();
+        var codeParameterName = configuration["Banafsheh:Sms:CodeParameterName"]?.Trim();
+        _codeParameterName = string.IsNullOrWhiteSpace(codeParameterName) ? "CODE" : codeParameterName;
 
         if (string.IsNullOrWhiteSpace(_apiKey))
         {
@@ -155,11 +157,6 @@ public class SmsIrSmsSender : ISmsSender
         {
             throw new InvalidOperationException(
                 "SmsIrSmsSender requires a valid Banafsheh:Sms:TemplateId (env Banafsheh__Sms__TemplateId) — the approved OTP template id from the SMS.ir panel.");
-        }
-
-        if (string.IsNullOrWhiteSpace(_codeParameterName))
-        {
-            _codeParameterName = "CODE";
         }
     }
 
