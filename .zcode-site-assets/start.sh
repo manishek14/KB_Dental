@@ -80,7 +80,8 @@ if [ -f "$PWD/sms.env" ]; then
   # shellcheck disable=SC1091
   . "$PWD/sms.env"
   for _sms_var in Banafsheh__Sms__Provider Banafsheh__Sms__ApiKey \
-                  Banafsheh__Sms__TemplateId Banafsheh__Sms__CodeParameterName; do
+                  Banafsheh__Sms__TemplateId Banafsheh__Sms__CodeParameterName \
+                  Banafsheh__Seeding__AdminPassword; do
     [ -n "${!_sms_var:-}" ] && export "$_sms_var"
   done
   unset _sms_var
