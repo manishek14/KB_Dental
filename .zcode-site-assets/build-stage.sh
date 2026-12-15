@@ -96,8 +96,20 @@ rm -f "$STAGE/AGENTS.md" "$STAGE/README.md" "$STAGE/README.fa.md" \
   "$STAGE/bun.lock" "$STAGE/pnpm-lock.yaml"
 
 # Prisma runtime files: the query engine binary is required at runtime.
+# The GENERATED client dir is resolved dynamically (2026-12-15): under pnpm
+# the top-level node_modules/.prisma does NOT exist — the generated client
+# sits next to the real @prisma/client package inside the .pnpm virtual
+# store (…/@prisma+client@…/node_modules/.prisma/client). require.resolve
+# returns the realpath (symlinks dereferenced), whose grandparent node_modules
+# always contains .prisma/client — under npm AND pnpm layouts alike.
+# base is the package DIR (dirname strips the package.json filename segment),
+# then ../.. climbs @prisma/client -> node_modules of the pnpm virtual store.
+PRISMA_REAL_PKG="$(node -e 'console.log(require.resolve("@prisma/client/package.json"))')"
+PRISMA_GEN_DIR="$(node -e 'const p=require("path");console.log(p.resolve(p.dirname(process.argv[1]),"../../.prisma/client"))' "$PRISMA_REAL_PKG")"
+test -f "$PRISMA_GEN_DIR/index.js" || { echo "FATAL: generated prisma client not found at $PRISMA_GEN_DIR"; exit 1; }
+echo "prisma gen dir: $PRISMA_GEN_DIR"
 mkdir -p "$STAGE/node_modules/.prisma/client"
-cp -rL node_modules/.prisma/client/. "$STAGE/node_modules/.prisma/client/"
+cp -rL "$PRISMA_GEN_DIR/." "$STAGE/node_modules/.prisma/client/"
 mkdir -p "$STAGE/node_modules/@prisma/engines"
 cp -rL node_modules/@prisma/engines/. "$STAGE/node_modules/@prisma/engines/" 2>/dev/null || true
 rm -f "$STAGE/node_modules/@prisma/engines/libschema_engine"*
@@ -342,13 +354,88 @@ echo "orchard backend bundled: $(du -sh "$STAGE/orchard" | cut -f1)"
 # Turbopack emits hashed external dirs under .next/node_modules as SYMLINKS;
 # the cloud file store does not preserve symlinks (see header), so every
 # linked entry must be materialized into a real directory before packaging.
-find "$STAGE/.next" -type l | while read -r l; do
-  tgt=$(readlink -f "$l")
+# Under a pnpm install the hashed-external links point INTO the pnpm virtual
+# store, so this MUST run before the store is dropped below (npm layouts
+# have real dirs here and the loop is a no-op). readlink -f returns EMPTY
+# for an unresolvable target — treat that as fatal with the raw link text.
+while IFS= read -r l; do
+  tgt=$(readlink -f "$l") || true
+  if [ -z "$tgt" ] || [ ! -e "$tgt" ]; then
+    echo "FATAL: .next symlink with unresolvable target: $l -> $(readlink "$l" 2>/dev/null)"; exit 1
+  fi
   rm -f "$l"
-  if [ -e "$tgt" ]; then cp -rL "$tgt" "$l"; else echo "FATAL: dangling .next symlink -> $tgt"; exit 1; fi
-done
+  cp -rL "$tgt" "$l"
+done < <(find "$STAGE/.next" -type l)
+
+# pnpm plumbing (2026-12-15): the traced standalone tree of a pnpm install
+# resolves transitive deps (e.g. next -> @next/env, observed live: server
+# crashed with MODULE_NOT_FOUND '@next/env') through node_modules/.pnpm —
+# the virtual store holding FULL package bodies (112 MB) that also DUPLICATE
+# the top-level packages; shipping both copies blew the 400 MB unpacked cap
+# (449 MB measured). Fix: HOIST every store package body into the flat
+# top-level layout (what npm produces and what the pre-pnpm deployment
+# shipped successfully), then drop the store. Node's normal upward lookup
+# then resolves every require. Direct deps already at top level keep their
+# traced copy; scoped packages are hoisted under their scope dir.
+if [ -d "$STAGE/node_modules/.pnpm" ]; then
+  for vdir in "$STAGE"/node_modules/.pnpm/*/node_modules "$STAGE"/node_modules/.pnpm/*/node_modules/@*; do
+    [ -d "$vdir" ] || continue
+    case "$vdir" in
+      */node_modules/@*)
+        # scope container: hoist each scoped package under the same scope
+        scope=$(basename "$vdir")
+        for sub in "$vdir"/*; do
+          [ -d "$sub" ] || continue
+          dest="$STAGE/node_modules/$scope/$(basename "$sub")"
+          if [ ! -d "$dest" ]; then
+            mkdir -p "$(dirname "$dest")"
+            cp -rL "$sub" "$dest" 2>/dev/null || true
+          fi
+        done
+        ;;
+      *)
+        for sub in "$vdir"/*; do
+          [ -d "$sub" ] || continue
+          name=$(basename "$sub")
+          case "$name" in @*) continue ;; esac
+          dest="$STAGE/node_modules/$name"
+          if [ ! -d "$dest" ]; then
+            cp -rL "$sub" "$dest" 2>/dev/null || true
+          fi
+        done
+        ;;
+    esac
+  done
+  rm -rf "$STAGE/node_modules/.pnpm" \
+         "$STAGE/node_modules/.modules.yaml" \
+         "$STAGE/node_modules/.pnpm-workspace-state.json"
+fi
+
+# @swc/helpers partial trace under pnpm (2026-12-15): the traced copy carries
+# cjs/ but NOT esm/ — its esm files load at runtime through Next's require
+# hook with dynamic paths (see stub-repair note above) and the entry-based
+# audit cannot see them. Copy the FULL real package when the esm entry is
+# missing; the final tests below fail the build otherwise.
+if [ ! -f "$STAGE/node_modules/@swc/helpers/esm/_interop_require_default.js" ]; then
+  real=$(readlink -f "/home/z/my-project/node_modules/@swc/helpers" 2>/dev/null || true)
+  # @swc/helpers is a TRANSITIVE dep: pnpm does not hoist it to the project's
+  # top-level node_modules — locate it inside the .pnpm virtual store instead
+  # (same fallback REPAIR_PKG uses).
+  if [ -z "$real" ] || [ ! -e "$real" ]; then
+    real=$(ls -d /home/z/my-project/node_modules/.pnpm/@swc+helpers@*/node_modules/@swc/helpers 2>/dev/null | head -1 || true)
+  fi
+  if [ -n "$real" ] && [ -e "$real" ]; then
+    rm -rf "$STAGE/node_modules/@swc/helpers"
+    mkdir -p "$STAGE/node_modules/@swc/helpers"
+    cp -rL "$real/." "$STAGE/node_modules/@swc/helpers/"
+    echo "repaired partial @swc/helpers (esm files)"
+  else
+    echo "FATAL: @swc/helpers esm missing and no real package to repair from"; exit 1
+  fi
+fi
 
 cp .zcode-site-assets/start.sh "$STAGE/start.sh"
+cp .zcode-site-assets/supervisor.mjs "$STAGE/supervisor.mjs"
 cp .zcode-site-assets/boot-db.mjs "$STAGE/db/boot-db.mjs"
 cp .zcode-site-assets/schema.sql "$STAGE/db/schema.sql"
 chmod +x "$STAGE/start.sh"
@@ -361,6 +448,7 @@ echo "largest node_modules entries:"
 du -h --max-depth=1 "$STAGE/node_modules" 2>/dev/null | sort -rh | head -6
 ls "$STAGE/"
 test -f "$STAGE/server.js"
+test -f "$STAGE/supervisor.mjs"
 test -f "$STAGE/orchard/Banafsheh.Web.part-00"
 test -f "$STAGE/orchard/appsettings.json"
 test -f "$STAGE/orchard/icu/libicui18n.so.72"

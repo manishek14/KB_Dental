@@ -18,7 +18,10 @@ export PORT="${PORT:-3000}"
 # Different frameworks read different variables for the bind address; set all.
 export HOST=0.0.0.0 HOSTNAME=0.0.0.0
 # The instance has 1 GB shared by Node AND the .NET backend; cap each side.
-export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=384}"
+# Node lowered 384->256 MiB (2026-12-15): Next standalone SSR for this site
+# stays far below that, and the headroom goes to the Orchard first-boot JIT
+# spike instead of a cloud OOM kill (relaunch handled by supervisor.mjs).
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=256}"
 
 # Writable but temporary storage. If the platform mount is not ready yet,
 # fall back to a temp dir instead of dying.
@@ -73,18 +76,27 @@ export DOTNET_GCHeapHardLimit=0x18000000 # 384 MiB
 
 # Orchard writes App_Data (SQLite DB, tenants.json) under its content root.
 # /app is read-only in the cloud, so the runtime content root is staged into
-# $DATA_DIR once (a few MB: appsettings + wwwroot + Localization + Recipes;
-# the ~126 MB single-file executable stays where it is).
+# $DATA_DIR once. DISK BUDGET (2026-12-15, root cause of the silent backend
+# deaths): the instance disk is 512 MB SHARED by the unpacked package
+# (~334 MB) and $DATA_DIR. Staging wwwroot + Localization (~40 MB) PLUS
+# reassembling the 126 MB exe + 35 MB ICU into $DATA_DIR pushed the total to
+# ~539 MB > 512 MB — every later write failed with ENOSPC (SQLite App_Data
+# creation crashed Orchard before it could log; even the supervisor's log
+# appends failed silently). The content root therefore stages ONLY
+# appsettings + the setup recipe, and the reassembled runtime goes to /tmp
+# (memory-backed tmpfs — costs RAM, zero disk; exec-able per the
+# 2026-12-14 deployment observations). wwwroot/Localization stay in the
+# package and are skipped: the public clinic APIs do not serve static
+# Orchard admin assets, and missing satellites degrade strings to invariant
+# English instead of breaking module loading.
 ORCHARD_CONTENT="$DATA_DIR/orchard-content"
 if [ ! -f "$ORCHARD_CONTENT/appsettings.json" ]; then
   mkdir -p "$ORCHARD_CONTENT"
   cp "$ORCHARD_DIR/appsettings.json" "$ORCHARD_CONTENT/" 2>/dev/null || true
-  [ -d "$ORCHARD_DIR/wwwroot" ] && cp -rL "$ORCHARD_DIR/wwwroot" "$ORCHARD_CONTENT/" 2>/dev/null || true
-  [ -d "$ORCHARD_DIR/Localization" ] && cp -rL "$ORCHARD_DIR/Localization" "$ORCHARD_CONTENT/" 2>/dev/null || true
   # The setup recipe ships in orchard-recipe/ (NOT in the orchard base dir —
   # see build-stage.sh): it must exist at exactly ONE runtime location.
   [ -d "$PWD/orchard-recipe" ] && cp -rL "$PWD/orchard-recipe" "$ORCHARD_CONTENT/" 2>/dev/null || true
-  echo "[start] orchard content root staged into \$DATA_DIR/orchard-content"
+  echo "[start] orchard content root staged into \$DATA_DIR/orchard-content (appsettings + recipe only)"
 fi
 mkdir -p "$ORCHARD_CONTENT/App_Data" 2>/dev/null
 
@@ -143,55 +155,24 @@ prepare_orchard_runtime() {
   done
 }
 
-launch_orchard() {
-  (
-    export LD_LIBRARY_PATH="$1/icu:${LD_LIBRARY_PATH:-}"
-    exec "$1/Banafsheh.Web" --contentRoot "$ORCHARD_CONTENT"
-  ) >> "$ORCHARD_LOG" 2>&1 &
-}
-
-echo "[start] preparing Orchard runtime (reassemble exe + sqlite/icu natives)"
-prepare_orchard_runtime "$DATA_DIR/orchard-runtime"
+echo "[start] preparing Orchard runtime in /tmp (tmpfs — 512 MB disk cannot hold package + runtime)"
+prepare_orchard_runtime "/tmp/orchard-runtime"
 : > "$ORCHARD_LOG"
-echo "[start] launching Orchard Core backend on 127.0.0.1:3005"
-launch_orchard "$DATA_DIR/orchard-runtime"
 
-# Exec/loader failure probe: if the backend is not serving after 25 s AND the
-# log shows a spawn or loader failure (noexec mount, missing ICU, ...), retry
-# ONCE from /tmp (exec-able). If ICU STILL fails there, a third attempt runs
-# with DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 — degraded formatting/timezone
-# data, but the site stays alive (last resort). A slow first-boot provisioning
-# is NOT a failure signal — that log path shows "AutoSetup is initializing".
-(
-  sleep 25
-  curl -sf "http://127.0.0.1:3005/orchard/api/clinic/services" >/dev/null 2>&1 && exit 0
-  if grep -qiE 'permission denied|cannot execute|Exec format|Process terminated|FailFast|DllNotFoundException|Couldn.t find a valid ICU' "$ORCHARD_LOG" 2>/dev/null; then
-    echo "[start] orchard failed from \$DATA_DIR — retrying from /tmp" >> "$ORCHARD_LOG"
-    prepare_orchard_runtime /tmp/orchard-runtime
-    launch_orchard /tmp/orchard-runtime
-    sleep 20
-    curl -sf "http://127.0.0.1:3005/orchard/api/clinic/services" >/dev/null 2>&1 && exit 0
-    if grep -qiE 'valid ICU|FailFast|Process terminated' "$ORCHARD_LOG" 2>/dev/null; then
-      echo "[start] ICU still unavailable — launching with invariant globalization (degraded)" >> "$ORCHARD_LOG"
-      (
-        export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
-        exec /tmp/orchard-runtime/Banafsheh.Web --contentRoot "$ORCHARD_CONTENT"
-      ) >> "$ORCHARD_LOG" 2>&1 &
-    fi
-  fi
-) &
-# Warm the backend in the background: the first request triggers AutoSetup on
-# a fresh App_Data, so the first user-facing clinic call does not pay the
-# provisioning cost.
-(
-  sleep 2
-  curl -sf "http://127.0.0.1:3005/orchard/" >/dev/null 2>&1 || true
-  sleep 5
-  curl -sf "http://127.0.0.1:3005/orchard/api/clinic/services" >/dev/null 2>&1 || true
-) &
-
+# 2026-12-15 (root cause of the silent backend deaths): background children of
+# start.sh get ORPHANED by `exec node server.js` and the cloud runtime reaps
+# orphaned processes SILENTLY (SIGKILL, no log output — orchard.log stayed
+# empty, every clinic route degraded to CLINIC_UNAVAILABLE). The supervisor is
+# therefore the MAIN process: Orchard and Next are its direct children (PPID =
+# tracked main PID) and are not reaped. It also relaunches Orchard on any
+# exit (crash / OOM / silent kill) with capped backoff, and exits the
+# container when Next dies so the platform sees a real failure.
+export ORCHARD_RUNTIME_DIR="/tmp/orchard-runtime"
+export ORCHARD_CONTENT_DIR="$ORCHARD_CONTENT"
+export ORCHARD_LOG="$ORCHARD_LOG"
 # Bootstrap the empty SQLite schema (idempotent; skips existing databases).
 node db/boot-db.mjs || echo "[start] WARN: db bootstrap failed (continuing)"
 
-# Next.js standalone server (bundles its own trimmed node_modules).
-exec node server.js
+# Supervisor (MAIN process) — parents Next (foreground traffic) and the
+# Orchard backend child; see .zcode-site-assets/supervisor.mjs.
+exec node supervisor.mjs
