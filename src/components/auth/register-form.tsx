@@ -24,6 +24,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -117,7 +118,12 @@ export function RegisterForm() {
           password: z
             .string()
             .min(8, ve("AUTH_PASSWORD_TOO_SHORT"))
-            .max(72, ve("AUTH_PASSWORD_TOO_LONG")),
+            .max(72, ve("AUTH_PASSWORD_TOO_LONG"))
+            // Backend policy (Orchard Identity): uppercase + lowercase + symbol.
+            // Validating here keeps the patient ahead of the server 400.
+            .regex(/[A-Z]/, ve("AUTH_WEAK_PASSWORD"))
+            .regex(/[a-z]/, ve("AUTH_WEAK_PASSWORD"))
+            .regex(/[^A-Za-z0-9]/, ve("AUTH_WEAK_PASSWORD")),
           confirmPassword: z.string(),
         })
         .refine((values) => values.password === values.confirmPassword, {
@@ -151,6 +157,22 @@ export function RegisterForm() {
     return () => window.clearTimeout(timer);
   }, [resendIn]);
 
+  const errorMessage = serverError
+    ? t(`errors.${serverError}`)
+    : null;
+
+  /** Concise toast alert for API-level errors (inline note stays as well). */
+  const alertServerError = (code?: string) => {
+    const key = code ?? "AUTH_SERVER_ERROR";
+    let text: string;
+    try {
+      text = t(`errors.${key}`);
+    } catch {
+      text = t("errors.AUTH_SERVER_ERROR");
+    }
+    toast.error(text);
+  };
+
   const sendOtp = async () => {
     setSubmitting(true);
     setServerError(null);
@@ -161,6 +183,7 @@ export function RegisterForm() {
     setSubmitting(false);
     if (!res.ok) {
       setServerError(res.error ?? "AUTH_SERVER_ERROR");
+      alertServerError(res.error);
       return;
     }
     setOtpInfo(res.data ?? null);
@@ -180,6 +203,7 @@ export function RegisterForm() {
 
     if (!res.ok || !res.data) {
       setServerError(res.error ?? "AUTH_SERVER_ERROR");
+      alertServerError(res.error);
       return;
     }
     setPhone(res.data.phone);
@@ -200,14 +224,13 @@ export function RegisterForm() {
 
     if (!res.ok) {
       setServerError(res.error ?? "AUTH_SERVER_ERROR");
+      alertServerError(res.error);
       setOtpCode("");
       return;
     }
     toast.success(t("register.success"));
     router.push("/dashboard");
   };
-
-  const errorMessage = serverError ? t(`errors.${serverError}`) : null;
 
   return (
     <div className="rounded-card border border-border/60 bg-card/70 p-6 shadow-soft backdrop-blur-sm sm:p-8">
@@ -361,6 +384,9 @@ export function RegisterForm() {
                           </button>
                         </div>
                       </FormControl>
+                      <FormDescription className="text-xs">
+                        {t("register.passwordPolicy")}
+                      </FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}

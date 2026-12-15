@@ -126,8 +126,30 @@ const AUTH_ERROR_MAP: Record<string, string> = {
   already_verified: "AUTH_ALREADY_VERIFIED",
   identifier_required: "AUTH_VALIDATION_FAILED",
   password_or_otp_required: "AUTH_VALIDATION_FAILED",
+  weak_password: "AUTH_WEAK_PASSWORD",
+  sms_api_key_invalid: "SMS_API_KEY_INVALID",
+  sms_send_failed: "SMS_SEND_FAILED",
+  sms_not_configured: "SMS_NOT_CONFIGURED",
+  rate_limited: "AUTH_OTP_RATE_LIMITED",
   identity_error: "AUTH_SERVER_ERROR",
 };
+
+/** Orchard unreachable (orchardFetch returned status 0) — distinct UX code. */
+export const BACKEND_UNAVAILABLE_ERROR = "AUTH_BACKEND_UNAVAILABLE";
+
+/**
+ * Map an upstream auth failure to the frontend i18n key. Orchard being
+ * unreachable (status 0) gets its own concise "service unavailable" message
+ * instead of the misleading generic "unexpected server error".
+ */
+export function mapOrchardStatusError(
+  status: number,
+  error?: string | null,
+  fallback = "AUTH_SERVER_ERROR",
+): string {
+  if (status === 0) return BACKEND_UNAVAILABLE_ERROR;
+  return mapAuthError(error, fallback);
+}
 
 export function mapAuthError(
   error?: string | null,

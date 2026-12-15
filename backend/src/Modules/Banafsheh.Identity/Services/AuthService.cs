@@ -38,6 +38,17 @@ public interface IAuthService
 
     Task<(bool Ok, string? Error, MeResponse? Response)> UpdateProfileAsync(
         System.Security.Claims.ClaimsPrincipal principal, UpdateProfileRequest request);
+
+    /// <summary>ASP.NET Identity password-policy error codes (weak password).</summary>
+    private static readonly HashSet<string> PasswordErrorCodes = new(StringComparer.Ordinal)
+    {
+        "PasswordTooShort",
+        "PasswordRequiresNonAlphanumeric",
+        "PasswordRequiresDigit",
+        "PasswordRequiresLower",
+        "PasswordRequiresUpper",
+        "PasswordRequiresUniqueChars",
+    };
 }
 
 public class AuthService : IAuthService
@@ -129,7 +140,12 @@ public class AuthService : IAuthService
         {
             var description = string.Join("; ", result.Errors.Select(e => e.Description));
             _logger.LogWarning("User creation failed for {Phone}: {Error}", phone, description);
-            return (false, description.Length > 0 ? "identity_error" : "identity_error", null);
+
+            // Distinguish the password-policy failures (the patient must see a
+            // concise "weak password" alert) from other identity errors.
+            var isWeakPassword = result.Errors.Any(e =>
+                !string.IsNullOrEmpty(e.Code) && PasswordErrorCodes.Contains(e.Code));
+            return (false, isWeakPassword ? "weak_password" : "identity_error", null);
         }
 
         await _userManager.AddToRoleAsync(user, ClinicConstants.Roles.Patient);
@@ -150,14 +166,41 @@ public class AuthService : IAuthService
         await _session.SaveAsync(profile);
         await _session.SaveChangesAsync();
 
-        var otp = await _otpService.IssueAsync(phone, OtpCodeRecord.PurposeRegister);
+        try
+        {
+            var otp = await _otpService.IssueAsync(phone, OtpCodeRecord.PurposeRegister);
 
-        return (true, null, new RegisterResponse(
-            UserId: userId,
-            PhoneNumber: phone,
-            Message: "Registered. A verification code was sent by SMS; verify to activate the account.",
-            DebugCode: otp.DebugCode,
-            OtpExpiresAtUtc: otp.ExpiresAtUtc));
+            return (true, null, new RegisterResponse(
+                UserId: userId,
+                PhoneNumber: phone,
+                Message: "Registered. A verification code was sent by SMS; verify to activate the account.",
+                DebugCode: otp.DebugCode,
+                OtpExpiresAtUtc: otp.ExpiresAtUtc));
+        }
+        catch (SmsSendException smsEx)
+        {
+            // OTP delivery failed AFTER account creation. Roll back the
+            // half-created account so the patient can retry the same number
+            // cleanly, and return the classified SMS error (e.g.
+            // sms_api_key_invalid -> "خطا: api-key معتبر نمی‌باشد").
+            _logger.LogError(
+                "Register OTP delivery failed ({Code}) for {Phone}; rolling back the account.",
+                smsEx.Code, phone);
+
+            try
+            {
+                _session.Delete(profile);
+                await _session.SaveChangesAsync();
+                await _userManager.DeleteAsync(user);
+            }
+            catch (Exception cleanupEx)
+            {
+                _logger.LogError(
+                    cleanupEx, "Register rollback failed for {Phone} — the account may remain unverified.", phone);
+            }
+
+            return (false, smsEx.Code, null);
+        }
     }
 
     public async Task<(bool Ok, string? Error, LoginResponse? Response)> VerifyRegistrationAsync(
@@ -526,7 +569,18 @@ public class AuthService : IAuthService
             profile.NormalizedPhoneNumber = phone;
             profile.PhoneNumber = request.PhoneNumber.Trim();
             profile.IsVerified = false; // requires re-verification with the new number
-            await _otpService.IssueAsync(phone, OtpCodeRecord.PurposeRegister);
+            try
+            {
+                await _otpService.IssueAsync(phone, OtpCodeRecord.PurposeRegister);
+            }
+            catch (SmsSendException smsEx)
+            {
+                // The phone change stays applied (re-verification required);
+                // surface the classified SMS error instead of a 500.
+                _logger.LogError(
+                    "Profile-change OTP delivery failed ({Code}) for {Phone}.", smsEx.Code, phone);
+                return (false, smsEx.Code, null);
+            }
         }
 
         profile.UpdatedAtUtc = DateTime.UtcNow;

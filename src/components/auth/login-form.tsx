@@ -140,6 +140,18 @@ export function LoginForm() {
       ? (identity.maskedPhone ?? "")
       : maskPhone(identifier);
 
+  /** Concise toast alert for API-level errors (inline note stays as well). */
+  const alertServerError = (code?: string) => {
+    const key = code ?? "AUTH_SERVER_ERROR";
+    let text: string;
+    try {
+      text = t(`errors.${key}`);
+    } catch {
+      text = t("errors.AUTH_SERVER_ERROR");
+    }
+    toast.error(text);
+  };
+
   // -- OTP lifecycle ------------------------------------------------------
 
   const sendOtp = async () => {
@@ -153,6 +165,7 @@ export function LoginForm() {
 
     if (!res.ok) {
       setServerError(res.error ?? "AUTH_SERVER_ERROR");
+      alertServerError(res.error);
       return;
     }
     setOtpInfo(res.data ?? null);
@@ -183,6 +196,7 @@ export function LoginForm() {
 
     if (!res.ok) {
       setServerError(res.error ?? "AUTH_SERVER_ERROR");
+      alertServerError(res.error);
       setOtpCode("");
       return;
     }
@@ -203,6 +217,7 @@ export function LoginForm() {
 
     if (!res.ok || !res.data) {
       setServerError(res.error ?? "AUTH_SERVER_ERROR");
+      alertServerError(res.error);
       return;
     }
     setIdentity(res.data);
@@ -225,6 +240,7 @@ export function LoginForm() {
 
       if (!res.ok) {
         setServerError(res.error ?? "AUTH_SERVER_ERROR");
+        alertServerError(res.error);
         return;
       }
       toast.success(

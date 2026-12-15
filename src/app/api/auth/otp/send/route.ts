@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  mapAuthError,
+  mapOrchardStatusError,
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { clientIpFrom, rateLimit } from "@/lib/utils/rate-limit";
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json(
-      { ok: false, error: mapAuthError(error) },
+      { ok: false, error: mapOrchardStatusError(status, error) },
       { status: status === 0 ? 502 : status === 200 ? 400 : status }
     );
   }

@@ -12,6 +12,25 @@ using Microsoft.Extensions.Logging;
 namespace Banafsheh.Identity.Services;
 
 /// <summary>
+/// SMS delivery failure carrying a STABLE, NON-SECRET error code that the API
+/// layer can surface to the patient UI (which renders concise localized
+/// alerts, e.g. "api-key معتبر نمی‌باشد" for sms_api_key_invalid).
+/// Codes: sms_api_key_invalid | sms_send_failed | sms_not_configured.
+/// SECURITY: the message never contains the API key, the OTP code or the
+/// SMS body — only the destination number and provider status codes.
+/// </summary>
+public class SmsSendException : InvalidOperationException
+{
+    public string Code { get; }
+
+    public SmsSendException(string code, string message, Exception? inner = null)
+        : base(message, inner)
+    {
+        Code = code;
+    }
+}
+
+/// <summary>
 /// Production SMS provider (Kavenegar — Iranian SMS gateway, appropriate for
 /// the clinic's patient base).
 ///
@@ -70,7 +89,16 @@ public class KavenegarSmsSender : ISmsSender
 
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                throw new InvalidOperationException(
+                // 401/403 => the API key itself was rejected (wrong/revoked key).
+                if ((int)response.StatusCode is 401 or 403)
+                {
+                    throw new SmsSendException(
+                        "sms_api_key_invalid",
+                        $"sms_api_key_invalid: Kavenegar rejected the credentials with HTTP {(int)response.StatusCode} for receptor {phoneNumber}.");
+                }
+
+                throw new SmsSendException(
+                    "sms_send_failed",
                     $"sms_send_failed: Kavenegar returned HTTP {(int)response.StatusCode} for receptor {phoneNumber}.");
             }
 
@@ -83,7 +111,16 @@ public class KavenegarSmsSender : ISmsSender
 
             if (status != 200)
             {
-                throw new InvalidOperationException(
+                // Envelope status 401/403 also means the key/account was rejected.
+                if (status is 401 or 403)
+                {
+                    throw new SmsSendException(
+                        "sms_api_key_invalid",
+                        $"sms_api_key_invalid: Kavenegar status {status} for receptor {phoneNumber}.");
+                }
+
+                throw new SmsSendException(
+                    "sms_send_failed",
                     $"sms_send_failed: Kavenegar status {status} for receptor {phoneNumber}.");
             }
 
@@ -93,10 +130,15 @@ public class KavenegarSmsSender : ISmsSender
         {
             throw;
         }
+        catch (SmsSendException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "SMS delivery failed for {PhoneNumber}.", phoneNumber);
-            throw new InvalidOperationException(
+            throw new SmsSendException(
+                "sms_send_failed",
                 $"sms_send_failed: could not reach the SMS provider for receptor {phoneNumber}.", ex);
         }
     }
@@ -191,7 +233,16 @@ public class SmsIrSmsSender : ISmsSender
 
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                throw new InvalidOperationException(
+                // 401/403 => the x-api-key was rejected (invalid/revoked key).
+                if ((int)response.StatusCode is 401 or 403)
+                {
+                    throw new SmsSendException(
+                        "sms_api_key_invalid",
+                        $"sms_api_key_invalid: SMS.ir rejected the api-key with HTTP {(int)response.StatusCode} for receptor {phoneNumber}.");
+                }
+
+                throw new SmsSendException(
+                    "sms_send_failed",
                     $"sms_send_failed: SMS.ir returned HTTP {(int)response.StatusCode} for receptor {phoneNumber}.");
             }
 
@@ -203,20 +254,22 @@ public class SmsIrSmsSender : ISmsSender
 
             if (status != 1)
             {
-                throw new InvalidOperationException(
+                throw new SmsSendException(
+                    "sms_send_failed",
                     $"sms_send_failed: SMS.ir status {status} for receptor {phoneNumber}.");
             }
 
             _logger.LogInformation("SMS delivered to {PhoneNumber} via SMS.ir (template).", phoneNumber);
         }
-        catch (InvalidOperationException)
+        catch (SmsSendException)
         {
             throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "SMS delivery failed for {PhoneNumber}.", phoneNumber);
-            throw new InvalidOperationException(
+            throw new SmsSendException(
+                "sms_send_failed",
                 $"sms_send_failed: could not reach the SMS provider for receptor {phoneNumber}.", ex);
         }
     }
@@ -242,7 +295,8 @@ public sealed class UnconfiguredSmsSender : ISmsSender
             "SMS SENDING IS NOT CONFIGURED: set Banafsheh:Sms:Provider=SmsIr (or Kavenegar) with Banafsheh:Sms:ApiKey " +
             "(env Banafsheh__Sms__Provider / Banafsheh__Sms__ApiKey). OTP delivery cannot be simulated in this environment.");
 
-        throw new InvalidOperationException(
+        throw new SmsSendException(
+            "sms_not_configured",
             "sms_not_configured: no SMS provider is configured for this environment. " +
             "Set Banafsheh:Sms:Provider=SmsIr (or Kavenegar) + Banafsheh:Sms:ApiKey — OTP delivery is required and is never simulated.");
     }
@@ -276,7 +330,19 @@ public class SmsSenderSelector : ISmsSender
 
     public async Task SendAsync(string phoneNumber, string message)
     {
-        await Resolve().SendAsync(phoneNumber, message);
+        ISmsSender sender;
+        try
+        {
+            sender = Resolve();
+        }
+        catch (InvalidOperationException ex)
+        {
+            // Missing/invalid provider configuration surfaces as a classified
+            // failure instead of an unhandled 500.
+            throw new SmsSendException("sms_not_configured", ex.Message, ex);
+        }
+
+        await sender.SendAsync(phoneNumber, message);
     }
 
     private ISmsSender Resolve()

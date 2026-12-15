@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  mapAuthError,
+  mapOrchardStatusError,
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { normalizePhone } from "@/lib/auth/phone";
@@ -74,9 +74,15 @@ export async function POST(request: Request) {
 
   if (status !== 200 || !data?.userId) {
     const error = (data as { error?: string } | null)?.error;
-    console.error("[auth/register] orchard error", status, error);
+    console.error(
+      "[auth/register] orchard error",
+      status,
+      error,
+      "phone=",
+      parsed.data.phone
+    );
     return NextResponse.json(
-      { ok: false, error: mapAuthError(error) },
+      { ok: false, error: mapOrchardStatusError(status, error) },
       { status: status === 0 ? 502 : status === 200 ? 400 : status }
     );
   }

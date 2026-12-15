@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
-  mapAuthError,
+  mapOrchardStatusError,
   orchardFetch,
   saveAuthTokens,
   type OrchardLoginResponse,
@@ -57,7 +57,10 @@ export async function POST(request: Request) {
   if (status !== 200 || !data?.tokens?.accessToken) {
     const error = (data as { error?: string } | null)?.error;
     return NextResponse.json(
-      { ok: false, error: mapAuthError(error, "AUTH_INVALID_CREDENTIALS") },
+      {
+        ok: false,
+        error: mapOrchardStatusError(status, error, "AUTH_INVALID_CREDENTIALS"),
+      },
       { status: status === 0 ? 502 : status === 200 ? 401 : status }
     );
   }

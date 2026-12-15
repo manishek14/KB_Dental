@@ -43,5 +43,17 @@
     "doctors": {
       "unavailable": "The doctors list is temporarily unavailable; please check back later."
     }
+  },
+  "auth": {
+    "register": {
+      "passwordPolicy": "At least 8 characters including an uppercase letter, a lowercase letter, and a symbol (e.g. ! or #)"
+    },
+    "errors": {
+      "AUTH_WEAK_PASSWORD": "Password must include an uppercase letter, a lowercase letter, and a symbol.",
+      "SMS_API_KEY_INVALID": "Error: the api-key is not valid",
+      "SMS_SEND_FAILED": "SMS delivery failed. Please try again.",
+      "SMS_NOT_CONFIGURED": "SMS delivery is not configured yet.",
+      "AUTH_BACKEND_UNAVAILABLE": "Service unavailable. Please try again shortly."
+    }
   }
 }
