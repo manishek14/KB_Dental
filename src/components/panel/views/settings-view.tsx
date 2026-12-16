@@ -41,6 +41,7 @@ function SettingsRow({
         checked={checked}
         onCheckedChange={onCheckedChange}
         aria-label={title}
+        className="[--lg-on:#d4a24a] dark:[--lg-on:#e0b45a]"
       />
     </div>
   );
