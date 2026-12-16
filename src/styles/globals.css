@@ -175,6 +175,19 @@
 }
 
 /*
+ * Glisse (Liquid Glass) brand tint — settings switch audit fix:
+ * glisse's switches default to Apple's iOS green (--lg-on: #34c759 light /
+ * #30d158 dark), which reads as an off-brand accent on the gold palette.
+ * `--lg-on` is the switch's ON fill (.lg-switch-fill); resolving it to the
+ * theme-aware gold token keeps BOTH light and dark modes on-brand. :root
+ * outspecifies glisse's :where()-wrapped theme blocks, so this wins without
+ * !important in either cascade order.
+ */
+:root {
+  --lg-on: var(--gold);
+}
+
+/*
  * Dana font (commercial): place licensed Dana woff2 files in /public/fonts and
  * uncomment the blocks below. Until then the stack falls back to Vazirmatn.
  *

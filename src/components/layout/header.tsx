@@ -141,8 +141,13 @@ export function Header() {
           <div
             className={cn(
               "flex items-center gap-1.5",
+              // The LocaleSwitcher is now glisse's GlassMenu, which renders
+              // its card INLINE (no portal): the tint below must skip the
+              // card's role="menuitem" buttons so glass menu rows keep their
+              // own --lg-foreground colors instead of inheriting the hero
+              // overlay white.
               overlay &&
-                "[&_button]:text-white [&_button:hover]:bg-white/15 [&_button:hover]:text-white"
+                "[&_button:not([role=menuitem])]:text-white [&_button:not([role=menuitem]):hover]:bg-white/15 [&_button:not([role=menuitem]):hover]:text-white"
             )}
           >
             <LocaleSwitcher />
