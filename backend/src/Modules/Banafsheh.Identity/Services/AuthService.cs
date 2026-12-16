@@ -274,6 +274,9 @@ public class AuthService : IAuthService
 
         if (user is null)
         {
+            _logger.LogWarning(
+                "Login failed for {Identifier}: user not found (profileFound={ProfileFound}).",
+                request.Identifier, profile is not null);
             return (false, "invalid_credentials", null);
         }
 
@@ -292,6 +295,11 @@ public class AuthService : IAuthService
         {
             if (!await _userManager.CheckPasswordAsync(user, request.Password))
             {
+                _logger.LogWarning(
+                    "Login failed for {Identifier}: password mismatch (user={UserId}, hashLen={HashLen}).",
+                    request.Identifier,
+                    (user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName,
+                    (user as OrchardCore.Users.Models.User)?.PasswordHash?.Length ?? 0);
                 return (false, "invalid_credentials", null);
             }
         }
