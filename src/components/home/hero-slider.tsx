@@ -328,7 +328,10 @@ export function HeroSlider({
       />
 
       {/* Slide content */}
-      <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center justify-center px-4 text-center sm:px-6">
+      <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center justify-center px-4 pb-16 text-center sm:px-6 sm:pb-6">
+        {/* §mobile-hero: extra bottom padding on small screens lifts the CTA
+            row clear of the bottom-corner platform badge zone — the primary
+            actions are never covered by overlay chrome. */}
         <div key={index} className="flex flex-col items-center gap-7 sm:gap-8">
           {/* Phase 20 §2: hero eyebrow badge removed — the copy stands alone */}
           <h1 className="animate-fade-up-delay-1 max-w-4xl text-balance text-[2.5rem] font-black leading-[1.18] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)] sm:text-6xl sm:leading-[1.15] lg:text-[4.75rem] lg:leading-[1.1]">
@@ -363,21 +366,26 @@ export function HeroSlider({
       </div>
 
       {/* Modern frosted control bar: play/pause, prev/next, slide number,
-          thin progress line and dots — mirrors naturally in RTL */}
-      <div className="absolute inset-x-0 bottom-7 z-20 flex w-full justify-center px-4 sm:bottom-12">
+          thin progress line and dots — mirrors naturally in RTL.
+          §mobile-hierarchy: on small screens the bar slims down to
+          prev + dots + next only (autoplay stays enabled; swipe works),
+          so the controls read as a quiet footer row instead of competing
+          with the primary CTAs above. */}
+      <div className="absolute inset-x-0 bottom-6 z-20 flex w-full justify-center px-4 sm:bottom-12">
         <div
           role="group"
           aria-label={t("controls")}
-          className="flex items-center gap-1.5 rounded-full border border-white/15 bg-black/35 px-2 py-2 shadow-soft backdrop-blur-md sm:gap-2.5 sm:px-3.5"
+          className="flex items-center gap-1 rounded-full border border-white/15 bg-black/35 px-2 py-2 shadow-soft backdrop-blur-md sm:gap-2.5 sm:px-3.5"
         >
-          {/* Play / Pause autoplay */}
+          {/* Play / Pause autoplay — desktop control; on mobile the bar
+              stays quiet (autoplay runs, swipe navigates). */}
           <button
             type="button"
             data-mgb=""
             onClick={() => setAutoplay((v) => !v)}
             aria-label={autoplay ? t("pauseAutoplay") : t("playAutoplay")}
             aria-pressed={autoplay}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-gold transition-[border-color,background-color,color,box-shadow] duration-300 ease-smooth hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:size-11"
+            className="hidden size-10 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-gold/15 text-gold transition-[border-color,background-color,color,box-shadow] duration-300 ease-smooth hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:flex sm:size-11"
           >
             {autoplay ? (
               <Pause className="size-4 fill-current" aria-hidden="true" />
@@ -386,23 +394,24 @@ export function HeroSlider({
             )}
           </button>
 
-          <span aria-hidden="true" className="h-5 w-px shrink-0 bg-white/15" />
+          <span aria-hidden="true" className="hidden h-5 w-px shrink-0 bg-white/15 sm:block" />
 
-          {/* Previous (RTL-aware icon direction) */}
+          {/* Previous (RTL-aware icon direction) — 44px mobile target */}
           <button
             type="button"
             data-mgb=""
             onClick={goPrev}
             aria-label={t("prevSlide")}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-[background-color,color] duration-300 ease-smooth hover:bg-gold sm:size-11 sm:border sm:border-white/25 sm:hover:border-gold sm:hover:text-gold-contrast"
           >
             <PrevIcon className="size-4.5" aria-hidden="true" />
           </button>
 
-          {/* Slide number + thin progress line — a REAL slide timer (§3B):
-              fills 0→100% over AUTOPLAY_MS for the displayed slide and
-              resets with every slide change; freezes while paused. */}
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+          {/* Slide number + thin progress line — desktop only (§mobile-hierarchy).
+              A REAL slide timer (§3B): fills 0→100% over AUTOPLAY_MS for the
+              displayed slide and resets with every slide change; freezes while
+              paused. */}
+          <div className="hidden shrink-0 items-center gap-2 sm:flex sm:gap-2.5">
             <span className="flex items-baseline gap-1 tabular-nums">
               <span className="text-sm font-bold text-gold">
                 {numberFmt.format(index + 1)}
@@ -425,8 +434,10 @@ export function HeroSlider({
 
           {/* Dots — always perfect circles (audit §3A): fixed diameter in
               every state; the active dot is marked by gold color and a soft
-              glow only. No scale, no stretching, no radius morphing. */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+              glow only. No scale, no stretching, no radius morphing. Each
+              dot sits in a 24px flex hit-area wrapper so the touch target
+              is comfortable without changing the visual. */}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             {slides.map((_, i) => (
               <button
                 key={i}
@@ -435,21 +446,25 @@ export function HeroSlider({
                 onClick={() => goTo(i)}
                 aria-label={t("goToSlide", { n: i + 1 })}
                 aria-current={i === index}
-                className={cn(
-                  "size-1.5 rounded-full transition-[background-color,box-shadow] duration-200 ease-smooth",
-                  i === index ? "bg-gold" : "bg-white/35 hover:bg-white/70"
-                )}
-              />
+                className="relative flex size-6 items-center justify-center"
+              >
+                <span
+                  className={cn(
+                    "size-1.5 rounded-full transition-[background-color,box-shadow] duration-200 ease-smooth",
+                    i === index ? "bg-gold" : "bg-white/35 hover:bg-white/70"
+                  )}
+                />
+              </button>
             ))}
           </div>
 
-          {/* Next (RTL-aware icon direction) */}
+          {/* Next (RTL-aware icon direction) — 44px mobile target */}
           <button
             type="button"
             data-mgb=""
             onClick={goNext}
             aria-label={t("nextSlide")}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-white/25 text-white transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast sm:size-11"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-white transition-[background-color,color] duration-300 ease-smooth hover:bg-gold sm:size-11 sm:border sm:border-white/25 sm:hover:border-gold sm:hover:text-gold-contrast"
           >
             <NextIcon className="size-4.5" aria-hidden="true" />
           </button>
