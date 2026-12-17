@@ -94,7 +94,9 @@ export async function ServicesSection() {
                     </p>
                     <Link
                       href="/services"
-                      className="mt-auto inline-flex items-center gap-1.5 pt-2 text-sm font-semibold text-gold transition-colors duration-300 ease-smooth hover:text-gold-soft"
+                      // Comfortable tap target: padding expands the touch
+                      // area (~44px) without shifting the visual baseline.
+                      className="mt-auto inline-flex min-h-11 items-center gap-1.5 self-start rounded-input px-1 pt-1 text-sm font-semibold text-gold transition-colors duration-300 ease-smooth hover:text-gold-soft"
                     >
                       {tc("learnMore")}
                       <ForwardIcon className="size-4" aria-hidden="true" />
