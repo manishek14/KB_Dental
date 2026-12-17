@@ -5,6 +5,17 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Image optimizer: the production container exposes a tiny ephemeral disk,
+  // and Next derives the image cache budget from free disk space when
+  // maximumDiskCacheSize is unset — the budget collapses until every
+  // optimized entry exceeds it, flooding the logs with
+  // "Single item size exceeds maxSize" / "Failed to write image to cache".
+  // Pin an explicit budget (256 MB) and a long minimum TTL so the deployed
+  // site caches images stably instead of thrashing the LRU.
+  images: {
+    maximumDiskCacheSize: 256 * 1024 * 1024,
+    minimumCacheTTL: 60 * 60 * 24 * 30, // 30 days
+  },
   // TypeScript errors are fixed and must fail the build (no silent type drift).
   reactStrictMode: false,
   // The sandbox preview panel loads the dev server from a platform preview

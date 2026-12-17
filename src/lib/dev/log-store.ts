@@ -47,11 +47,21 @@ function store(): DevLogStoreShape {
 /**
  * Logging gate. Enabled during the development phase of the clinic (which
  * includes the deployed preview the owner tests); turn off with
- * DISABLE_DEV_LOGGING=1. Never keyed on NODE_ENV: the owner asked for the
- * /logging view on the deployed site as well.
+ * DISABLE_DEV_LOGGING=1. Production hosts default to CLOSED (the owner asked
+ * for the dev tool to stop sitting wide open) and can opt in explicitly with
+ * ENABLE_DEV_LOGGING=1 on the environment.
  */
 export function isDevPhase(): boolean {
-  return process.env.DISABLE_DEV_LOGGING !== "1";
+  // The log viewer is a DEVELOPMENT tool and must not sit wide open on the
+  // production host (it exposes internal error surfaces). Default policy:
+  //   - disabled in production unless ENABLE_DEV_LOGGING=1 is explicitly set
+  //   - enabled in development/sandbox
+  //   - DISABLE_DEV_LOGGING=1 always wins (hard off everywhere)
+  if (process.env.DISABLE_DEV_LOGGING === "1") return false;
+  if (process.env.NODE_ENV === "production") {
+    return process.env.ENABLE_DEV_LOGGING === "1";
+  }
+  return true;
 }
 
 export function pushDevLog(input: {
