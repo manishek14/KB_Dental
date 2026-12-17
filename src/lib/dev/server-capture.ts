@@ -11,6 +11,20 @@
 
 import { pushDevLog } from "@/lib/dev/log-store";
 
+/**
+ * Known-benign dev noise filtered out of /logging (mirrors the browser
+ * capture list): next-themes' flash-prevention <script> triggers React 19's
+ * "script tag while rendering" warning on every page — relayed by Next 16
+ * from the browser console with a [browser] prefix, so the server capture
+ * would otherwise record it three times per page load.
+ */
+const BENIGN_PATTERNS: RegExp[] = [
+  /Encountered a script tag while rendering React component/i,
+];
+
+const isBenign = (message: string) =>
+  BENIGN_PATTERNS.some((re) => re.test(message));
+
 function installServerLogCapture(): void {
   const g = globalThis as typeof globalThis & {
     __banafshehServerLogCaptureInstalled?: boolean;
@@ -42,12 +56,15 @@ function installServerLogCapture(): void {
   const originalWarn = console.warn.bind(console);
 
   console.error = (...args: unknown[]) => {
-    pushDevLog({
-      level: "error",
-      source: "backend",
-      message: formatArgs(args),
-      stack: firstErrorStack(args),
-    });
+    const message = formatArgs(args);
+    if (!isBenign(message)) {
+      pushDevLog({
+        level: "error",
+        source: "backend",
+        message,
+        stack: firstErrorStack(args),
+      });
+    }
     originalError(...args);
   };
 

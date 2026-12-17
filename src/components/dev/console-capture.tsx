@@ -20,6 +20,21 @@ function serializeArg(arg: unknown): string {
   }
 }
 
+/**
+ * Known-benign dev noise we must NOT surface as errors in /logging:
+ * next-themes renders its flash-prevention <script> inside the provider,
+ * which React 19 dev-mode flags with this warning on every hydration.
+ * Theme switching works (verified in-browser); the warning is purely
+ * informational from a third-party library and would otherwise drown
+ * real issues in the log viewer.
+ */
+const BENIGN_PATTERNS: RegExp[] = [
+  /Encountered a script tag while rendering React component/i,
+];
+
+const isBenign = (message: string) =>
+  BENIGN_PATTERNS.some((re) => re.test(message));
+
 export function DevConsoleCapture() {
   useEffect(() => {
     const g = window as typeof window & {
@@ -52,12 +67,15 @@ export function DevConsoleCapture() {
     const originalWarn = console.warn.bind(console);
 
     console.error = (...args: unknown[]) => {
-      post({
-        level: "error",
-        source: "frontend",
-        message: formatArgs(args),
-        stack: args.find((a): a is Error => a instanceof Error)?.stack,
-      });
+      const message = formatArgs(args);
+      if (!isBenign(message)) {
+        post({
+          level: "error",
+          source: "frontend",
+          message,
+          stack: args.find((a): a is Error => a instanceof Error)?.stack,
+        });
+      }
       originalError(...args);
     };
 

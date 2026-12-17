@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // TypeScript errors are fixed and must fail the build (no silent type drift).
   reactStrictMode: false,
+  // The sandbox preview panel loads the dev server from a platform preview
+  // origin (cross-origin to 127.0.0.1:3000). Without this, /_next/hmr and
+  // dev assets are blocked with 403 — and in Next 16 the router GATES
+  // hydration on the HMR socket, so the whole page stays non-interactive.
+  allowedDevOrigins: ["127.0.0.1", "localhost", "*.space-z.ai", "*.zai-ai.site"],
   // Proxy the real Orchard Core backend (admin UI + REST API) through the
   // Next.js origin. The backend serves everything under its PathBase
   // /orchard (appsettings Banafsheh:PathBase). The sandbox platform edge

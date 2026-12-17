@@ -210,6 +210,33 @@ async function resolveOwner(user: SessionIdentity) {
   return db.panelPatient.findUnique({ where: { id: unclaimed.id } });
 }
 
+/**
+ * Owner-or-create variant for ACCOUNT-SCOPED actions (settings, profile).
+ * Those are user preferences, not demo-store records — a fresh Orchard
+ * account with no seeded row must still be able to persist them (the
+ * previous PANEL_NOT_SEEDED 404 made the settings toggles visually revert
+ * right after the optimistic flip). The created row is bound to the
+ * authenticated orchardUserId, so the ownership contract holds.
+ */
+async function resolveOrCreateOwner(user: SessionIdentity) {
+  const existing = await resolveOwner(user);
+  if (existing) return existing;
+
+  const sessionPhone = normalizePhone(user.phone);
+  if (!sessionPhone) return null;
+
+  return db.panelPatient.create({
+    data: {
+      fullName: user.fullName || sessionPhone,
+      phone: sessionPhone,
+      email: user.email ?? "",
+      nationalId: "",
+      birthDate: "",
+      orchardUserId: user.id,
+    },
+  });
+}
+
 async function getOverview(
   user: SessionIdentity
 ): Promise<PanelOverview | null> {
@@ -522,16 +549,24 @@ export async function POST(request: NextRequest) {
       break;
     }
     case "settings.update": {
-      if (!owner) {
+      // Settings are account preferences — lazily provision the owner row
+      // for fresh accounts instead of failing with PANEL_NOT_SEEDED.
+      const settingsOwner = owner ?? (await resolveOrCreateOwner({
+        id: user.id,
+        phone: normalizePhone(user.phone),
+        fullName: user.fullName,
+        email: user.email,
+      }));
+      if (!settingsOwner) {
         return NextResponse.json(
           { ok: false, error: "PANEL_NOT_SEEDED" },
           { status: 404 }
         );
       }
       await db.panelSettings.upsert({
-        where: { patientId: owner.id },
+        where: { patientId: settingsOwner.id },
         create: {
-          patientId: owner.id,
+          patientId: settingsOwner.id,
           smsReminder: action.smsReminder ?? true,
           emailNotices: action.emailNotices ?? false,
         },
