@@ -281,8 +281,8 @@ rm -rf "$STAGE/node_modules/@img/sharp-libvips-linuxmusl-x64" \
 # calls are server-to-server from Next API routes, so the backend needs no
 # public exposure. Source: Release publish of the deploy worktree
 # (backend content identical to main — verified git diff 2f4b259..90b22aa).
-ORCHARD_PUBLISH=/home/z/kb-wt/backend/publish-production
-ORCHARD_RECIPES=/home/z/kb-wt/backend/src/Banafsheh.Web/bin/Debug/net8.0/Recipes
+ORCHARD_PUBLISH=/home/z/my-project/backend/publish-production
+ORCHARD_RECIPES=/home/z/my-project/backend/src/Modules/Banafsheh.Identity/Recipes
 if [ ! -x "$ORCHARD_PUBLISH/Banafsheh.Web" ]; then
   echo "FATAL: $ORCHARD_PUBLISH/Banafsheh.Web missing — run dotnet publish first"; exit 1
 fi
@@ -338,8 +338,16 @@ cp -L "$ICU72_DIR/libicudata.so.72" "$STAGE/orchard/icu/libicudata.so.72"
 split -b 20m -d "$STAGE/orchard/icu/libicudata.so.72" "$STAGE/orchard/icu/libicudata.so.72.part-"
 rm -f "$STAGE/orchard/icu/libicudata.so.72"
 echo "icu libs shipped: $(ls "$STAGE/orchard/icu" | tr '\n' ' ')"
+# Package-budget fix (2026-12-17): wwwroot (36K) + Localization (45M) are NOT
+# used at runtime — start.sh stages ONLY appsettings + the recipe into the
+# content root and the public clinic APIs never serve Orchard static assets
+# (satellites degrade to invariant English instead of breaking modules).
+# Shipping 45 MB of satellites against the 512 MB instance disk (package and
+# /data share it) starved /data of headroom: SQLite App_Data creation hit
+# ENOSPC, Orchard crashed before it could log, supervisor log appends silently
+# failed (log() catches), and every identity/clinic route degraded to
+# AUTH_BACKEND_UNAVAILABLE. Skipped entirely.
 [ -d "$ORCHARD_PUBLISH/wwwroot" ] && cp -rL "$ORCHARD_PUBLISH/wwwroot" "$STAGE/orchard/"
-[ -d "$ORCHARD_PUBLISH/Localization" ] && cp -rL "$ORCHARD_PUBLISH/Localization" "$STAGE/orchard/"
 # AutoSetup provisions the site from the Banafsheh.Setup recipe on first boot;
 # without it the site comes up without roles/theme steps. Ship it ONLY as the
 # start.sh copy source (orchard/Recipes): start.sh stages it into the runtime
