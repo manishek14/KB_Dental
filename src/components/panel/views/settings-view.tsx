@@ -25,13 +25,13 @@ function SettingsRow({
   onCheckedChange: (value: boolean) => void;
 }) {
   return (
-    <div className="flex items-center justify-between gap-4 rounded-2xl border border-border/60 bg-background/40 p-4 sm:p-5">
-      <div className="flex min-w-0 items-center gap-3.5">
+    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-border/60 bg-background/40 p-4 sm:p-5">
+      <div className="flex items-start gap-3.5">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gold/10 ring-1 ring-gold/30">
           <Icon className="size-5 text-gold" aria-hidden="true" />
         </span>
-        <div className="min-w-0 space-y-1">
-          <p className="text-sm font-bold sm:text-base">{title}</p>
+        <div className="space-y-1">
+          <p className="font-bold">{title}</p>
           <p className="max-w-md text-xs leading-relaxed text-muted-foreground">
             {hint}
           </p>
@@ -41,7 +41,7 @@ function SettingsRow({
         checked={checked}
         onCheckedChange={onCheckedChange}
         aria-label={title}
-        className="shrink-0"
+        className="[--lg-on:#d4a24a] dark:[--lg-on:#e0b45a]"
       />
     </div>
   );
