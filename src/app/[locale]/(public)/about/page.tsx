@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { localeAlternates } from "@/lib/utils/site-url";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -27,7 +28,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "pages.about" });
-  return { title: t("title"), description: t("subtitle") };
+  return {
+    title: t("title"),
+    description: t("subtitle"),
+    // Per-page canonical + hreflang (never inherit the bare-root one).
+    alternates: localeAlternates(locale, "/about"),
+  };
 }
 
 export default async function AboutPage({

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { getDirection, routing } from "@/i18n/routing";
+import { getSiteUrl, localeAlternates } from "@/lib/utils/site-url";
 import { Providers } from "./providers";
 import "@/styles/globals.css";
 
@@ -34,16 +35,13 @@ export async function generateMetadata({
   const t = await getTranslations({ locale, namespace: "meta" });
 
   return {
-    metadataBase: new URL("https://banafshehdentalclinic.ir"),
+    metadataBase: new URL(getSiteUrl()),
     title: {
       default: t("title"),
       template: `%s | ${t("title")}`,
     },
     description: t("description"),
-    alternates: {
-      canonical: "/",
-      languages: { fa: "/fa", en: "/en", ar: "/ar" },
-    },
+    alternates: localeAlternates(locale),
   };
 }
 

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { CalendarPlus, Stethoscope } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { localeAlternates } from "@/lib/utils/site-url";
 import { Link } from "@/i18n/navigation";
 import { getClinicDoctors } from "@/lib/clinic-directory";
 import { pickLocalized } from "@/lib/utils/localize";
@@ -20,7 +21,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "pages.doctors" });
-  return { title: t("title"), description: t("subtitle") };
+  return {
+    title: t("title"),
+    description: t("subtitle"),
+    // Per-page canonical + hreflang (never inherit the bare-root one).
+    alternates: localeAlternates(locale, "/doctors"),
+  };
 }
 
 export default async function DoctorsPage({

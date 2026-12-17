@@ -1,5 +1,6 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { localeAlternates } from "@/lib/utils/site-url";
 import { db } from "@/lib/db";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -17,7 +18,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "pages.gallery" });
-  return { title: t("title"), description: t("subtitle") };
+  return {
+    title: t("title"),
+    description: t("subtitle"),
+    // Per-page canonical + hreflang (never inherit the bare-root one).
+    alternates: localeAlternates(locale, "/gallery"),
+  };
 }
 
 export default async function GalleryPage({
