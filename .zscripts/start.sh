@@ -67,6 +67,23 @@ cd "$BUILD_DIR" || exit 1
 
 ls -lah
 
+# ---------------------------------------------------------------------------
+# 打包平台环境变量：构建脚本把工作区 gitignored .env 复制为包内 .env.production
+# （ Banafsheh__Sms__* 等）。密钥只随部署包上宿主机、永不进 git 仓库。
+# 这里逐行加载，且【不覆盖】部署平台已显式设置的同名变量（平台 env 优先）。
+# ---------------------------------------------------------------------------
+if [ -f "./.env.production" ]; then
+    echo "🔐 加载包内 .env.production（平台环境变量；已显式设置的同名变量不覆盖）..."
+    while IFS='=' read -r env_key env_val; do
+        case "$env_key" in ''|\#*|*[!A-Za-z0-9_]*) continue ;; esac
+        env_val="${env_val%\"}"; env_val="${env_val#\"}"
+        env_val="${env_val%\'}"; env_val="${env_val#\'}"
+        if [ -z "$(eval "printf '%s' \"\${$env_key+x}\"")" ]; then
+            export "$env_key=$env_val"
+        fi
+    done < ./.env.production
+fi
+
 DEFAULT_PACKAGED_DB_PATH="/app/db/custom.db"
 DEFAULT_PACKAGED_DATABASE_URL="file:$DEFAULT_PACKAGED_DB_PATH"
 

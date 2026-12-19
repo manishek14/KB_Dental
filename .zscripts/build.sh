@@ -346,6 +346,18 @@ else
     echo "ℹ️  Caddyfile 不存在，跳过"
 fi
 
+# ---------------------------------------------------------------------------
+# 打包平台环境变量：把工作区 gitignored 的 .env（Banafsheh__Sms__* 等 secrets）
+# 复制为包内 .env.production，部署机 start.sh 启动时加载（平台已显式设置的同名
+# 变量优先，不覆盖）。密钥只随部署包上宿主机 —— 永不进 git 仓库。
+# DATABASE_URL 必须剔除：部署宿主机使用打包数据库路径（/app/db/custom.db），
+# 若把沙盒路径带进去，start.sh 会误判为"外部数据库"并指向不存在的文件。
+# ---------------------------------------------------------------------------
+if [ -f "$NEXTJS_PROJECT_DIR/.env" ]; then
+    echo "  - 打包 .env → .env.production（剔除 DATABASE_URL；secrets 不进 git）"
+    grep -v '^DATABASE_URL=' "$NEXTJS_PROJECT_DIR/.env" > "$BUILD_DIR/.env.production" || true
+fi
+
 # 复制 start.sh 脚本
 echo "  - 复制 start.sh 到 $BUILD_DIR"
 cp "$SCRIPT_DIR/start.sh" "$BUILD_DIR/start.sh"
