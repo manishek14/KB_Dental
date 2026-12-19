@@ -389,10 +389,10 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
               aria-label={t("goToSlide", { index: i + 1 })}
               aria-current={i === selected}
               className={cn(
-                "h-2 rounded-full transition-[width] duration-300 ease-smooth",
+                "size-2 rounded-full transition-[background-color,box-shadow] duration-300 ease-smooth",
                 i === selected
-                  ? "w-8 bg-gold"
-                  : "w-2 bg-border hover:bg-gold/50"
+                  ? "bg-gold"
+                  : "bg-border hover:bg-gold/50"
               )}
             />
           ))}

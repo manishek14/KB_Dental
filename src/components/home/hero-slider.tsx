@@ -357,7 +357,14 @@ export function HeroSlider({
               asChild
               size="lg"
               variant="outline"
-              className="h-12 border-white/40 bg-white/10 px-8 text-base text-white backdrop-blur-sm transition-[border-color,background-color,color,box-shadow] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast hover:shadow-gold sm:h-14 sm:px-10"
+              /* §4 hover readability: the outline variant ships its own
+                 hover:bg-accent / hover:text-accent-foreground /
+                 dark:hover:bg-input/50 — same specificity as our gold hover,
+                 so stylesheet order decides (and light `accent` under white
+                 text made the label unreadable). The trailing `!` important
+                 utilities win deterministically in light AND dark themes:
+                 gold fill + gold-contrast text on hover/focus. */
+              className="h-12 border-white/40! bg-white/10! px-8 text-base text-white! backdrop-blur-sm transition-[border-color,background-color,color,box-shadow] duration-300 ease-smooth hover:border-gold! hover:bg-gold! hover:text-gold-contrast! hover:shadow-gold focus-visible:border-gold! focus-visible:bg-gold! focus-visible:text-gold-contrast! sm:h-14 sm:px-10"
             >
               <Link href="/services">{t("ctaSecondary")}</Link>
             </Button>
@@ -446,7 +453,7 @@ export function HeroSlider({
                 onClick={() => goTo(i)}
                 aria-label={t("goToSlide", { n: i + 1 })}
                 aria-current={i === index}
-                className="relative flex size-6 items-center justify-center"
+                className="relative flex size-6 items-center justify-center rounded-full"
               >
                 <span
                   className={cn(
