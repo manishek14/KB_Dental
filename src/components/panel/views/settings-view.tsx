@@ -80,6 +80,12 @@ export function SettingsView({ data }: { data: PanelOverview }) {
   /* Reconcile: once the refetched data matches the override, drop it (the
      switch then renders straight from server state with no visual change). */
   useEffect(() => {
+    // react-hooks/set-state-in-effect: this IS an external-system
+    // reconciliation — the override mirror is dropped only when refetched
+    // panel-overview data agrees with it (fix 5). The updater returns
+    // `prev` when nothing changed, so React bails out and no render
+    // cascade occurs; verified by e2e (no double-jump).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setOverride((prev) => {
       let changed = false;
       const next = { ...prev };
