@@ -81,7 +81,8 @@ if [ -f "$PWD/sms.env" ]; then
   . "$PWD/sms.env"
   for _sms_var in Banafsheh__Sms__Provider Banafsheh__Sms__ApiKey \
                   Banafsheh__Sms__TemplateId Banafsheh__Sms__CodeParameterName \
-                  Banafsheh__Seeding__AdminPassword; do
+                  Banafsheh__Seeding__AdminPassword \
+                  Banafsheh__Seeding__TestAccounts; do
     [ -n "${!_sms_var:-}" ] && export "$_sms_var"
   done
   unset _sms_var
