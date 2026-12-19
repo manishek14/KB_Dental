@@ -24,7 +24,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { clinicContact } from "@/lib/utils/constants";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { AppointmentsTable } from "@/components/panel/appointments-table";
 import { usePanelAction } from "@/lib/panel-api";
 import {
@@ -73,6 +73,11 @@ import {
   panelYear,
 } from "@/lib/utils/panel-format";
 
+// Fix 3 — recent-appointments filter values (same shape as the
+// appointments view filter).
+const RECENT_FILTERS = ["all", "upcoming", "past"] as const;
+type RecentFilter = (typeof RECENT_FILTERS)[number];
+
 export function DashboardView({
   data,
   onNavigate,
@@ -92,6 +97,32 @@ export function DashboardView({
   // and then opens the booking form for the replacement slot. No fake toast.
   const action = usePanelAction();
   const [confirmingChange, setConfirmingChange] = useState(false);
+
+  // Fix 3 (dashboard mirror of the appointments view) — the recent list's
+  // filter is a single source of truth. The table applies it only after the
+  // segmented thumb settles (`applied` mirror with a 350ms fallback for
+  // reduced-motion/headless), so selection animates first (iOS feel).
+  const [recentFilter, setRecentFilter] = useState<RecentFilter>("all");
+  const [appliedFilter, setAppliedFilter] = useState<RecentFilter>("all");
+  const settleTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (recentFilter === appliedFilter) return;
+    if (settleTimer.current) window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(
+      () => setAppliedFilter(recentFilter),
+      350
+    );
+    return () => {
+      if (settleTimer.current) window.clearTimeout(settleTimer.current);
+    };
+  }, [recentFilter, appliedFilter]);
+
+  const RECENT_FILTER_LABELS: Record<RecentFilter, string> = {
+    all: t("dashboard.recent.tabAll"),
+    upcoming: t("dashboard.recent.tabUpcoming"),
+    past: t("dashboard.recent.tabPast"),
+  };
 
   const firstName = data.profile.fullName.trim().split(/\s+/)[0];
   const now = Date.now();
@@ -365,28 +396,33 @@ export function DashboardView({
             </Button>
           </CardHeader>
           <CardContent className="p-6 pt-0">
-            <Tabs defaultValue="all">
-              <TabsList className="w-full max-w-xs">
-                <TabsTrigger value="all" className="flex-1">
-                  {t("dashboard.recent.tabAll")}
-                </TabsTrigger>
-                <TabsTrigger value="upcoming" className="flex-1">
-                  {t("dashboard.recent.tabUpcoming")}
-                </TabsTrigger>
-                <TabsTrigger value="past" className="flex-1">
-                  {t("dashboard.recent.tabPast")}
-                </TabsTrigger>
-              </TabsList>
-              {(["all", "upcoming", "past"] as const).map((tab) => (
-                <TabsContent key={tab} value={tab} className="mt-4">
-                  <AppointmentsTable
-                    rows={filterAppointments(data.appointments, tab).slice(0, 4)}
-                    showDuration={false}
-                    showTime={false}
-                  />
-                </TabsContent>
-              ))}
-            </Tabs>
+            {/* Fix 3 — the same RTL-safe iOS SegmentedControl as the
+                appointments view (sliding layoutId thumb; the glisse Tabs
+                thumb had no RTL handling and landed under the wrong filter
+                on this RTL site). The table below renders `appliedFilter`
+                so the list updates only once the thumb has landed. */}
+            <SegmentedControl
+              ariaLabel={t("dashboard.recent.title")}
+              variant="radio"
+              layoutId="dashboard-appointments-filter"
+              className="w-full max-w-xs"
+              options={RECENT_FILTERS.map((f) => ({
+                value: f,
+                label: RECENT_FILTER_LABELS[f],
+              }))}
+              value={recentFilter}
+              onValueChange={(v) => setRecentFilter(v as RecentFilter)}
+            />
+            <div className="mt-4">
+              <AppointmentsTable
+                rows={filterAppointments(data.appointments, appliedFilter).slice(
+                  0,
+                  4
+                )}
+                showDuration={false}
+                showTime={false}
+              />
+            </div>
           </CardContent>
         </Card>
 
