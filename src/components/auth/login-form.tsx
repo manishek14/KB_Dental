@@ -35,6 +35,7 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { detectIdentifier, maskPhone } from "@/lib/auth/phone";
+import { hasAdminRole } from "@/lib/auth/roles";
 import { cn } from "@/lib/utils";
 
 /**
@@ -83,6 +84,10 @@ export function LoginForm() {
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
   const [step, setStep] = useState<Step>("identifier");
+  // Where the user came from when entering the OTP step, so the back
+  // control returns to THAT step (identifier or password) without wiping
+  // the typed identifier or the resolved identity (audit fix 6).
+  const [otpFrom, setOtpFrom] = useState<Step>("identifier");
   const [identifier, setIdentifier] = useState("");
   const [identity, setIdentity] = useState<Identity | null>(null);
   const [showPassword, setShowPassword] = useState(false);
@@ -188,7 +193,7 @@ export function LoginForm() {
     if (code.length !== 6 || submitting) return;
     setSubmitting(true);
     setServerError(null);
-    const res = await postJson<{ user: { fullName: string } }>(
+    const res = await postJson<{ user: { fullName: string; roles?: string[] } }>(
       "/api/auth/otp/verify",
       { identifier, code, purpose: "login" }
     );
@@ -201,7 +206,9 @@ export function LoginForm() {
       return;
     }
     toast.success(t("login.success", { name: res.data?.user.fullName ?? "" }));
-    router.push("/dashboard");
+    // Fix 7: role-aware landing — administrators open the admin panel,
+    // patients the panel dashboard ("/dashboard" is the patient home).
+    router.push(hasAdminRole(res.data?.user.roles) ? "/admin" : "/dashboard");
   };
 
   // -- Steps --------------------------------------------------------------
@@ -224,6 +231,7 @@ export function LoginForm() {
     if (res.data.hasPassword) {
       setStep("password");
     } else {
+      setOtpFrom("identifier");
       await enterOtpStep();
     }
   });
@@ -232,7 +240,7 @@ export function LoginForm() {
     async ({ identifier: value, password }) => {
       setSubmitting(true);
       setServerError(null);
-      const res = await postJson<{ user: { fullName: string } }>(
+      const res = await postJson<{ user: { fullName: string; roles?: string[] } }>(
         "/api/auth/login",
         { identifier: value, password }
       );
@@ -246,7 +254,8 @@ export function LoginForm() {
       toast.success(
         t("login.success", { name: res.data?.user.fullName ?? "" })
       );
-      router.push("/dashboard");
+      // Fix 7: role-aware landing (see verifyOtp).
+      router.push(hasAdminRole(res.data?.user.roles) ? "/admin" : "/dashboard");
     }
   );
 
@@ -439,7 +448,10 @@ export function LoginForm() {
                 type="button"
                 variant="outline"
                 className="w-full font-semibold"
-                onClick={enterOtpStep}
+                onClick={() => {
+                  setOtpFrom("password");
+                  void enterOtpStep();
+                }}
                 disabled={submitting}
               >
                 {t("login.loginWithOtp")}
@@ -468,12 +480,16 @@ export function LoginForm() {
                 </bdi>
               ),
             })}
+            // Fix 6: back returns to the PREVIOUS step (identifier or
+            // password) with the number and identity intact — only the
+            // OTP artefacts (code, dev-code banner, server error) clear.
             onBack={() => {
-              setStep("identifier");
-              setIdentity(null);
+              setStep(otpFrom);
+              setOtpCode("");
+              setOtpInfo(null);
               setServerError(null);
             }}
-            backLabel={t("login.changeIdentifier")}
+            backLabel={t("login.editPhoneNumber")}
             backIcon={BackIcon}
           />
 

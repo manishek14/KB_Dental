@@ -1,4 +1,9 @@
 import { getOrchardUser } from "@/lib/api/orchard-server";
+// Single source of truth for the admin-role list, shared with client
+// components (login redirect, fix 7) — re-exported here for compatibility.
+import { ADMIN_ROLES, hasAdminRole } from "@/lib/auth/roles";
+
+export { ADMIN_ROLES };
 
 /**
  * Patient session for the Banafsheh frontend, backed by the REAL Orchard Core
@@ -18,19 +23,12 @@ export interface SessionUser {
 /**
  * Orchard roles that grant access to the Next.js admin area.
  * Mirrors ClinicConstants.Roles + OrchardCoreConstants.Roles.Administrator.
+ * (List itself lives in @/lib/auth/roles — client-safe — and is re-exported
+ * above; see fix 7.)
  */
-export const ADMIN_ROLES = [
-  "Administrator",
-  "SuperAdmin",
-  "Admin",
-  "ContentManager",
-] as const;
-
 export function isAdminUser(user: SessionUser | null | undefined): boolean {
   if (!user) return false;
-  return user.roles.some((role) =>
-    (ADMIN_ROLES as readonly string[]).includes(role)
-  );
+  return hasAdminRole(user.roles);
 }
 
 /**

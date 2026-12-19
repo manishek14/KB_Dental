@@ -40,7 +40,11 @@ namespace Banafsheh.Identity.Services;
 public class IdentitySeeder : IModularTenantEvents
 {
     public const string AdminUserName = "admin";
-    public const string AdminEmail = "admin@example.com";
+    // Owner-requested e2e credential set (fix 7): the seeded administrator
+    // carries email test@admin.com (mobile 09123456789 / password 123456789
+    // unchanged). Existing deployments converge to this email on the next
+    // shell activation via the SetEmailAsync sync below.
+    public const string AdminEmail = "test@admin.com";
     public const string AdminPhone = "09123456789";
     public const string AdministratorRole = "Administrator";
 
@@ -218,6 +222,140 @@ public class IdentitySeeder : IModularTenantEvents
         {
             // Seeding must never break shell activation; the next activation retries.
             _logger.LogError(ex, "Banafsheh.Identity admin seeding failed; will retry on next activation.");
+        }
+
+        // Owner-requested e2e test accounts (fix 7) — env-flagged, never
+        // provisioned silently into production. Runs AFTER the admin seeding
+        // and after AutoSetup (ActivatedAsync), so the Patient role already
+        // exists (no recipe race).
+        await SeedTestAccountsAsync();
+    }
+
+    /// <summary>
+    /// Seeds the owner-requested test PATIENT when Banafsheh:Seeding:TestAccounts=true:
+    ///   email   : test@user.com
+    ///   mobile  : 09152345678
+    ///   password: same gate as the admin account (Banafsheh:Seeding:AdminPassword,
+    ///             Development fallback 123456789)
+    ///   role    : Patient (patient panel only — must land on /dashboard)
+    /// Idempotent, converges on every activation, never breaks activation.
+    /// </summary>
+    private async Task SeedTestAccountsAsync()
+    {
+        if (!string.Equals(
+                _configuration["Banafsheh:Seeding:TestAccounts"],
+                "true",
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        try
+        {
+            const string TestEmail = "test@user.com";
+            const string TestPhone = "09152345678";
+
+            var configured = _configuration["Banafsheh:Seeding:AdminPassword"];
+            var password = !string.IsNullOrWhiteSpace(configured)
+                ? configured
+                : string.Equals(_environment.EnvironmentName, "Development", StringComparison.OrdinalIgnoreCase)
+                    ? DevelopmentFallbackPassword
+                    : null;
+
+            if (string.IsNullOrWhiteSpace(password))
+            {
+                _logger.LogWarning(
+                    "Test account seeding skipped: set Banafsheh__Seeding__AdminPassword to provision test@user.com in this environment.");
+                return;
+            }
+
+            var user = await _userManager.FindByEmailAsync(TestEmail)
+                ?? await _userManager.FindByNameAsync(TestPhone);
+
+            if (user is null)
+            {
+                // Username mirrors the registration flow (UserName = phone).
+                user = new OrchardCore.Users.Models.User
+                {
+                    UserName = TestPhone,
+                    Email = TestEmail,
+                    EmailConfirmed = true,
+                    PhoneNumber = TestPhone,
+                    PhoneNumberConfirmed = true,
+                };
+
+                var create = await _userManager.CreateAsync(user);
+                if (!create.Succeeded)
+                {
+                    _logger.LogWarning(
+                        "Could not seed the test patient account {Email}: {Errors}",
+                        TestEmail,
+                        string.Join("; ", create.Errors.Select(e => e.Description)));
+                    return;
+                }
+                _logger.LogInformation("Seeded test patient account ({Phone})", TestPhone);
+            }
+
+            var orchard = (OrchardCore.Users.Models.User)user;
+
+            if (!await _userManager.CheckPasswordAsync(user, password))
+            {
+                orchard.PasswordHash = _userManager.PasswordHasher.HashPassword(orchard, password);
+                var update = await _userManager.UpdateAsync(orchard);
+                if (!update.Succeeded)
+                {
+                    _logger.LogWarning(
+                        "Could not set the test patient password for {Email}: {Errors}",
+                        TestEmail,
+                        string.Join("; ", update.Errors.Select(e => e.Description)));
+                    return;
+                }
+            }
+
+            try
+            {
+                await _userManager.AddToRoleAsync(user, ClinicConstants.Roles.Patient);
+            }
+            catch (Exception roleEx)
+            {
+                _logger.LogWarning(roleEx, "Patient role not available yet for the test account; will retry on next activation.");
+            }
+
+            // PatientProfileRecord so the mobile identifier resolves at login
+            // and OTP delivery targets the right number.
+            var userId = orchard.UserId ?? orchard.UserName;
+            var phone = PhoneNormalizer.Normalize(TestPhone);
+
+            var existingProfile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+
+            if (existingProfile is null)
+            {
+                await _session.SaveAsync(new PatientProfileRecord
+                {
+                    UserId = userId,
+                    NormalizedPhoneNumber = phone,
+                    PhoneNumber = TestPhone,
+                    FullName = "کاربر آزمایشی",
+                    Email = TestEmail,
+                    IsVerified = true,
+                    IsActive = true,
+                    CreatedAtUtc = DateTime.UtcNow,
+                });
+                await _session.SaveChangesAsync();
+                _logger.LogInformation("Seeded test patient profile ({Phone})", TestPhone);
+            }
+            else if (!string.Equals(existingProfile.UserId, userId, StringComparison.Ordinal))
+            {
+                _logger.LogWarning(
+                    "Test phone {Phone} is owned by profile of user {OwnerUserId}; test phone-login will resolve to that account.",
+                    TestPhone,
+                    existingProfile.UserId);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Banafsheh.Identity test account seeding failed; will retry on next activation.");
         }
     }
 }

@@ -964,6 +964,7 @@
       "continue": "Continue",
       "identifiedAs": "Signing in with <ltr>{identifier}</ltr>",
       "changeIdentifier": "Change identifier",
+      "editPhoneNumber": "Edit mobile number",
       "passwordLabel": "Password",
       "passwordPlaceholder": "••••••••",
       "showPassword": "Show password",

@@ -964,6 +964,7 @@
       "continue": "متابعة",
       "identifiedAs": "تسجيل الدخول بواسطة <ltr>{identifier}</ltr>",
       "changeIdentifier": "تغيير المُعرّف",
+      "editPhoneNumber": "تعديل رقم الهاتف",
       "passwordLabel": "كلمة المرور",
       "passwordPlaceholder": "••••••••",
       "showPassword": "إظهار كلمة المرور",

@@ -964,6 +964,7 @@
       "continue": "ادامه",
       "identifiedAs": "ورود با شناسه <ltr>{identifier}</ltr>",
       "changeIdentifier": "تغییر شناسه",
+      "editPhoneNumber": "ویرایش شماره موبایل",
       "passwordLabel": "رمز عبور",
       "passwordPlaceholder": "••••••••",
       "showPassword": "نمایش رمز عبور",
