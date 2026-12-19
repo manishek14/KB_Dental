@@ -16,16 +16,15 @@ import {
   UserRound,
   Wallet,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Button as GlassButton,
   Menu as GlassMenu,
   Sheet as GlassSheet,
-  TabBar as GlassTabBar,
   Toolbar as GlassToolbar,
   ToolbarTitle,
 } from "glisse";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { panelCode } from "@/lib/utils/panel-format";
@@ -100,6 +99,11 @@ export function MobileGlassChrome({
   };
 
   const messagesLabel = t("nav.messages");
+  /* Views outside the primary four (settings, support, ...) select no tab:
+     the thumb disappears instead of lying about "dashboard" being active. */
+  const primaryValue = PRIMARY_TABS.some((tab) => tab.view === activeView)
+    ? activeView
+    : ("__none__" as PanelView);
 
   return (
     <div className="lg:hidden">
@@ -124,13 +128,12 @@ export function MobileGlassChrome({
                 subtitle={userName}
               />,
               "spacer",
-              [
-                {
-                  label: t("notifications"),
-                  icon: <Bell />,
-                  onSelect: () => handleSelect("messages"),
-                },
-              ],
+              /* Fix 4 — the menu trigger sits BEFORE the bell in DOM order.
+                 In RTL the glisse menu card grows from the trigger toward
+                 the toolbar's start side; with the menu last (old order) it
+                 grew over the bell. Menu first -> the card opens away from
+                 the bell in both directions, and the order is identical on
+                 every panel page (single chrome component). */
               <GlassMenu
                 key="menu"
                 aria-label={t("openMenu")}
@@ -149,22 +152,41 @@ export function MobileGlassChrome({
                   },
                 ]}
               />,
+              [
+                {
+                  label: t("notifications"),
+                  icon: <Bell />,
+                  onSelect: () => handleSelect("messages"),
+                },
+              ],
             ]}
           />
         </div>
       </div>
 
-      {/* Glass bottom tab bar with safe-area padding. */}
+      {/* Glass bottom tab bar with safe-area padding. Fix 2 — project iOS
+          SegmentedControl (tablist/tab + aria-selected) instead of the glisse
+          TabBar: glisse springs its thumb left-to-right by index with no RTL
+          handling, so on this RTL site the selection landed under the wrong
+          tab. The layoutId thumb measures the real box -> RTL-safe. The four
+          primary views are real tabs; "more" is a separate trigger (never a
+          selected state) beside them inside the same glass capsule. */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(env(safe-area-inset-bottom),12px)]">
-        <GlassTabBar
-          aria-label={t("account")}
-          className="pointer-events-auto"
-          items={[
-            ...PRIMARY_TABS.map(({ view, icon: Icon }) => ({
+        <div
+          className="pointer-events-auto flex items-center gap-1 rounded-full border border-border/60 bg-card/80 p-1 shadow-lg backdrop-blur-xl"
+          style={{ maxWidth: "min(100%, 26rem)" }}
+        >
+          <SegmentedControl
+            ariaLabel={t("account")}
+            variant="tabs"
+            layoutId="panel-bottom-tabs"
+            size="sm"
+            className="min-w-0 flex-1"
+            options={PRIMARY_TABS.map(({ view, icon: Icon }) => ({
               value: view,
               label:
                 view === "messages" && unread > 0 ? (
-                  <span className="relative">
+                  <span className="relative inline-flex items-center">
                     {messagesLabel}
                     <span
                       aria-hidden="true"
@@ -175,14 +197,21 @@ export function MobileGlassChrome({
                   t(`nav.${view}`)
                 ),
               icon: <Icon />,
-            })),
-            { value: "more", label: t("nav.more"), icon: <LayoutGrid /> },
-          ]}
-          value={activeView}
-          onValueChange={(value) =>
-            value === "more" ? setMoreOpen(true) : onSelect(value as PanelView)
-          }
-        />
+            }))}
+            value={primaryValue}
+            onValueChange={(value) => onSelect(value as PanelView)}
+          />
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-label={t("nav.more")}
+            aria-haspopup="dialog"
+            aria-expanded={moreOpen}
+            className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+          >
+            <LayoutGrid className="size-5" aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
       {/* Glass bottom sheet — full navigation + account actions. */}

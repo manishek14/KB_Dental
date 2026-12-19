@@ -1,13 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CalendarPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { SegmentedControl as GlassSegmented } from "glisse";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { AppointmentsTable } from "@/components/panel/appointments-table";
 import {
   PanelPageHeader,
@@ -33,7 +32,24 @@ export function AppointmentsView({
 }) {
   const t = useTranslations("panel");
   const cancelAction = usePanelAction();
+  /* Single source of truth for the filter (the segmented control itself).
+     The LIST applies the filter only after the thumb's slide settles, so the
+     selection animates first and the table updates once it has (iOS feel).
+     `applied` is a delayed mirror for the table — never a second control. */
   const [filter, setFilter] = useState<AppointmentFilter>("all");
+  const [applied, setApplied] = useState<AppointmentFilter>("all");
+  const settleTimer = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (filter === applied) return;
+    /* Fallback in case onAnimationComplete does not fire (reduced motion,
+       headless snapshots). */
+    if (settleTimer.current) window.clearTimeout(settleTimer.current);
+    settleTimer.current = window.setTimeout(() => setApplied(filter), 350);
+    return () => {
+      if (settleTimer.current) window.clearTimeout(settleTimer.current);
+    };
+  }, [filter, applied]);
 
   const FILTER_LABELS: Record<AppointmentFilter, string> = {
     all: t("appointments.filterAll"),
@@ -77,41 +93,28 @@ export function AppointmentsView({
       {/* min-w-0: lets the card shrink inside the grid so the table's
           overflow-x-auto wrapper actually scrolls on narrow viewports. */}
       <Card className="min-w-0 border-border/60 bg-card/70 shadow-card">
-        <CardContent className="p-6">
-          {/* Shared filter state; only the trigger UI differs: Glisse glass
-              segmented control on mobile (< lg), Radix tabs on desktop —
-              desktop appearance is unchanged (Stage D). View state only —
-              no API/booking logic touched. */}
-          <div className="lg:hidden">
-            <GlassSegmented
-              aria-label={t("appointments.title")}
-              className="w-full"
-              size="md"
-              items={APPOINTMENT_FILTERS.map((f) => ({
-                value: f,
-                label: FILTER_LABELS[f],
-              }))}
-              value={filter}
-              onValueChange={(v) => setFilter(v as AppointmentFilter)}
-            />
-          </div>
-          <div className="hidden lg:block">
-            <Tabs
-              value={filter}
-              onValueChange={(v) => setFilter(v as AppointmentFilter)}
-            >
-              <TabsList className="w-full max-w-sm">
-                {APPOINTMENT_FILTERS.map((f) => (
-                  <TabsTrigger key={f} value={f} className="flex-1">
-                    {FILTER_LABELS[f]}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </Tabs>
-          </div>
+        <CardContent className="p-4 sm:p-6">
+          {/* One control on mobile AND desktop (fix 3): project iOS-style
+              SegmentedControl — role=radiogroup + aria-checked, sliding
+              layoutId thumb (RTL-safe by construction, unlike the glisse
+              tab thumb which had no RTL handling). The table below applies
+              `applied` (the settled filter), so the list updates only after
+              the thumb lands. View state only — no API/booking logic touched. */}
+          <SegmentedControl
+            ariaLabel={t("appointments.title")}
+            variant="radio"
+            layoutId="appointments-filter"
+            className="w-full max-w-md"
+            options={APPOINTMENT_FILTERS.map((f) => ({
+              value: f,
+              label: FILTER_LABELS[f],
+            }))}
+            value={filter}
+            onValueChange={(v) => setFilter(v as AppointmentFilter)}
+          />
           <div className="mt-4">
             <AppointmentsTable
-              rows={filterAppointments(data.appointments, filter)}
+              rows={filterAppointments(data.appointments, applied)}
               onCancel={handleCancel}
             />
           </div>

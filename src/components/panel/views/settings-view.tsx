@@ -1,27 +1,31 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bell, Mail, Moon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { toast } from "sonner";
-import { Switch as GlassSwitch } from "glisse";
 import { Card, CardContent } from "@/components/ui/card";
+import { IosSwitch } from "@/components/ui/ios-switch";
 import { PanelPageHeader } from "@/components/panel/panel-ui";
 import { usePanelAction } from "@/lib/panel-api";
 import type { PanelOverview } from "@/lib/panel-types";
+
+type SettingsKey = "smsReminder" | "emailNotices";
 
 function SettingsRow({
   icon: Icon,
   title,
   hint,
   checked,
+  pending,
   onCheckedChange,
 }: {
   icon: typeof Bell;
   title: string;
   hint: string;
   checked: boolean;
+  pending?: boolean;
   onCheckedChange: (value: boolean) => void;
 }) {
   return (
@@ -37,11 +41,12 @@ function SettingsRow({
           </p>
         </div>
       </div>
-      <GlassSwitch
+      {/* iOS-size switch (51×31 / 27 thumb) — same component mobile + desktop. */}
+      <IosSwitch
         checked={checked}
+        pending={pending}
         onCheckedChange={onCheckedChange}
-        aria-label={title}
-        className="[--lg-on:#d4a24a] dark:[--lg-on:#e0b45a]"
+        ariaLabel={title}
       />
     </div>
   );
@@ -51,31 +56,67 @@ export function SettingsView({ data }: { data: PanelOverview }) {
   const t = useTranslations("panel");
   const action = usePanelAction();
   const { theme, setTheme } = useTheme();
-  /* Optimistic overrides cleared once the server confirms. */
-  const [override, setOverride] = useState<{
-    smsReminder?: boolean;
-    emailNotices?: boolean;
-  }>({});
 
-  const smsReminder = override.smsReminder ?? data.settings.smsReminder;
-  const emailNotices = override.emailNotices ?? data.settings.emailNotices;
+  /*
+   * Fix 5 — no double toggle jump:
+   * one onCheckedChange per interaction, one optimistic override per key.
+   * The override is cleared ONLY when the refetched server data agrees with
+   * it (reconcile below) — clearing it on mutate-success while the
+   * panel-overview refetch is still in flight used to flash the stale cached
+   * value back for a frame (the reported "click flips twice").
+   * Failure rolls back to the server-known value. Duplicate events while a
+   * commit is pending are ignored (pending guard in IosSwitch + here).
+   */
+  const [override, setOverride] = useState<
+    Partial<Record<SettingsKey, boolean>>
+  >({});
+  const [pending, setPending] = useState<Partial<Record<SettingsKey, boolean>>>(
+    {},
+  );
 
-  const update = (
-    key: "smsReminder" | "emailNotices",
-    value: boolean
-  ) => {
-    setOverride((prev) => ({ ...prev, [key]: value }));
+  const serverValue = (key: SettingsKey) => data.settings[key];
+  const value = (key: SettingsKey) => override[key] ?? serverValue(key);
+
+  /* Reconcile: once the refetched data matches the override, drop it (the
+     switch then renders straight from server state with no visual change). */
+  useEffect(() => {
+    setOverride((prev) => {
+      let changed = false;
+      const next = { ...prev };
+      for (const key of ["smsReminder", "emailNotices"] as const) {
+        if (
+          next[key] !== undefined &&
+          next[key] === data.settings[key]
+        ) {
+          delete next[key];
+          changed = true;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [data.settings]);
+
+  const update = (key: SettingsKey, next: boolean) => {
+    if (pending[key]) return; // ignore duplicate events while pending
+    const previous = value(key);
+    if (next === previous) return;
+    setPending((p) => ({ ...p, [key]: true }));
+    setOverride((prev) => ({ ...prev, [key]: next })); // optimistic
     action.mutate(
-      { type: "settings.update", [key]: value },
+      { type: "settings.update", [key]: next },
       {
         onSuccess: () => {
-          setOverride((prev) => ({ ...prev, [key]: undefined }));
           toast.success(t("settings.savedToast"));
+          /* Reconcile effect clears the override when the refetch lands. */
         },
         onError: () => {
-          setOverride((prev) => ({ ...prev, [key]: undefined }));
+          setOverride((prev) => ({ ...prev, [key]: previous })); // rollback
+          toast.error(t("common.error"));
         },
-      }
+        onSettled: () => {
+          setPending((p) => ({ ...p, [key]: false }));
+        },
+      },
     );
   };
 
@@ -87,27 +128,29 @@ export function SettingsView({ data }: { data: PanelOverview }) {
       />
 
       <Card className="border-border/60 bg-card/70 shadow-card">
-        <CardContent className="space-y-4 p-6">
+        <CardContent className="space-y-4 p-4 sm:p-6">
           <SettingsRow
             icon={Bell}
             title={t("settings.sms")}
             hint={t("settings.smsHint")}
-            checked={smsReminder}
-            onCheckedChange={(value) => update("smsReminder", value)}
+            checked={value("smsReminder")}
+            pending={pending.smsReminder}
+            onCheckedChange={(next) => update("smsReminder", next)}
           />
           <SettingsRow
             icon={Mail}
             title={t("settings.email")}
             hint={t("settings.emailHint")}
-            checked={emailNotices}
-            onCheckedChange={(value) => update("emailNotices", value)}
+            checked={value("emailNotices")}
+            pending={pending.emailNotices}
+            onCheckedChange={(next) => update("emailNotices", next)}
           />
           <SettingsRow
             icon={Moon}
             title={t("settings.dark")}
             hint={t("settings.darkHint")}
             checked={theme === "dark"}
-            onCheckedChange={(value) => setTheme(value ? "dark" : "light")}
+            onCheckedChange={(next) => setTheme(next ? "dark" : "light")}
           />
         </CardContent>
       </Card>

@@ -795,3 +795,48 @@
     width: clamp(7.5rem, calc(100vw - 15.75rem), 9rem);
   }
 }
+
+/* ── iOS switch (settings panel, fix 5) ───────────────────────────────────
+   UIKit dimensions: 51×31 track, 27 thumb, 20px travel. Gold ON / neutral
+   grey OFF (Banafsheh palette overrides iOS green). The thumb anchors at the
+   logical start (inset-inline-start) and travels toward the logical end when
+   checked; the transform sign flips under RTL so the ON thumb lands at the
+   physical left in RTL locales — UISwitch behaviour. */
+.ios-switch-track {
+  background: var(--color-muted, hsl(0 0% 88%));
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+[data-theme="dark"] .ios-switch-track {
+  background: rgb(255 255 255 / 0.16);
+}
+
+.ios-switch-track[data-checked] {
+  background: var(--gold);
+  box-shadow: 0 1px 4px rgb(184 150 46 / 0.4);
+}
+
+.ios-switch-thumb {
+  inset-inline-start: 2px;
+  background: #ffffff;
+  box-shadow:
+    0 3px 8px rgb(0 0 0 / 0.15),
+    0 1px 1px rgb(0 0 0 / 0.16);
+  transform: translateX(0);
+  transition: transform 0.27s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.ios-switch-thumb[data-checked] {
+  transform: translateX(var(--ios-switch-travel, 20px));
+}
+
+[dir="rtl"] .ios-switch-thumb[data-checked],
+.ios-switch:dir(rtl) .ios-switch-thumb[data-checked] {
+  transform: translateX(calc(-1 * var(--ios-switch-travel, 20px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-switch-thumb {
+    transition-duration: 0.01ms;
+  }
+}
