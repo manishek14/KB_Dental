@@ -19,7 +19,15 @@ export function LocaleSwitcher() {
   return (
     <GlassMenu
       aria-label={t("label")}
-      align="end"
+      /* §2/§6 menu vs phone collision: the glisse card is absolutely
+         anchored to the trigger's edge inside the header pill. With the
+         default "end" the 200px card grows toward the header phone
+         (0915…) — RTL toward the right, LTR toward the left. "start"
+         anchors the opposite edge, so the open card always grows toward
+         the header's far end (theme + panel/book + page edge) and never
+         covers the phone link or the brand, at every width (desktop and
+         ~386px mobile). */
+      align="start"
       icon={<Languages className="size-5" aria-hidden="true" />}
       items={routing.locales.map((item) => {
         const selected = item === locale;

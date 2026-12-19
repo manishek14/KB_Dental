@@ -497,6 +497,21 @@
   }
 }
 
+/* Registered as REAL Tailwind v4 utilities (@utility) — NOT plain classes.
+   Consumers apply them through arbitrary variants
+   (`data-[state=open]:animate-menu-spring-in` on Radix Select/Popover
+   content); Tailwind v4 only generates variants for registered utilities,
+   so as plain @layer classes these were dead (booking form pickers had no
+   open/close transition — owner video). 200–300ms feel: 340ms in (60%
+   overshoot frame = the spring), 150ms out. */
+@utility animate-menu-spring-in {
+  animation: menu-spring-in 340ms var(--ease-spring) both;
+}
+
+@utility animate-menu-spring-out {
+  animation: menu-spring-out 150ms var(--ease-smooth) both;
+}
+
 /* Slow cinematic zoom for hero slides (Ken Burns effect) */
 @keyframes ken-burns {
   from {
@@ -561,7 +576,14 @@
     border-radius: 9999px;
   }
 
-  /* Subtle entrance animations */
+  /* Spring menu animations — registered as REAL Tailwind v4 utilities
+     (@utility, §2A) so the arbitrary variants used by consumers
+     (`data-[state=open]:animate-menu-spring-in` on Radix Select/Popover
+     content) are actually generated. Plain classes inside @layer utilities
+     are invisible to Tailwind's variant engine — the booking form's
+     service/doctor pickers shipped with these classes dead (no open/close
+     transition, owner video). 200–300ms feel: 340ms in (60% overshoot
+     frame gives the spring), 150ms out. */
   .animate-fade-up {
     animation: fade-up 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
   }
@@ -580,14 +602,9 @@
     animation: ken-burns 9s cubic-bezier(0.4, 0, 0.2, 1) forwards;
   }
 
-  /* Spring menu animations — applied via data-[state] variants so they
-     override the tw-animate defaults by specificity (§2A). */
-  .animate-menu-spring-in {
-    animation: menu-spring-in 340ms var(--ease-spring) both;
-  }
-  .animate-menu-spring-out {
-    animation: menu-spring-out 150ms var(--ease-smooth) both;
-  }
+  /* (animate-menu-spring-* moved to top-level @utility declarations above
+     — see the keyframes — so Tailwind v4 generates their data-state
+     variants; plain @layer classes never produced the variants.) */
 
   /* Freeze the Ken Burns zoom in place when autoplay is paused/stopped */
   .animate-ken-burns.ken-burns-paused {
@@ -760,5 +777,21 @@
       #000 calc(100% - 1.6em),
       transparent 100%
     );
+  }
+}
+
+/* ── Header locale menu on small phones (§2/§6 collision audit) ──────────
+   Glisse anchors the card to the trigger's physical edge (align="start" in
+   RTL → held="end" → right:0) with a FIXED 200px width. Desktop is safe
+   (the card grows left, away from the phone link), but below ~440px the
+   trigger's right edge sits ≈146px from the viewport edge, so the card
+   spilled 50px+ off-screen (menu clipped, hamburger hidden). Narrowing the
+   card keeps the same anchor and the same "grows away from the phone"
+   behaviour while fitting the viewport: at 386px the card spans ≈12→146px
+   — fully on-screen, and the phone/brand stay uncovered. Floor 7.5rem keeps
+   menu rows readable on very narrow devices. Desktop is untouched. */
+@media (max-width: 27.5em) {
+  .header-utility-cluster .lg-menu-card {
+    width: clamp(7.5rem, calc(100vw - 15.75rem), 9rem);
   }
 }

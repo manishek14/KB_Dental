@@ -144,7 +144,10 @@ export function Header() {
               // with a hairline divider, so the header reads as three groups
               // (phone / utility cluster / panel + book) instead of six
               // scattered controls — access is unchanged, clutter is not.
-              "flex items-center rounded-full border border-border/40 bg-background/40 p-0.5 backdrop-blur-sm",
+              // `header-utility-cluster` scopes the ≤440px glisse-card width
+              // fix (globals.css) so the locale menu can never clip off the
+              // viewport edge or cover the phone/brand on small phones.
+              "header-utility-cluster flex items-center rounded-full border border-border/40 bg-background/40 p-0.5 backdrop-blur-sm",
               // The LocaleSwitcher is now glisse's GlassMenu, which renders
               // its card INLINE (no portal): the tint below must skip the
               // card's role="menuitem" buttons so glass menu rows keep their
