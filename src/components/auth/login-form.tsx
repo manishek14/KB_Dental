@@ -273,7 +273,15 @@ export function LoginForm() {
                   <FormItem>
                     <FormLabel>{t("login.identifierLabel")}</FormLabel>
                     <FormControl>
-                      <div className="relative">
+                      {/* §8 single clean LTR field: the wrapper carries
+                          dir="ltr" so EVERY logical class resolves against
+                          the same direction — leading icon at the physical
+                          left (start-0/ps-3) and the input's ps-10 left
+                          padding guard the same edge. Without it the RTL
+                          wrapper parked the icon at the right edge while
+                          LTR text ran into it (owner: glyph collision on
+                          0912…/name@example values). */}
+                      <div className="relative" dir="ltr">
                         <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
                           {detectIsEmail(field.value) ? (
                             <Mail className="size-4" aria-hidden="true" />
@@ -284,7 +292,7 @@ export function LoginForm() {
                         <Input
                           {...field}
                           dir="ltr"
-                          className="ps-10 text-start"
+                          className="ps-10 pe-3 text-start"
                           placeholder={t("login.identifierPlaceholder")}
                           autoComplete="username"
                           // Dynamic keyboard (audit §7B): the clinic's users
@@ -370,7 +378,13 @@ export function LoginForm() {
                   <FormItem>
                     <FormLabel>{t("login.passwordLabel")}</FormLabel>
                     <FormControl>
-                      <div className="relative">
+                      {/* §9 eye reserve: dir="ltr" wrapper keeps the
+                          end-0 eye button and the input's pe-10 reserve on
+                          the SAME (physical right) edge — in RTL pages the
+                          button used to land on the left, on top of the
+                          characters. pe-10 reserves the icon column; the
+                          button never overlays glyphs. */}
+                      <div className="relative" dir="ltr">
                         <Input
                           {...field}
                           dir="ltr"

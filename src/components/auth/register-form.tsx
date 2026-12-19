@@ -298,14 +298,17 @@ export function RegisterForm() {
                       </span>
                     </FormLabel>
                     <FormControl>
-                      <div className="relative">
+                      {/* §9 family fix: dir="ltr" wrapper aligns the leading
+                          icon edge with the LTR text origin — no glyph
+                          collision in RTL pages. */}
+                      <div className="relative" dir="ltr">
                         <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
                           <Smartphone className="size-4" aria-hidden="true" />
                         </span>
                         <Input
                           {...field}
                           dir="ltr"
-                          className="ps-10 text-start"
+                          className="ps-10 pe-3 text-start"
                           placeholder="0912 345 6789"
                           autoComplete="tel"
                           inputMode="tel"
@@ -329,14 +332,15 @@ export function RegisterForm() {
                       </span>
                     </FormLabel>
                     <FormControl>
-                      <div className="relative">
+                      {/* §9 family fix: dir="ltr" wrapper (see phone field). */}
+                      <div className="relative" dir="ltr">
                         <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
                           <Mail className="size-4" aria-hidden="true" />
                         </span>
                         <Input
                           {...field}
                           dir="ltr"
-                          className="ps-10 text-start"
+                          className="ps-10 pe-3 text-start"
                           placeholder="name@example.com"
                           autoComplete="email"
                           inputMode="email"
@@ -356,7 +360,12 @@ export function RegisterForm() {
                     <FormItem>
                       <FormLabel>{t("register.password")}</FormLabel>
                       <FormControl>
-                        <div className="relative">
+                        {/* §9 eye reserve: dir="ltr" wrapper keeps the end-0
+                            eye button and the input's pe-10 reserve on the
+                            SAME (physical right) edge — in RTL pages the
+                            button used to land on the left, on top of the
+                            password dots. */}
+                        <div className="relative" dir="ltr">
                           <Input
                             {...field}
                             dir="ltr"
@@ -399,14 +408,37 @@ export function RegisterForm() {
                     <FormItem>
                       <FormLabel>{t("register.confirmPassword")}</FormLabel>
                       <FormControl>
-                        <Input
-                          {...field}
-                          dir="ltr"
-                          className="text-start"
-                          type={showPassword ? "text" : "password"}
-                          placeholder="••••••••"
-                          autoComplete="new-password"
-                        />
+                        {/* §9: confirm gets the same reserved-eye column as
+                            the password field (shared visibility toggle),
+                            with the identical dir="ltr" wrapper so the icon
+                            can never sit on the characters in RTL. */}
+                        <div className="relative" dir="ltr">
+                          <Input
+                            {...field}
+                            dir="ltr"
+                            className="pe-10 text-start"
+                            type={showPassword ? "text" : "password"}
+                            placeholder="••••••••"
+                            autoComplete="new-password"
+                          />
+                          <button
+                            type="button"
+                            data-mgb-compact=""
+                            onClick={() => setShowPassword((v) => !v)}
+                            className="absolute inset-y-0 end-0 m-1 flex items-center rounded-full px-2.5 text-muted-foreground transition-colors hover:text-gold"
+                            aria-label={
+                              showPassword
+                                ? t("register.hidePassword")
+                                : t("register.showPassword")
+                            }
+                          >
+                            {showPassword ? (
+                              <EyeOff className="size-4" aria-hidden="true" />
+                            ) : (
+                              <Eye className="size-4" aria-hidden="true" />
+                            )}
+                          </button>
+                        </div>
                       </FormControl>
                       <FormMessage />
                     </FormItem>
