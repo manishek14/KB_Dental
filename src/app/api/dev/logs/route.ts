@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   clearDevLogs,
   getDevLogs,
+  isCaptureEnabled,
   isDevPhase,
+  isViewerEnvUnlocked,
   pushDevLog,
   type DevLogLevel,
   type DevLogSource,
 } from "@/lib/dev/log-store";
+import { requireAdminUser } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
@@ -20,11 +23,23 @@ const VALID_SOURCES: readonly DevLogSource[] = ["backend", "frontend"];
  * POST   /api/dev/logs  { level, source, message, stack? }   (frontend capture)
  * DELETE /api/dev/logs  (clear buffer)
  *
- * The clinic owner asked for this during the development phase; it can be
- * turned off by setting DISABLE_DEV_LOGGING=1 (route then answers 404).
+ * Access policy (owner-safe, never a wide-open public dump):
+ *   - DISABLE_DEV_LOGGING=1 hard-disables everything (404).
+ *   - Reading/clearing: open in development; on production only for an
+ *     authenticated admin session, or when ENABLE_DEV_LOGGING=1 is set on
+ *     the host. Anonymous callers get the same 404 (no route leakage).
+ *   - Capture (POST) stays open so anonymous visitors' frontend errors are
+ *     still collected into the private bounded buffer.
  */
-function enabled(): boolean {
-  return isDevPhase() && process.env.DISABLE_DEV_LOGGING !== "1";
+function captureEnabled(): boolean {
+  return isCaptureEnabled();
+}
+
+async function viewerAccess(): Promise<boolean> {
+  if (process.env.DISABLE_DEV_LOGGING === "1") return false;
+  if (isDevPhase()) return true;
+  if (isViewerEnvUnlocked()) return true;
+  return (await requireAdminUser()) !== null;
 }
 
 function notFound(): NextResponse {
@@ -32,7 +47,7 @@ function notFound(): NextResponse {
 }
 
 export async function GET(request: NextRequest) {
-  if (!enabled()) return notFound();
+  if (!(await viewerAccess())) return notFound();
 
   const sp = request.nextUrl.searchParams;
   const levels = (sp.get("levels") ?? "")
@@ -67,7 +82,7 @@ interface PostBody {
 }
 
 export async function POST(request: NextRequest) {
-  if (!enabled()) return notFound();
+  if (!captureEnabled()) return notFound();
 
   const body = (await request.json().catch(() => null)) as PostBody | null;
   if (!body) {
@@ -103,7 +118,7 @@ export async function POST(request: NextRequest) {
 }
 
 export async function DELETE() {
-  if (!enabled()) return notFound();
+  if (!(await viewerAccess())) return notFound();
   const removed = clearDevLogs();
   return NextResponse.json({ ok: true, removed });
 }

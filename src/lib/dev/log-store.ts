@@ -6,7 +6,12 @@
  * route can show every error and warning in one place.
  *
  * Hard rules:
- * - Production is a no-op (every entry point checks `isDevPhase`).
+ * - Capture (pushDevLog) is always on unless DISABLE_DEV_LOGGING=1 — the
+ *   buffer is private (in-memory, never readable without viewer access),
+ *   so live error/warning capture can feed the owner's /logging page.
+ * - Viewer access is enforced by the consumers (page + /api/dev/logs route):
+ *   development always, production only for authenticated admins or when
+ *   ENABLE_DEV_LOGGING=1 is set on the host.
  * - Entries live in `globalThis` so dev hot-reload keeps the buffer.
  * - Bounded at MAX_ENTRIES; oldest entries are dropped first.
  * - No secrets are stored: message/stack strings are truncated.
@@ -45,23 +50,34 @@ function store(): DevLogStoreShape {
 }
 
 /**
- * Logging gate. Enabled during the development phase of the clinic (which
- * includes the deployed preview the owner tests); turn off with
- * DISABLE_DEV_LOGGING=1. Production hosts default to CLOSED (the owner asked
- * for the dev tool to stop sitting wide open) and can opt in explicitly with
- * ENABLE_DEV_LOGGING=1 on the environment.
+ * Development-phase signal (true outside production builds). Used by the
+ * viewer access policy: development hosts keep the tool open; production
+ * hosts require an authenticated admin (see requireAdminUser) or an
+ * explicit ENABLE_DEV_LOGGING=1 on the environment.
+ * DISABLE_DEV_LOGGING=1 always wins (hard off everywhere).
  */
 export function isDevPhase(): boolean {
-  // The log viewer is a DEVELOPMENT tool and must not sit wide open on the
-  // production host (it exposes internal error surfaces). Default policy:
-  //   - disabled in production unless ENABLE_DEV_LOGGING=1 is explicitly set
-  //   - enabled in development/sandbox
-  //   - DISABLE_DEV_LOGGING=1 always wins (hard off everywhere)
   if (process.env.DISABLE_DEV_LOGGING === "1") return false;
-  if (process.env.NODE_ENV === "production") {
-    return process.env.ENABLE_DEV_LOGGING === "1";
-  }
-  return true;
+  return process.env.NODE_ENV !== "production";
+}
+
+/**
+ * Whether the owner-safe production gate is explicitly opened from the host
+ * environment (ENABLE_DEV_LOGGING=1). Never true when hard-disabled.
+ */
+export function isViewerEnvUnlocked(): boolean {
+  if (process.env.DISABLE_DEV_LOGGING === "1") return false;
+  return process.env.ENABLE_DEV_LOGGING === "1";
+}
+
+/**
+ * Capture gate: errors and warnings flow into the (private) ring buffer
+ * whenever logging is not hard-disabled, so the owner's live /logging page
+ * always has a stream to read. This gate does NOT expose anything by
+ * itself — reading requires viewer access enforced in the route/page.
+ */
+export function isCaptureEnabled(): boolean {
+  return process.env.DISABLE_DEV_LOGGING !== "1";
 }
 
 export function pushDevLog(input: {
@@ -71,7 +87,7 @@ export function pushDevLog(input: {
   stack?: string;
   meta?: string;
 }): DevLogEntry | null {
-  if (!isDevPhase()) return null;
+  if (!isCaptureEnabled()) return null;
 
   const message = [input.message, input.meta]
     .filter((part): part is string => typeof part === "string" && part.length > 0)
@@ -103,8 +119,11 @@ export interface DevLogFilter {
   limit?: number;
 }
 
+/**
+ * Read the buffer. NOTE: access control (dev open / prod admin-only) lives
+ * in the consumers — /api/dev/logs route and the /logging page.
+ */
 export function getDevLogs(filter: DevLogFilter = {}): DevLogEntry[] {
-  if (!isDevPhase()) return [];
   const s = store();
 
   let entries = s.entries;
@@ -132,8 +151,11 @@ export function getDevLogs(filter: DevLogFilter = {}): DevLogEntry[] {
   return entries.slice(-limit);
 }
 
+/**
+ * Clear the buffer (owner action from the viewer). Access control lives in
+ * the /api/dev/logs route.
+ */
 export function clearDevLogs(): number {
-  if (!isDevPhase()) return 0;
   const s = store();
   const removed = s.entries.length;
   s.entries = [];

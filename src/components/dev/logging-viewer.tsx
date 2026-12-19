@@ -289,7 +289,8 @@ export function LoggingViewer() {
       </Card>
 
       <footer className="mt-auto pt-6 text-center text-xs text-muted-foreground">
-        صفحهٔ داخلی فاز توسعه — برای خاموش‌کردن: DISABLE_DEV_LOGGING=1
+        صفحهٔ داخلی — روی هاست تولید فقط برای مدیران باز است؛ خاموش‌کردن کامل:
+        DISABLE_DEV_LOGGING=1
       </footer>
     </div>
   );

@@ -1,27 +1,29 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { LoggingViewer } from "@/components/dev/logging-viewer";
-import { isDevPhase } from "@/lib/dev/log-store";
+import { isDevPhase, isViewerEnvUnlocked } from "@/lib/dev/log-store";
+import { requireAdminUser } from "@/lib/auth/session";
 import { routing, rtlLocales } from "@/i18n/routing";
 
 /**
- * /{locale}/logging — clinic development-phase log viewer.
+ * /{locale}/logging — clinic log viewer for the owner.
  *
- * The owner asked for a single page showing every backend + frontend error
- * and warning (default filter: error + warning). Gated by the shared
- * isDevPhase() policy: closed by default on production hosts unless
- * ENABLE_DEV_LOGGING=1 is set, hard off with DISABLE_DEV_LOGGING=1.
+ * Default filter in the viewer: error + warning only.
+ *
+ * Owner-safe access policy (never a wide-open public dump):
+ *   - DISABLE_DEV_LOGGING=1 -> hard off (404 everywhere)
+ *   - development builds -> open (developer tool)
+ *   - production -> visible only to an authenticated admin session
+ *     (requireAdminUser), or when ENABLE_DEV_LOGGING=1 is set on the host
+ *
+ * Needs the request cookies (admin session check), so the page is dynamic.
  */
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "لاگ‌های توسعه",
   robots: { index: false, follow: false },
 };
-
-export function generateStaticParams() {
-  return routing.locales.map((locale) => ({ locale }));
-}
 
 export default async function LoggingPage({
   params,
@@ -30,7 +32,10 @@ export default async function LoggingPage({
 }) {
   const { locale } = await params;
   if (!routing.locales.includes(locale as "fa")) notFound();
-  if (!isDevPhase()) notFound();
+  if (process.env.DISABLE_DEV_LOGGING === "1") notFound();
+
+  const devOpen = isDevPhase() || isViewerEnvUnlocked();
+  if (!devOpen && (await requireAdminUser()) === null) notFound();
 
   const dir = (rtlLocales as readonly string[]).includes(locale) ? "rtl" : "ltr";
 
