@@ -151,6 +151,11 @@ export function AppointmentForm() {
       date: "",
       notes: "",
     },
+    // Fix 7 — live validity: the submit button follows the newsletter
+    // policy (dimmed + disabled until required fields are valid, vivid
+    // gold the moment they are). onChange mode keeps formState.isValid
+    // current on every keystroke.
+    mode: "onChange",
   });
 
   const servicesQuery = useQuery({
@@ -184,6 +189,9 @@ export function AppointmentForm() {
   const selectedService = services.find((s) => s.contentItemId === serviceId);
 
   const isSubmitting = form.formState.isSubmitting;
+  // Fix 7 — dim-until-valid submit gate (newsletter parity).
+  const formIsValid = form.formState.isValid;
+  const infoSubmitBlocked = !formIsValid || isSubmitting || slotsLoading;
 
   // ----- invalidation: any scheduling-relevant change clears stale slot state -----
   useEffect(() => {
@@ -609,8 +617,14 @@ export function AppointmentForm() {
               <Button
                 type="submit"
                 variant="gold"
-                disabled={isSubmitting || slotsLoading}
-                className="w-full sm:w-auto"
+                disabled={infoSubmitBlocked}
+                aria-disabled={infoSubmitBlocked}
+                className={cn(
+                  "w-full sm:w-auto",
+                  formIsValid && !isSubmitting && !slotsLoading
+                    ? "shadow-gold"
+                    : "shadow-none opacity-50"
+                )}
               >
                 {isSubmitting || slotsLoading ? (
                   <>
