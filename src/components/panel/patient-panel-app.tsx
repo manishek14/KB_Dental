@@ -1,13 +1,21 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { Loader2, RefreshCcw } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { AppointmentForm } from "@/components/forms/appointment-form";
 import {
   AppointmentsView,
 } from "@/components/panel/views/appointments-view";
@@ -58,18 +66,13 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
     }
   };
 
-  const handleBook = () => {
-    if (overlay) {
-      closePanel();
-      window.setTimeout(() => {
-        document
-          .getElementById("appointment")
-          ?.scrollIntoView({ behavior: "smooth" });
-      }, 80);
-    } else {
-      router.push("/#appointment");
-    }
-  };
+  /* Fix 3 — booking stays IN the panel: the previous handleBook left the
+     panel for the public homepage booking section ("/#appointment"),
+     dropping the user out of their session context. It now opens an
+     in-panel dialog hosting the same booking form — navigation context
+     stays inside the panel on both overlay and page routes. */
+  const [bookOpen, setBookOpen] = useState(false);
+  const handleBook = () => setBookOpen(true);
 
   const unread = data?.messages.filter((m) => !m.isRead).length ?? 0;
   const viewLabel = t(`nav.${view}`);
@@ -181,6 +184,18 @@ export function PatientPanelApp({ overlay = false }: { overlay?: boolean }) {
         onBackToSite={handleBackToSite}
         onBook={handleBook}
       />
+
+      {/* Fix 3 — in-panel booking dialog (reuses the public booking form
+          component, so the Orchard contract stays identical). */}
+      <Dialog open={bookOpen} onOpenChange={setBookOpen}>
+        <DialogContent className="max-h-[92dvh] overflow-y-auto rounded-card sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{t("appointments.new")}</DialogTitle>
+            <DialogDescription>{t("appointments.subtitle")}</DialogDescription>
+          </DialogHeader>
+          <AppointmentForm />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
