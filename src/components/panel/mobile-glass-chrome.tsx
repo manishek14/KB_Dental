@@ -22,14 +22,15 @@ import {
   Button as GlassButton,
   Menu as GlassMenu,
   Sheet as GlassSheet,
-  Toolbar as GlassToolbar,
   ToolbarTitle,
 } from "glisse";
 import { SegmentedControl } from "@/components/ui/segmented-control";
+import { LocaleSwitcher } from "@/components/layout/locale-switcher";
+import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { panelCode } from "@/lib/utils/panel-format";
-import type { PanelView } from "@/lib/panel-store";
+import { usePanelStore, type PanelView } from "@/lib/panel-store";
 
 /**
  * Glisse Liquid-Glass chrome for the patient panel on mobile (< lg).
@@ -78,6 +79,12 @@ export function MobileGlassChrome({
   const t = useTranslations("panel");
   const locale = useLocale();
   const router = useRouter();
+  /* Fix 9 — logout must land on the PUBLIC HOME: when the panel is the
+     overlay over the homepage, `router.push("/")` alone is a same-route
+     no-op and the overlay stayed open (the reported broken redirect).
+     Closing the overlay first, then navigating to the locale-aware home,
+     makes the exit deterministic from both panel modes. */
+  const closePanel = usePanelStore((s) => s.closePanel);
   const [moreOpen, setMoreOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -89,6 +96,7 @@ export function MobileGlassChrome({
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
       setLoggingOut(false);
+      closePanel();
       router.push("/");
       router.refresh();
     }
@@ -109,59 +117,62 @@ export function MobileGlassChrome({
   return (
     <div className="lg:hidden">
       {/* Glass toolbar — fixed header (out of flex flow so it never
-          squeezes the content column; glass frosts what scrolls beneath). */}
+          squeezes the content column; glass frosts what scrolls beneath).
+
+          Fix 8 — ONE shared glass layer: the glisse Toolbar floated EVERY
+          entry on its own lg-glass group, so back + bell read as stacked
+          heavy glass cards (double rim). All controls now live inside this
+          single frosted pill (one rim, iOS-like).
+
+          Fix 9 — visible header carries theme + locale switcher; the
+          notification shortcut moved into the ⋮ menu; the empty
+          lg-toolbar-spacer chrome is gone (the title's flex-1 keeps the
+          actions at the far end without a dead element). */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-20 pt-[max(env(safe-area-inset-top),8px)]">
         <div className="pointer-events-auto px-3 pb-2 pt-2">
-          <GlassToolbar
+          <div
+            role="toolbar"
             aria-label={t("patientArea")}
-            className="w-full"
-            items={[
-              [
-                {
-                  label: t("backToSite"),
-                  icon: <Undo2 />,
-                  onSelect: onBackToSite,
-                },
-              ],
-              <ToolbarTitle
-                key="title"
-                title={viewLabel}
-                subtitle={userName}
-              />,
-              "spacer",
-              /* Fix 4 — the menu trigger sits BEFORE the bell in DOM order.
-                 In RTL the glisse menu card grows from the trigger toward
-                 the toolbar's start side; with the menu last (old order) it
-                 grew over the bell. Menu first -> the card opens away from
-                 the bell in both directions, and the order is identical on
-                 every panel page (single chrome component). */
-              <GlassMenu
-                key="menu"
-                aria-label={t("openMenu")}
-                items={[
-                  {
-                    label: t("appointments.new"),
-                    icon: <CalendarPlus />,
-                    onSelect: onBook,
-                  },
-                  "separator",
-                  {
-                    label: t("logout"),
-                    icon: <LogOut />,
-                    destructive: true,
-                    onSelect: () => void handleLogout(),
-                  },
-                ]}
-              />,
-              [
+            className="flex w-full items-center gap-1 rounded-full border border-border/60 bg-card/80 p-1.5 shadow-lg backdrop-blur-xl"
+          >
+            <button
+              type="button"
+              onClick={onBackToSite}
+              aria-label={t("backToSite")}
+              className="flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
+            >
+              <Undo2 className="size-5" aria-hidden="true" />
+            </button>
+            <ToolbarTitle
+              title={viewLabel}
+              subtitle={userName}
+              className="min-w-0 flex-1"
+            />
+            <ThemeToggle />
+            <LocaleSwitcher />
+            <GlassMenu
+              aria-label={t("openMenu")}
+              items={[
                 {
                   label: t("notifications"),
                   icon: <Bell />,
                   onSelect: () => handleSelect("messages"),
                 },
-              ],
-            ]}
-          />
+                {
+                  label: t("appointments.new"),
+                  icon: <CalendarPlus />,
+                  onSelect: onBook,
+                },
+                "separator",
+                {
+                  label: t("logout"),
+                  icon: <LogOut />,
+                  destructive: true,
+                  onSelect: () => void handleLogout(),
+                },
+              ]}
+            />
+          </div>
         </div>
       </div>
 

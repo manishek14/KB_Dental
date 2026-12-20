@@ -21,8 +21,8 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
+import { usePanelStore, type PanelView } from "@/lib/panel-store";
 import type { PanelOverview } from "@/lib/panel-types";
-import type { PanelView } from "@/lib/panel-store";
 import { panelCode, panelPhone } from "@/lib/utils/panel-format";
 
 const navItems: { view: PanelView; icon: LucideIcon }[] = [
@@ -51,6 +51,9 @@ export function PanelSidebarContent({
   const locale = useLocale();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
+  /* Fix 9 — close the overlay panel before navigating home, so logout from
+     the homepage overlay actually lands on the public home. */
+  const closePanel = usePanelStore((s) => s.closePanel);
 
   async function handleLogout() {
     if (loggingOut) return;
@@ -60,6 +63,7 @@ export function PanelSidebarContent({
       await fetch("/api/auth/logout", { method: "POST" });
     } finally {
       setLoggingOut(false);
+      closePanel();
       router.push("/");
       router.refresh();
     }
