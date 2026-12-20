@@ -604,11 +604,14 @@ function StepHeader({
         <button
           type="button"
           onClick={onBack}
-          // Small glass chip via the shared mobile Glass contract.
+          // Fix 10 — «ویرایش اطلاعات» fit: a real glass chip aligned with
+          // the step header — min-h-11 (44px touch target), px-4 padding,
+          // hairline border + frost — instead of the cramped text-only
+          // control that was poorly sized on mobile.
           data-mgb-compact=""
-          className="mb-3 inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground transition-colors hover:text-gold"
+          className="mb-3 -ms-1.5 inline-flex min-h-11 items-center gap-1.5 rounded-full border border-border/60 bg-card/70 px-4 text-sm font-semibold text-muted-foreground backdrop-blur-sm transition-colors duration-200 hover:border-gold/50 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]"
         >
-          <Icon className="size-3.5" aria-hidden="true" />
+          <Icon className="size-4" aria-hidden="true" />
           {backLabel}
         </button>
       )}
