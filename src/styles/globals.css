@@ -249,10 +249,21 @@
 }
 
 @layer components {
-  /* Design-system radii applied to shadcn/ui component slots */
+  /* Design-system radii applied to shadcn/ui component slots.
+     Glass chrome (restores the owner's Glassy UI requirement after the
+     flat-card regression): every Card slot — admin dashboard tiles, patient
+     panel cards, public sections — is a frosted glass slab (translucent
+     tint + blur/saturate + glass rim + inner top highlight), never an
+     opaque solid-green block. Only background/border/shadow/filter change;
+     layout, radius and text tokens are untouched. */
   [data-slot='card'] {
     border-radius: var(--bs-radius-card);
-    box-shadow: var(--bs-shadow-card);
+    box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+    background: var(--glass-bg);
+    border-color: var(--glass-border);
+    -webkit-backdrop-filter: blur(var(--glass-blur))
+      saturate(var(--glass-saturate));
+    backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   }
 
   [data-slot='dialog-content'],
@@ -357,7 +368,8 @@
   @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
     .glass-surface,
     .glass-surface-strong,
-    .glass-interactive {
+    .glass-interactive,
+    [data-slot='card'] {
       background: var(--popover);
     }
   }

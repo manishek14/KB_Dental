@@ -206,7 +206,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             </Badge>
           </div>
           <div className="flex items-center gap-1.5">
-            <LocaleSwitcher />
+            {/* Admin topbar: switcher at the inline-END (view-site beyond
+                it, viewport edge on mobile) — align="end" grows the glass
+                card toward the middle of the screen. */}
+            <LocaleSwitcher align="end" />
             <ThemeToggle />
             <Button
               asChild

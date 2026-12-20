@@ -86,7 +86,9 @@ export function PanelTopbar({
 
       <div className="flex shrink-0 items-center gap-1.5">
         <ThemeToggle />
-        <LocaleSwitcher />
+        {/* Desktop topbar: switcher near the inline-END edge — grow the
+            glass card toward the middle, never off the viewport edge. */}
+        <LocaleSwitcher align="end" />
         <GlassMenu
           aria-label={t("openMenu")}
           items={[

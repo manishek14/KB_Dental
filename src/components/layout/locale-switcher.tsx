@@ -2,77 +2,60 @@
 
 import { Check, Languages } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { Menu as GlassMenu } from "glisse";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { localeNames, routing } from "@/i18n/routing";
-import { cn } from "@/lib/utils";
 
 /**
- * Locale switcher.
+ * Locale switcher — the glisse GlassMenu (Liquid Glass card + menu spring),
+ * NOT a Radix dropdown card: the owner requires the glassyui.com look on
+ * every surface, so the visible card is always glisse glass.
  *
- * Fix 6 — viewport collision: the previous glisse GlassMenu anchored its
- * 200px card with a PHYSICAL left/right edge to the trigger (`.lg-menu-card
- * { right: 0 }` / `[data-held=start] { left: 0 }`) and only flips VERTICALLY.
- * In an RTL header the trigger sits at the header's physical end, so one
- * anchor grows the card OFF the viewport edge and the other lays it over the
- * phone/brand — exactly the owner screenshots. Radix DropdownMenu has real
- * collision detection (side + align flipping AND shifting with
- * collisionPadding), so the card can never leave the viewport or cover the
- * adjacent phone link / panel CTA — on the public header AND the admin
- * chrome, which share this component. The card keeps the project's glass
- * picker skin and menu-spring motion.
+ * Collision safety is restored WITHOUT Radix, by giving each host context
+ * the right anchor. Glisse's `align` is direction-aware (glisse source:
+ * held = end when align="start" is read in RTL, mirrored in LTR), i.e. the
+ * card always grows toward the logical END edge of its trigger:
+ *
+ *  - Public header (align="start"): the phone link precedes the utility
+ *    cluster in DOM, so it sits on the trigger's inline-START side in BOTH
+ *    directions; growing toward inline-END moves the 200px card AWAY from
+ *    the phone/brand in RTL and LTR alike, and it stays inside the viewport
+ *    at desktop and ~386px (the ≤440px `header-utility-cluster` width clamp
+ *    in globals.css keeps the narrow phone fit).
+ *
+ *  - Panel toolbar / admin topbar (align="end"): here the switcher sits at
+ *    the toolbar's inline-END (⋮ menu / view-site beyond it, near the
+ *    viewport edge), so growing toward inline-END would clip off-screen.
+ *    align="end" flips the growth toward inline-START (into the toolbar's
+ *    roomy middle) — fully on-screen at every width, never over the edge.
  */
-export function LocaleSwitcher() {
+export function LocaleSwitcher({
+  align = "start",
+}: {
+  align?: "start" | "end";
+}) {
   const t = useTranslations("localeSwitcher");
   const locale = useLocale();
   const pathname = usePathname();
   const router = useRouter();
 
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        aria-label={t("label")}
-        className="inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-full text-muted-foreground outline-none transition-colors duration-200 hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/60"
-      >
-        <Languages className="size-5" aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="start"
-        sideOffset={10}
-        /* Stay inside the viewport with a 12px breathing margin; never
-           overlap the phone number or neighbouring header controls. */
-        collisionPadding={12}
-        className="min-w-44 rounded-card border-border/70 bg-popover/95 shadow-card backdrop-blur-md data-[state=open]:animate-menu-spring-in data-[state=closed]:animate-menu-spring-out"
-      >
-        {routing.locales.map((item) => {
-          const selected = item === locale;
-          return (
-            <DropdownMenuItem
-              key={item}
-              aria-current={selected ? "true" : undefined}
-              onSelect={() => {
-                if (!selected) router.replace(pathname, { locale: item });
-              }}
-              className={cn(
-                "rounded-xl px-3 py-2.5 text-sm",
-                selected && "bg-gold/10 font-bold text-gold"
-              )}
-            >
-              {selected ? (
-                <Check className="size-4 shrink-0" aria-hidden="true" />
-              ) : (
-                <span className="size-4 shrink-0" aria-hidden="true" />
-              )}
-              {localeNames[item]}
-            </DropdownMenuItem>
-          );
-        })}
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <GlassMenu
+      aria-label={t("label")}
+      align={align}
+      icon={<Languages className="size-5" aria-hidden="true" />}
+      items={routing.locales.map((item) => {
+        const selected = item === locale;
+        return {
+          label: localeNames[item],
+          icon: selected ? (
+            <Check className="size-4 text-gold" aria-hidden="true" />
+          ) : undefined,
+          onSelect: () => {
+            if (!selected) router.replace(pathname, { locale: item });
+          },
+        };
+      })}
+    />
   );
 }

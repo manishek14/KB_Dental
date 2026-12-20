@@ -149,6 +149,10 @@ export default async function AdminDashboardPage({
             <Link
               key={stat.key}
               href={stat.href}
+              // data-slot="card" hooks the raw stat tiles into the shared
+              // glass card treatment (globals.css) — frosted glass with rim,
+              // never an opaque slab, matching the Card-based tiles below.
+              data-slot="card"
               className="group flex flex-col gap-3 rounded-card border border-border/70 bg-card p-6 shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg"
             >
               <span className="flex size-11 items-center justify-center rounded-card bg-linear-to-br from-gold/20 via-gold/10 to-transparent ring-1 ring-gold/30 transition-[background-color] duration-300 ease-smooth group-hover:bg-gold">

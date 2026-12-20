@@ -149,7 +149,10 @@ export function MobileGlassChrome({
               className="min-w-0 flex-1"
             />
             <ThemeToggle />
-            <LocaleSwitcher />
+            {/* Toolbar context: the switcher sits at the inline-END near the
+                viewport edge — align="end" grows the glass card back toward
+                the roomy middle so it can never clip off-screen. */}
+            <LocaleSwitcher align="end" />
             <GlassMenu
               aria-label={t("openMenu")}
               items={[
