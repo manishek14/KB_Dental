@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 const emptySubscribe = () => () => {};
 
-export function ThemeToggle() {
+export function ThemeToggle({ chip = false }: { chip?: boolean }) {
   const t = useTranslations("theme");
   const { theme, setTheme } = useTheme();
   const mounted = useSyncExternalStore(
@@ -16,6 +16,27 @@ export function ThemeToggle() {
     () => true,
     () => false
   );
+
+  /* Owner §7 — `chip` renders the unified header chip (same 40px glass rim,
+     padding and hover as the glisse locale trigger, ONE visual language for
+     menu / theme / phone / locale). Admin/panel chrome keeps the ghost
+     Button look. */
+  if (chip) {
+    return (
+      <button
+        type="button"
+        className="header-chip"
+        aria-label={t("toggle")}
+        onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+      >
+        {mounted && theme === "light" ? (
+          <Sun className="size-5" aria-hidden="true" />
+        ) : (
+          <Moon className="size-5" aria-hidden="true" />
+        )}
+      </button>
+    );
+  }
 
   return (
     <Button

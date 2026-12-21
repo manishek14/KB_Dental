@@ -105,7 +105,16 @@ export function Header() {
           })}
         </nav>
 
-        <div className="flex items-center gap-1.5">
+        <div
+          className={cn(
+            "flex items-center gap-1.5",
+            // Owner §7 — every chip in the row (locale, phone, theme, menu)
+            // shares ONE glass language; over the hero the shared overlay
+            // state flips text to white in one place.
+            overlay &&
+              "[&_button:not([role=menuitem])]:text-white [&_button:not([role=menuitem]):hover]:bg-white/15 [&_button:not([role=menuitem]):hover]:text-white [&_a.header-chip]:text-white [&_a.header-chip:hover]:bg-white/15 [&_a.header-chip:hover]:text-gold"
+          )}
+        >
           {/* Owner §7 — the locale trigger moves to the START side of the
               controls row (RTL: the physical right, the phone icon's old
               spot) and the glass menu now opens toward that same edge
@@ -122,19 +131,13 @@ export function Header() {
           >
             <LocaleSwitcher align="end" />
           </div>
-          {/* P2 mobile/tablet phone access: an icon-only 44px tel: button on
-              widths below xl (the desktop text link below stays unchanged).
-              Hiding the phone number completely is NOT an acceptable
-              "responsive" solution — it must stay reachable and tappable on
-              mobile without overflowing the header. */}
+          {/* Owner §7 — unified header chip: same 40px glass rim, padding
+              and hover as the glisse locale trigger. Phone stays a 44px
+              tel: target on widths below xl. */}
           <a
             href={`tel:${clinicContact.phoneE164}`}
-            data-mgb-compact=""
             aria-label={tc("phoneValue")}
-            className={cn(
-              "inline-flex size-11 items-center justify-center rounded-input transition-colors duration-200 xl:hidden",
-              overlay ? "text-white hover:bg-white/15 hover:text-gold" : "text-foreground hover:bg-accent hover:text-gold"
-            )}
+            className="header-chip xl:hidden"
           >
             <Phone className="size-5 text-gold" aria-hidden="true" />
           </a>
@@ -151,18 +154,10 @@ export function Header() {
             <Phone className="size-4 text-gold" aria-hidden="true" />
             <span dir="ltr">{tc("phoneValue")}</span>
           </a>
-          <div
-            className={cn(
-              // Theme toggle keeps a compact glass pill (the locale trigger
-              // now lives outside it — owner §7) so the header still reads
-              // as tidy control groups instead of scattered chrome.
-              "flex items-center rounded-full border border-border/40 bg-background/40 p-0.5 backdrop-blur-sm",
-              overlay &&
-                "border-white/15 bg-white/10 [&_button:not([role=menuitem])]:text-white [&_button:not([role=menuitem]):hover]:bg-white/15 [&_button:not([role=menuitem]):hover]:text-white"
-            )}
-          >
-            <ThemeToggle />
-          </div>
+          {/* Owner §7 — the theme toggle joins the unified chip row (the
+              old solid-vs-glass pill mix is gone: same glass rim and hover
+              as the locale trigger). */}
+          <ThemeToggle chip />
           <Button
             variant="outline"
             size="sm"
@@ -189,14 +184,16 @@ export function Header() {
           </Button>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="lg:hidden"
+              {/* Owner §7 — menu trigger joins the unified chip row (glass
+                  rim, 40px, same hover as the locale trigger) instead of the
+                  bare ghost button that read as a solid outlier. */}
+              <button
+                type="button"
+                className="header-chip lg:hidden"
                 aria-label={t("openMenu")}
               >
                 <Menu className="size-5" aria-hidden="true" />
-              </Button>
+              </button>
             </SheetTrigger>
             <SheetContent
               // Owner §10 — the drawer opens from the physical LEFT edge of
