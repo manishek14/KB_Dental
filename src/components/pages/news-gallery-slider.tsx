@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import useEmblaCarousel from "embla-carousel-react";
-import type { CarouselOptions } from "embla-carousel";
+import type { EmblaOptionsType } from "embla-carousel";
 import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { useLocale } from "next-intl";
@@ -28,7 +28,7 @@ export function NewsGallerySlider({
   const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
-  const opts: CarouselOptions = { direction: dir === "rtl" ? "rtl" : "ltr", loop: true, align: "start" };
+  const opts: EmblaOptionsType = { direction: dir === "rtl" ? "rtl" : "ltr", loop: true, align: "start" };
   const [emblaRef, emblaApi] = useEmblaCarousel(opts);
   const [selected, setSelected] = useState(0);
 
