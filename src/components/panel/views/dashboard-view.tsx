@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { clinicContact } from "@/lib/utils/constants";
+import { MapsRouteLinks } from "@/components/shared/maps-route";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -149,10 +149,6 @@ export function DashboardView({
             h: panelNumber(countdown.hours, locale),
           })
     : "";
-
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    clinicContact.mapsQuery
-  )}`;
 
   const quickItems: {
     label: string;
@@ -333,12 +329,12 @@ export function DashboardView({
                       </p>
                     </DropdownMenuContent>
                   </DropdownMenu>
-                  <Button variant="outline" asChild>
-                    <a href={mapsHref} target="_blank" rel="noreferrer">
-                      <MapPin className="me-2 size-4" aria-hidden="true" />
-                      {t("dashboard.next.route")}
-                    </a>
-                  </Button>
+                  {/* Owner §4 — Iranian navigation (نشان primary, بلد
+                      secondary); Google Maps is never the default. */}
+                  <MapsRouteLinks
+                    primaryLabel={t("dashboard.next.route")}
+                    secondaryLabel={t("dashboard.next.routeBalad")}
+                  />
                 </div>
               </>
             ) : (
