@@ -166,6 +166,23 @@ if [ ! -f "$DATA_DIR/.provision-reset-v2" ]; then
   echo "[start] one-time provisioning reset applied (stale admin password pair; recipe re-seeds content)"
 fi
 
+# ONE-TIME provisioning reset v3 (2026-12-21, owner-directed e2e-account fix).
+# Observed on the live instance after redeploying with the seeded test
+# credentials: $DATA_DIR persisted an App_Data/Sites/Default/OrchardCore.db
+# WITH schema while the tenant shell state was unconfigured, so AutoSetup
+# retried setup on every boot and failed with "The provided database, table
+# prefix and schema are already in use." — the site could never provision and
+# every /api/auth route 404ed. The instance cannot hold user data (OTP
+# registration fails loudly without SMS credentials and test-account seeding
+# had been skipped without the env gate), so wiping App_Data loses nothing:
+# AutoSetup provisions cleanly with the pinned admin password and the recipe
+# re-seeds clinic content; IdentitySeeder then provisions the e2e accounts.
+if [ ! -f "$DATA_DIR/.provision-reset-v3" ]; then
+  rm -rf "$ORCHARD_CONTENT/App_Data" "$DATA_DIR/orchard-admin-password.txt"
+  touch "$DATA_DIR/.provision-reset-v3"
+  echo "[start] one-time provisioning reset v3 applied (stale schema/shell pair; recipe re-seeds content)"
+fi
+
 # AutoSetup needs an admin password on first boot (empty App_Data). Generate a
 # policy-compliant one and store it in $DATA_DIR for the site owner; it is
 # deliberately NOT echoed to logs. Set the OrchardCore__...__AdminPassword env
