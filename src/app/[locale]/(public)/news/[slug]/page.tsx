@@ -8,6 +8,7 @@ import { db } from "@/lib/db";
 import { formatDate } from "@/lib/utils/format-date";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
+import { NewsGallerySlider } from "@/components/pages/news-gallery-slider";
 import { Reveal } from "@/components/home/reveal";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,24 @@ export default async function NewsDetailPage({
   const excerpt = pickLocalized(article, "excerpt", locale);
   const body = pickLocalized(article, "body", locale);
   const paragraphs = body.split(/\n\s*\n/).filter((p) => p.trim().length > 0);
+
+  // Owner round §6 — ordered media gallery (JSON array, first = cover).
+  // Falls back to the legacy single image column for older rows.
+  const orderedImages: string[] = (() => {
+    try {
+      const parsed: unknown = JSON.parse(article.imagesJson ?? "");
+      if (Array.isArray(parsed)) {
+        const urls = parsed.filter(
+          (x): x is string => typeof x === "string" && x.length > 0
+        );
+        if (urls.length) return urls;
+      }
+    } catch {
+      // malformed/absent JSON — legacy single image below
+    }
+    return [article.image];
+  })();
+  const galleryImages = orderedImages.slice(1);
 
   const related = (
     await db.contentArticle.findMany({
@@ -95,7 +114,7 @@ export default async function NewsDetailPage({
           <Reveal>
             <div className="relative aspect-[16/8] overflow-hidden rounded-card shadow-card">
               <Image
-                src={article.image}
+                src={orderedImages[0]}
                 alt={title}
                 fill
                 sizes="(max-width: 768px) 100vw, 48rem"
@@ -116,6 +135,13 @@ export default async function NewsDetailPage({
               ))}
             </div>
           </Reveal>
+          {/* Owner §6 — the remaining ordered images render as a glass
+              slider under the article body (cover stays in the hero). */}
+          {galleryImages.length > 0 && (
+            <Reveal delay={160} className="mt-10">
+              <NewsGallerySlider images={galleryImages} title={title} />
+            </Reveal>
+          )}
         </div>
       </section>
 

@@ -34,6 +34,31 @@ const slugSchema = z
 const orderField = z.coerce.number().int().min(0).max(999);
 const publishedField = z.boolean();
 
+/**
+ * Owner round §6 — ordered media gallery (WordPress-like). The editor
+ * persists the ordered uploaded-image list as a JSON string (Prisma/SQLite
+ * has no list primitives). First entry = cover and stays mirrored into
+ * `image` by the editor. Server-side shape check keeps junk out of the DB.
+ */
+const imagesJsonField = z
+  .string()
+  .max(8000)
+  .refine(
+    (value) => {
+      try {
+        const parsed: unknown = JSON.parse(value);
+        return (
+          Array.isArray(parsed) &&
+          parsed.length <= 16 &&
+          parsed.every((item) => typeof item === "string" && item.length > 0)
+        );
+      } catch {
+        return false;
+      }
+    },
+    "imagesJson must be a JSON array of at most 16 URL strings"
+  );
+
 const articleCreateSchema = z.object({
   slug: slugSchema,
   titleFa: z.string().min(1),
@@ -46,7 +71,8 @@ const articleCreateSchema = z.object({
   bodyEn: z.string().min(1),
   bodyAr: z.string().min(1),
   categoryKey: z.enum(["events", "equipment", "health", "tips"]),
-  image: z.string().min(1).max(200),
+  image: z.string().min(1).max(300),
+  imagesJson: imagesJsonField.optional(),
   // Phase 19 §12.3 — admin-controlled featured flag (backward compatible).
   isFeatured: z.boolean().default(false),
   publishedAt: z.coerce.date().optional(),

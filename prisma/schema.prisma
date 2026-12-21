@@ -171,6 +171,12 @@ model ContentArticle {
   bodyAr      String
   categoryKey String   @default("events") // events | equipment | health | tips
   image       String   @default("/images/news-1.png")
+  // Owner round §6 — ordered media gallery (WordPress-like). JSON array of
+  // uploaded media URLs; the FIRST entry is the cover/primary image and
+  // stays mirrored into `image` for backward compatibility with existing
+  // card readers. Prisma (SQLite) has no list primitives, so the ordered
+  // list is persisted as a JSON string — one write path in the admin editor.
+  imagesJson  String?
   // Phase 19 §12.2 — optional, backward-compatible featured flag
   // (admin-controlled; homepage renders the card with a gold border).
   // Existing rows default to false; purely additive, no destructive migration.
@@ -179,6 +185,22 @@ model ContentArticle {
   published   Boolean  @default(true)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+/// Owner round §6 — site media library. Every upload through the admin
+/// media manager registers here so the CMS-like picker can reuse previously
+/// uploaded assets instead of re-uploading the same file.
+model MediaAsset {
+  id        String   @id @default(cuid())
+  // Stored filename on disk (cuid + extension) — never user-controlled.
+  filename  String   @unique
+  // Public URL served through /api/media/<filename>.
+  url       String
+  mimeType  String
+  sizeBytes Int
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model ContentGallery {
