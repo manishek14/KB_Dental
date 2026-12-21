@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isBlockedBookingDayIso } from "@/lib/iran-holidays";
 
 type TranslateFn = (key: string) => string;
 
@@ -10,6 +11,10 @@ type TranslateFn = (key: string) => string;
  * `todayIso` is "today" in the CLINIC time zone (Asia/Tehran), computed by the
  * caller — never the raw browser clock — so past dates are rejected regardless
  * of the visitor's device time zone.
+ *
+ * Owner round — Fridays and official Iranian public holidays are never
+ * bookable (the Jalali picker also greys them out; this refine is the
+ * belt-and-braces guard so a stale/pre-filled date can never slip through).
  */
 export function createAppointmentSchema(t: TranslateFn, todayIso?: string) {
   return z
@@ -29,6 +34,10 @@ export function createAppointmentSchema(t: TranslateFn, todayIso?: string) {
         .refine(
           (value) => !todayIso || value >= todayIso,
           t("datePast")
+        )
+        .refine(
+          (value) => !isBlockedBookingDayIso(value),
+          t("dateClosedDay")
         ),
       notes: z.string().max(500, t("notesTooLong")).optional(),
     });

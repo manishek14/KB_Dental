@@ -293,11 +293,13 @@
       "doctorRequired": "Please choose a doctor.",
       "dateRequired": "Please choose an appointment date.",
       "emailInvalid": "The email address is not valid.",
-      "datePast": "The appointment date cannot be in the past."
+      "datePast": "The appointment date cannot be in the past.",
+      "dateClosedDay": "The clinic is closed on Fridays and official holidays. Please choose another day."
     },
     "doctor": "Doctor",
     "doctorPlaceholder": "Choose a doctor",
     "date": "Appointment date",
+    "closedDayHint": "Closed — booking not available on this day.",
     "loading": "Loading...",
     "slotsTitle": "Suggested times",
     "noSlots": "No open slots for this date. Please pick another day.",
@@ -656,6 +658,7 @@
       "imageHint": "Choose from the clinic media library",
       "category": "Category",
       "publishedAt": "Publish date",
+      "publishedAtPlaceholder": "Pick publish date & time (Jalali calendar)",
       "title": "Title",
       "specialty": "Specialty",
       "description": "Short description",
@@ -673,7 +676,35 @@
       "experienceYears": "Experience (years)",
       "pricePerVisit": "Price per visit (Toman)",
       "linkedUserId": "Linked Orchard user id",
-      "linkedUserIdHint": "A non-empty value makes the doctor bookable; empty means the doctor is listed for introduction only."
+      "linkedUserIdHint": "A non-empty value makes the doctor bookable; empty means the doctor is listed for introduction only.",
+      "media": {
+        "mediaTitle": "News images (cover & gallery)",
+        "mediaHint": "The first image becomes the primary cover; the rest appear in order in the gallery slider on the news page. Drag images to reorder.",
+        "dropzone": "Drag & drop images here, or click to choose from your device",
+        "dropzoneHint": "Multiple files allowed — selection order is display order (PNG/JPG/WebP, max 8 MB each)",
+        "uploadFailed": "Image upload failed. Please try again.",
+        "unsupportedType": "Only image files are allowed.",
+        "uploading": "Uploading {n} image(s)…",
+        "maxImages": "Up to {n} images per news item.",
+        "addFromLibrary": "Add from media library",
+        "libraryTitle": "Media library",
+        "libraryEmpty": "No media uploaded yet.",
+        "inGallery": "In gallery",
+        "coverBadge": "Cover",
+        "removeImage": "Remove image",
+        "moveUp": "Move one position back",
+        "moveDown": "Move one position forward",
+        "reorderHint": "Drag images (or use the arrows) to reorder.",
+        "mediaAlt": "News image {n}"
+      },
+      "autoTranslate": "Auto-translate",
+      "translating": "Translating…",
+      "autoTranslateHint": "The other tabs are auto-filled from the active locale; you can edit them afterwards.",
+      "translateEmpty": "Fill in the title in this language first, then auto-translate.",
+      "translateDone": "Translations added to the other tabs; feel free to edit them.",
+      "translateFailed": "The translation service is unavailable. Please try again later.",
+      "translateRate": "Too many translation requests; please try again a bit later.",
+      "translateNoKey": "Translation service is not configured (no API key)."
     },
     "messages": {
       "title": "Contact messages",
@@ -1045,5 +1076,22 @@
   },
   "doctors": {
     "unavailable": "The doctors list is temporarily unavailable — the clinic backend could not be reached, or no doctor has been published yet. Please check back later."
+  },
+  "aiAssistant": {
+    "open": "Chat with the AI assistant",
+    "title": "Banafsheh Assistant",
+    "subtitle": "Your guide to Banafsheh Dental Clinic",
+    "close": "Close",
+    "welcome": "Hi! Ask anything about our services, doctors, opening hours or booking an appointment.",
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "thinking": "Writing",
+    "errorNotice": "The AI assistant is temporarily unavailable. Please call the clinic or use the booking form.",
+    "limitReached": "You've reached the question limit for now. Please try again a bit later.",
+    "suggestions": [
+      "What services does the clinic offer?",
+      "How do I book an appointment?",
+      "What are the opening hours and address?"
+    ]
   }
 }

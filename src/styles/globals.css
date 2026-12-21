@@ -813,6 +813,57 @@
   margin-block: 2px;
 }
 
+/* ── Unified header chip (owner §7) ──────────────────────────────────────
+   ONE visual language for every header control chip (menu, theme, phone —
+   the glisse locale trigger is the reference: 40px round glass field).
+   Same size, glass rim, padding and hover everywhere; no mixed solid vs
+   glass. Uses the shared --glass-* tokens (identical surface recipe as the
+   panel CTA pill). Over the transparent hero the header's overlay state
+   flips the icon to white via the container's [&_…text-white] utilities. */
+.header-chip {
+  display: inline-flex;
+  height: 40px;
+  width: 40px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-bg);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  color: var(--foreground);
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: 200ms;
+  transition-timing-function: var(--ease-smooth, cubic-bezier(0.4, 0, 0.2, 1));
+}
+.header-chip:hover {
+  background: var(--glass-bg-hover);
+  border-color: color-mix(in oklab, var(--gold) 45%, transparent);
+}
+.header-chip:active {
+  transform: scale(0.97);
+}
+.header-chip:focus-visible {
+  outline: none;
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 2px var(--background),
+    0 0 0 4px color-mix(in oklab, var(--gold) 70%, transparent);
+}
+/* Single-letter safe-area: keep the chip reachable inside iOS notch rows. */
+@media (max-width: 27.5em) {
+  .header-chip {
+    width: 38px;
+    height: 38px;
+  }
+}
+
 /* ── Jalali booking calendar (owner §1) ──────────────────────────────────
    react-multi-date-picker renders its popover inside the form container.
    Keep the surface in the Banafsheh glass language: frosted translucent
@@ -857,6 +908,26 @@
   background: color-mix(in oklab, var(--popover) 94%, transparent);
 }
 
+/* Owner §2 — Fridays and official Iranian public holidays are muted red
+   and never selectable (mapDays returns .rmdp-holiday + disabled). The
+   library greys disabled days; the muted-rose override wins on specificity
+   (container + two classes + span) while the library's 0.4 opacity keeps
+   the tone muted. Headers keep the Persian single letters (ش ی د س چ پ ج). */
+.booking-jalali .rmdp-day.rmdp-holiday span {
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+}
+.booking-jalali .rmdp-day.rmdp-holiday.rmdp-selected span:not(.highlight) {
+  background: var(--destructive);
+  color: #fff;
+}
+
+/* Owner §2 — the Jalali popover's tiny native arrow buttons are excluded
+   from the mobile bare-button glass catch-all (mobile-glass-buttons.css
+   `:not([class*='rmdp'])`): the catch-all's 44px stretch grew the calendar
+   header and pushed the month arrows into each other (dead clicks / wrong
+   direction in RTL). The calendar surface keeps its own glass treatment. */
+
 /* ── iOS switch (settings panel, fix 5) ───────────────────────────────────
    UIKit dimensions: 51×31 track, 27 thumb, 20px travel. Gold ON / neutral
    grey OFF (Banafsheh palette overrides iOS green). The thumb anchors at the
@@ -899,5 +970,28 @@
 @media (prefers-reduced-motion: reduce) {
   .ios-switch-thumb {
     transition-duration: 0.01ms;
+  }
+}
+
+/* ── AI assistant pulse glow (owner §4) ──────────────────────────────────
+   Floating glass trigger breathes with a soft gold ring (ManiOS pattern,
+   Banafsheh palette). Collapses under reduced motion. */
+@keyframes ai-chat-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgb(212 175 55 / 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 12px rgb(212 175 55 / 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgb(212 175 55 / 0);
+  }
+}
+.ai-chat-pulse {
+  animation: ai-chat-pulse-ring 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-chat-pulse {
+    animation: none;
   }
 }

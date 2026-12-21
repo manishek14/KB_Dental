@@ -43,6 +43,10 @@ import {
 import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
+  isBlockedBookingDayIso,
+  holidayNameIso,
+} from "@/lib/iran-holidays";
+import {
   createAppointmentSchema,
   type AppointmentFormValues,
 } from "@/lib/validations/appointment";
@@ -112,6 +116,14 @@ function formatSlotTime(minutes: number): string {
 function toGregorianIso(date: DateObject): string {
   return date.convert(gregorian, gregorian_en).format("YYYY-MM-DD");
 }
+
+/**
+ * Owner round §2 — SINGLE-letter Jalali weekday header: ش ی د س چ پ ج
+ * (Saturday-first, matching the Persian calendar's weekStartDayIndex 0).
+ * react-multi-date-picker renders `customWeekDays` strings verbatim in the
+ * header, replacing the library's two-letter shorts (ش‌ن یک دو …).
+ */
+const JALALI_WEEKDAY_LETTERS = ["ش", "ی", "د", "س", "چ", "پ", "ج"];
 
 /** Today's date in the clinic's time zone (Asia/Tehran), as yyyy-MM-dd. */
 export function tehranTodayIso(): string {
@@ -510,6 +522,23 @@ export function AppointmentForm() {
                         calendar={persian}
                         locale={persian_fa}
                         minDate={minimumDate}
+                        customWeekDays={JALALI_WEEKDAY_LETTERS}
+                        mapDays={({ date }) => {
+                          // Owner §2 — Fridays and official Iranian public
+                          // holidays are never bookable: muted red in the
+                          // grid, disabled so they cannot be selected (no
+                          // time slots can ever be requested for them).
+                          const iso = toGregorianIso(date);
+                          if (!isBlockedBookingDayIso(iso)) return;
+                          const holiday = holidayNameIso(iso);
+                          return {
+                            disabled: true,
+                            className: "rmdp-holiday",
+                            title: holiday
+                              ? `${holiday} — ${t("closedDayHint")}`
+                              : t("closedDayHint"),
+                          };
+                        }}
                         value={
                           field.value
                             ? new DateObject({
