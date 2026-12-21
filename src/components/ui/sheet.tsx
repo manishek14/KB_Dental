@@ -80,7 +80,9 @@ function SheetContent({
             system; logical `end-4` mirrors correctly in RTL. */}
         <SheetPrimitive.Close
           data-slot="sheet-close"
-          className="ring-offset-background focus-visible:ring-ring/50 data-[state=open]:bg-secondary absolute top-4 end-4 flex size-9 items-center justify-center rounded-full bg-background/40 opacity-90 transition-[opacity,background-color,box-shadow] hover:opacity-100 hover:bg-accent/70 focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none"
+          /* Owner §2C — ≥44px circular close control, X optically centered
+             (flex, equal padding); logical `end-4` mirrors in RTL. */
+          className="ring-offset-background focus-visible:ring-ring/50 data-[state=open]:bg-secondary absolute top-4 end-4 flex size-11 items-center justify-center rounded-full bg-background/40 opacity-90 transition-[opacity,background-color,box-shadow] hover:opacity-100 hover:bg-accent/70 focus-visible:ring-[3px] focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none"
         >
           <XIcon className="size-4.5" />
           <span className="sr-only">Close</span>

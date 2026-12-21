@@ -63,6 +63,9 @@ export function HeroSlider({
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [autoplay, setAutoplay] = useState(true);
+  // Owner §9 — visible countdown to the next slide, driven by the SAME
+  // elapsed window as the progress bar (seconds, locale digits).
+  const [remainingS, setRemainingS] = useState(AUTOPLAY_MS / 1000);
   const count = slides.length;
 
   // ---- shared single-source-of-truth timer state -------------------------
@@ -78,11 +81,13 @@ export function HeroSlider({
 
   const paintProgress = useCallback(() => {
     const bar = progressRef.current;
-    if (!bar) return;
-    const pct = Math.min(1, elapsedRef.current / AUTOPLAY_MS);
-    // The bar keeps origin-left / rtl:origin-right from the CSS classes, so
-    // the fill direction is correct in both LTR and RTL with one transform.
-    bar.style.transform = `scaleX(${pct})`;
+    const elapsed = Math.min(elapsedRef.current, AUTOPLAY_MS);
+    if (bar) {
+      // The bar keeps origin-left / rtl:origin-right from the CSS classes, so
+      // the fill direction is correct in both LTR and RTL with one transform.
+      bar.style.transform = `scaleX(${elapsed / AUTOPLAY_MS})`;
+    }
+    setRemainingS(Math.ceil((AUTOPLAY_MS - elapsed) / 1000));
   }, []);
 
   const stopRun = useCallback(() => {
@@ -136,11 +141,11 @@ export function HeroSlider({
     const loop = (ts: number) => {
       const bar = progressRef.current;
       if (bar && startedAtRef.current !== null) {
-        const pct = Math.min(
-          1,
-          (elapsedRef.current + (ts - startedAtRef.current)) / AUTOPLAY_MS
-        );
+        const elapsedMs =
+          elapsedRef.current + (ts - startedAtRef.current);
+        const pct = Math.min(1, elapsedMs / AUTOPLAY_MS);
         bar.style.transform = `scaleX(${pct})`;
+        setRemainingS(Math.max(0, Math.ceil((AUTOPLAY_MS - elapsedMs) / 1000)));
       }
       rafRef.current = window.requestAnimationFrame(loop);
     };
@@ -414,12 +419,15 @@ export function HeroSlider({
             <PrevIcon className="size-4.5" aria-hidden="true" />
           </button>
 
-          {/* Slide number + thin progress line — desktop only (§mobile-hierarchy).
+          {/* Slide number + progress line + countdown (owner §9).
               A REAL slide timer (§3B): fills 0→100% over AUTOPLAY_MS for the
-              displayed slide and resets with every slide change; freezes while
-              paused. */}
-          <div className="hidden shrink-0 items-center gap-2 sm:flex sm:gap-2.5">
-            <span className="flex items-baseline gap-1 tabular-nums">
+              displayed slide and resets with every slide change; freezes
+              while paused. The bar is now clearly visible on mobile AND
+              desktop (h-1, w-14/w-28) and the locale-formatted seconds
+              countdown shows the time to the next slide — the control no
+              longer reads as an empty broken line. */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            <span className="hidden items-baseline gap-1 tabular-nums sm:flex">
               <span className="text-sm font-bold text-gold">
                 {numberFmt.format(index + 1)}
               </span>
@@ -429,14 +437,23 @@ export function HeroSlider({
             </span>
             <div
               aria-hidden="true"
-              className="relative h-0.5 w-10 overflow-hidden rounded-full bg-white/20 sm:w-28"
+              className="relative h-1 w-14 overflow-hidden rounded-full bg-white/20 sm:w-28"
             >
               <span
                 ref={progressRef}
-                className="absolute inset-y-0 start-0 rounded-full bg-linear-to-r from-gold to-gold-soft origin-left rtl:origin-right will-change-transform"
+                /* w-full is the actual bug behind "the bar never fills":
+                   an absolutely-positioned empty span has zero intrinsic
+                   width, so scaleX() painted nothing at any progress. */
+                className="absolute inset-y-0 start-0 w-full rounded-full bg-linear-to-r from-gold to-gold-soft origin-left rtl:origin-right will-change-transform"
                 style={{ transform: "scaleX(0)" }}
               />
             </div>
+            <span
+              aria-hidden="true"
+              className="min-w-4 text-center text-[11px] font-bold text-gold tabular-nums"
+            >
+              {numberFmt.format(remainingS)}
+            </span>
           </div>
 
           {/* Dots — always perfect circles (audit §3A): fixed diameter in

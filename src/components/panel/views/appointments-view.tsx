@@ -83,7 +83,15 @@ export function AppointmentsView({
         title={t("appointments.title")}
         subtitle={t("appointments.subtitle")}
         action={
-          <Button variant="gold" onClick={onBook} className="shrink-0">
+          // Owner §3 — this CTA is NOT the form submit: it must ALWAYS be
+          // full vivid gold (the mobile glass tint override is cancelled)
+          // and give a short pressed spring (scale + opacity, ~150–200ms)
+          // with no layout shift — transform only, glass rim intact.
+          <Button
+            variant="gold"
+            onClick={onBook}
+            className="shrink-0 bg-gold! max-lg:active:scale-[0.97]! max-lg:active:opacity-90! max-lg:transition-all! max-lg:duration-150!"
+          >
             <CalendarPlus className="me-2 size-4" aria-hidden="true" />
             {t("appointments.new")}
           </Button>

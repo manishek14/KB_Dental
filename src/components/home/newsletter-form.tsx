@@ -123,7 +123,9 @@ export function NewsletterForm() {
         className={cn(
           "h-11 px-5 transition-[background-color,box-shadow,opacity] duration-200",
           isValid && !submitting
-            ? "shadow-gold hover:shadow-gold-lg"
+            // Vivid = FULL gold: cancel the mobile glass tint override so the
+            // ready CTA reads vivid, not translucent (owner parity policy).
+            ? "bg-gold! shadow-gold hover:shadow-gold-lg"
             : "opacity-50 shadow-none"
         )}
       >

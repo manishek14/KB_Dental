@@ -73,7 +73,11 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 right-4 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            /* Owner §2C — the close control is a proper circle with the X
+               optically centered in BOTH axes (flex centering, equal
+               padding) and a ≥44px tap target. Logical `end-4` mirrors
+               correctly in RTL; the shared glass system rims the circle. */
+            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 flex size-11 items-center justify-center rounded-full bg-background/40 opacity-90 transition-[opacity,background-color,box-shadow] hover:opacity-100 hover:bg-accent/70 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5"
           >
             <XIcon />
             <span className="sr-only">Close</span>

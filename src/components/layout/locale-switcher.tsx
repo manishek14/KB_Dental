@@ -16,12 +16,12 @@ import { localeNames, routing } from "@/i18n/routing";
  * held = end when align="start" is read in RTL, mirrored in LTR), i.e. the
  * card always grows toward the logical END edge of its trigger:
  *
- *  - Public header (align="start"): the phone link precedes the utility
- *    cluster in DOM, so it sits on the trigger's inline-START side in BOTH
- *    directions; growing toward inline-END moves the 200px card AWAY from
- *    the phone/brand in RTL and LTR alike, and it stays inside the viewport
- *    at desktop and ~386px (the ≤440px `header-utility-cluster` width clamp
- *    in globals.css keeps the narrow phone fit).
+ *  - Public header (align="end"): the switcher is the FIRST control of the
+ *    header row (RTL: the physical right, the phone's old spot — owner §7).
+ *    align="end" flips growth toward the logical START edge, so the card
+ *    opens into the free gap between the controls and the brand, never over
+ *    the phone trigger or the logo; the ≤440px `.header-locale-anchor`
+ *    width clamp (globals.css) keeps it inside the viewport at ~386px.
  *
  *  - Panel toolbar / admin topbar (align="end"): here the switcher sits at
  *    the toolbar's inline-END (⋮ menu / view-site beyond it, near the
@@ -44,9 +44,9 @@ export function LocaleSwitcher({
       aria-label={t("label")}
       align={align}
       icon={<Languages className="size-5" aria-hidden="true" />}
-      items={routing.locales.map((item) => {
+      items={routing.locales.flatMap((item, i) => {
         const selected = item === locale;
-        return {
+        const entry = {
           label: localeNames[item],
           icon: selected ? (
             <Check className="size-4 text-gold" aria-hidden="true" />
@@ -55,6 +55,9 @@ export function LocaleSwitcher({
             if (!selected) router.replace(pathname, { locale: item });
           },
         };
+        // Owner §6: a visible gap + subtle hairline between rows so the
+        // three locales never read as one blob (glass card untouched).
+        return i === 0 ? [entry] : ["separator" as const, entry];
       })}
     />
   );

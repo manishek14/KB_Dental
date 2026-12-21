@@ -153,9 +153,12 @@ export function PanelSidebarContent({
 
       {/* Footer */}
       <div className="space-y-2 border-t border-border/60 px-4 py-4">
+        {/* Owner §5 — «خروج از حساب» is a destructive action: red text + red
+            icon in the patient side menu (mobile sheet already uses the
+            glisse destructive red button). Logout behaviour unchanged. */}
         <Button
           variant="ghost"
-          className="w-full justify-start text-muted-foreground hover:text-gold"
+          className="w-full justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
           onClick={() => void handleLogout()}
           disabled={loggingOut}
           aria-label={t("logout")}

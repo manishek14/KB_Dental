@@ -10,9 +10,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { PanelPageHeader } from "@/components/panel/panel-ui";
+import { MapsRouteLinks } from "@/components/shared/maps-route";
 import type { PanelOverview } from "@/lib/panel-types";
 import { panelPhone } from "@/lib/utils/panel-format";
-import { clinicContact } from "@/lib/utils/constants";
 
 function ContactCard({
   icon: Icon,
@@ -58,10 +58,6 @@ function ContactCard({
 export function SupportView({ data }: { data: PanelOverview }) {
   const t = useTranslations("panel");
   const locale = useLocale();
-
-  const mapsHref = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    clinicContact.mapsQuery
-  )}`;
 
   return (
     <div className="space-y-6">
@@ -119,12 +115,14 @@ export function SupportView({ data }: { data: PanelOverview }) {
           <p className="text-sm leading-relaxed text-muted-foreground">
             {data.clinic.address}
           </p>
-          <Button variant="outline" asChild className="mt-3 w-full sm:w-auto">
-            <a href={mapsHref} target="_blank" rel="noreferrer">
-              <MapPin className="me-2 size-4" aria-hidden="true" />
-              {t("support.route")}
-            </a>
-          </Button>
+          {/* Owner §4 — Iranian navigation (نشان primary, بلد secondary);
+              Google Maps is never the default. */}
+          <div className="mt-3">
+            <MapsRouteLinks
+              primaryLabel={t("support.route")}
+              secondaryLabel={t("support.routeBalad")}
+            />
+          </div>
         </ContactCard>
       </div>
     </div>

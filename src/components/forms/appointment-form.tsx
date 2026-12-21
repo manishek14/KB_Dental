@@ -14,6 +14,12 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import DatePicker from "react-multi-date-picker";
+import DateObject from "react-date-object";
+import gregorian from "react-date-object/calendars/gregorian";
+import gregorian_en from "react-date-object/locales/gregorian_en";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -97,6 +103,16 @@ function formatSlotTime(minutes: number): string {
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 
+/**
+ * Jalali booking date (owner requirement): the visible picker is the
+ * Iranian (Persian) calendar with Persian month/day names and digits, while
+ * the form value stays the ISO Gregorian string the backend contract already
+ * expects (slots API + zod schema are untouched — one conversion path).
+ */
+function toGregorianIso(date: DateObject): string {
+  return date.convert(gregorian, gregorian_en).format("YYYY-MM-DD");
+}
+
 /** Today's date in the clinic's time zone (Asia/Tehran), as yyyy-MM-dd. */
 export function tehranTodayIso(): string {
   try {
@@ -139,6 +155,13 @@ export function AppointmentForm() {
 
   const todayIso = tehranTodayIso();
   const schema = useMemo(() => createAppointmentSchema(tv, todayIso), [tv, todayIso]);
+
+  // Jalali picker anchors: today as the earliest bookable day (Gregorian
+  // DateObject — the picker compares timestamps, display calendar is free).
+  const minimumDate = useMemo(
+    () => new DateObject({ date: todayIso, format: "YYYY-MM-DD" }),
+    [todayIso]
+  );
 
   const form = useForm<AppointmentFormValues>({
     resolver: zodResolver(schema),
@@ -185,6 +208,23 @@ export function AppointmentForm() {
   const serviceId = form.watch("serviceId");
   const doctorUserId = form.watch("doctorUserId");
   const dateValue = form.watch("date");
+
+  // Display string for the Jalali picker trigger — computed from the FORM
+  // value so the input can never show a date the form doesn't actually hold
+  // (the library renders "today" for an empty value, which would lie about
+  // the form state and dim the submit while a date appears selected).
+  const jalaliDisplay = useMemo(
+    () =>
+      dateValue
+        ? new DateObject({
+            date: dateValue,
+            format: "YYYY-MM-DD",
+          })
+            .convert(persian, persian_fa)
+            .format("YYYY/MM/DD")
+        : "",
+    [dateValue]
+  );
 
   const selectedService = services.find((s) => s.contentItemId === serviceId);
 
@@ -459,11 +499,40 @@ export function AppointmentForm() {
                   <FormItem>
                     <FormLabel>{t("date")}</FormLabel>
                     <FormControl>
-                      <Input
-                        {...field}
-                        type="date"
-                        min={todayIso}
-                        value={field.value ?? ""}
+                      {/* Jalali (Persian) calendar picker — Persian months,
+                          Persian digits, RTL. The value written into the form
+                          is converted to the ISO Gregorian string the API
+                          already expects; past days are not selectable. The
+                          trigger reuses our own Input (glass token styles). */}
+                      <DatePicker
+                        containerClassName="booking-jalali"
+                        className="rmdp-glass"
+                        calendar={persian}
+                        locale={persian_fa}
+                        minDate={minimumDate}
+                        value={
+                          field.value
+                            ? new DateObject({
+                                date: field.value,
+                                format: "YYYY-MM-DD",
+                              }).convert(persian, persian_fa)
+                            : ""
+                        }
+                        onChange={(value) => {
+                          if (!value || Array.isArray(value)) {
+                            field.onChange("");
+                            return;
+                          }
+                          field.onChange(toGregorianIso(value));
+                        }}
+                        render={(_, openCalendar) => (
+                          <Input
+                            readOnly
+                            value={jalaliDisplay}
+                            onClick={openCalendar}
+                            aria-label={t("date")}
+                          />
+                        )}
                       />
                     </FormControl>
                     <FormMessage />
@@ -622,7 +691,10 @@ export function AppointmentForm() {
                 className={cn(
                   "w-full sm:w-auto",
                   formIsValid && !isSubmitting && !slotsLoading
-                    ? "shadow-gold"
+                    // Valid → FULL vivid gold (owner: the ready CTA must not
+                    // look lifeless — the mobile glass tint override is
+                    // cancelled while the button is actionable).
+                    ? "bg-gold! shadow-gold"
                     : "shadow-none opacity-50"
                 )}
               >
@@ -647,7 +719,7 @@ export function AppointmentForm() {
                 variant="gold"
                 onClick={() => void onConfirm()}
                 disabled={booking}
-                className="w-full sm:w-auto"
+                className="w-full bg-gold! sm:w-auto"
               >
                 {booking ? (
                   <>

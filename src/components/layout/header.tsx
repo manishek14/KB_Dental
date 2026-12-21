@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { CalendarPlus, Menu, Phone, UserRound } from "lucide-react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { usePanelStore } from "@/lib/panel-store";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,7 +13,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Link, usePathname } from "@/i18n/navigation";
-import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { clinicContact } from "@/lib/utils/constants";
 import { Logo } from "@/components/shared/logo";
@@ -33,9 +32,7 @@ const navItems = [
 export function Header() {
   const t = useTranslations("nav");
   const tc = useTranslations("contact");
-  const locale = useLocale();
   const pathname = usePathname();
-  const dir = getDirection(locale);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const openPanel = usePanelStore((s) => s.openPanel);
@@ -109,6 +106,22 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-1.5">
+          {/* Owner §7 — the locale trigger moves to the START side of the
+              controls row (RTL: the physical right, the phone icon's old
+              spot) and the glass menu now opens toward that same edge
+              (align="end" → the card grows into the free gap between the
+              controls and the brand, never over the phone or the logo).
+              The ≤440px `.header-locale-anchor` width clamp (globals.css)
+              keeps the card fully on-screen at ~386px. */}
+          <div
+            className={cn(
+              "header-locale-anchor flex items-center",
+              overlay &&
+                "[&_button:not([role=menuitem])]:text-white [&_button:not([role=menuitem]):hover]:bg-white/15 [&_button:not([role=menuitem]):hover]:text-white"
+            )}
+          >
+            <LocaleSwitcher align="end" />
+          </div>
           {/* P2 mobile/tablet phone access: an icon-only 44px tel: button on
               widths below xl (the desktop text link below stays unchanged).
               Hiding the phone number completely is NOT an acceptable
@@ -140,31 +153,14 @@ export function Header() {
           </a>
           <div
             className={cn(
-              // §density: locale + theme live in ONE compact glass cluster
-              // with a hairline divider, so the header reads as three groups
-              // (phone / utility cluster / panel + book) instead of six
-              // scattered controls — access is unchanged, clutter is not.
-              // `header-utility-cluster` scopes the ≤440px glisse-card width
-              // fix (globals.css) so the locale menu can never clip off the
-              // viewport edge or cover the phone/brand on small phones.
-              "header-utility-cluster flex items-center rounded-full border border-border/40 bg-background/40 p-0.5 backdrop-blur-sm",
-              // The LocaleSwitcher is now glisse's GlassMenu, which renders
-              // its card INLINE (no portal): the tint below must skip the
-              // card's role="menuitem" buttons so glass menu rows keep their
-              // own --lg-foreground colors instead of inheriting the hero
-              // overlay white.
+              // Theme toggle keeps a compact glass pill (the locale trigger
+              // now lives outside it — owner §7) so the header still reads
+              // as tidy control groups instead of scattered chrome.
+              "flex items-center rounded-full border border-border/40 bg-background/40 p-0.5 backdrop-blur-sm",
               overlay &&
                 "border-white/15 bg-white/10 [&_button:not([role=menuitem])]:text-white [&_button:not([role=menuitem]):hover]:bg-white/15 [&_button:not([role=menuitem]):hover]:text-white"
             )}
           >
-            <LocaleSwitcher />
-            <span
-              aria-hidden="true"
-              className={cn(
-                "h-5 w-px shrink-0",
-                overlay ? "bg-white/20" : "bg-border"
-              )}
-            />
             <ThemeToggle />
           </div>
           <Button
@@ -187,7 +183,7 @@ export function Header() {
           >
             <UserRound className="me-0 size-4 text-gold xl:me-2" aria-hidden="true" />
             {/* §5B: icon-only pill below xl (saves ~70px at 1024–1279 so
-                the nav, phone and CTA fit without wrapping); full label
+                the nav, phone and controls fit without wrapping); full label
                 from xl up. aria-label keeps it accessible. */}
             <span className="hidden xl:inline">{t("panel")}</span>
           </Button>
@@ -203,14 +199,16 @@ export function Header() {
               </Button>
             </SheetTrigger>
             <SheetContent
-              // The drawer mirrors the sidebar/menu position: RTL opens
-              // from the right (inline-start), LTR from the left.
-              side={dir === "rtl" ? "right" : "left"}
+              // Owner §10 — the drawer opens from the physical LEFT edge of
+              // the viewport in BOTH directions, with the matching
+              // slide-in/out animation. Backdrop/blur scrim unchanged;
+              // items keep their glass treatment.
+              side="left"
               // Glass drawer: the shared mobile Glass system frosts the
               // sheet surface ([data-slot='sheet-content']) and the scrim
               // ([data-slot='sheet-overlay']); these classes only tune the
               // inner layout of THIS menu.
-              className="w-72 border-s-0 pb-[max(env(safe-area-inset-bottom),16px)]"
+              className="w-72 pb-[max(env(safe-area-inset-bottom),16px)]"
             >
               <SheetHeader className="border-b border-border/50 px-5 pb-4">
                 <SheetTitle>
@@ -228,6 +226,7 @@ export function Header() {
                       key={item.label}
                       href={item.href}
                       aria-current={active ? "page" : undefined}
+                      onClick={() => setMenuOpen(false)}
                       // data-mgb hooks every menu item into the shared
                       // mobile Glass system (rim, blur, 44px target).
                       data-mgb=""
@@ -254,7 +253,7 @@ export function Header() {
                   {t("panel")}
                 </Button>
                 <Button asChild variant="gold" className="mt-1 w-full">
-                  <Link href="/#appointment">
+                  <Link href="/#appointment" onClick={() => setMenuOpen(false)}>
                     <CalendarPlus className="me-2 size-4" aria-hidden="true" />
                     {t("book")}
                   </Link>
@@ -263,16 +262,10 @@ export function Header() {
             </SheetContent>
           </Sheet>
         </div>
-        <Button
-          asChild
-          variant="gold"
-          className="hidden font-bold shadow-gold transition-[background-color,box-shadow] duration-200 ease-smooth hover:bg-gold-soft hover:shadow-gold-lg sm:inline-flex"
-        >
-          <Link href="/#appointment">
-            <CalendarPlus className="me-2 size-4" aria-hidden="true" />
-            {t("book")}
-          </Link>
-        </Button>
+        {/* Owner §8 — the header chrome no longer duplicates the hero
+            booking CTA: the hero/slider «رزرو نوبت» remains the only
+            persistent Book button. The hamburger drawer below keeps its
+            Book nav action for one-tap access after opening the menu. */}
       </div>
     </header>
   );

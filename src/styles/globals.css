@@ -793,19 +793,68 @@
 }
 
 /* ── Header locale menu on small phones (§2/§6 collision audit) ──────────
-   Glisse anchors the card to the trigger's physical edge (align="start" in
-   RTL → held="end" → right:0) with a FIXED 200px width. Desktop is safe
-   (the card grows left, away from the phone link), but below ~440px the
-   trigger's right edge sits ≈146px from the viewport edge, so the card
-   spilled 50px+ off-screen (menu clipped, hamburger hidden). Narrowing the
-   card keeps the same anchor and the same "grows away from the phone"
-   behaviour while fitting the viewport: at 386px the card spans ≈12→146px
-   — fully on-screen, and the phone/brand stay uncovered. Floor 7.5rem keeps
-   menu rows readable on very narrow devices. Desktop is untouched. */
+   Glisse anchors the glass card to the trigger edge with a FIXED 200px
+   width. The locale trigger now sits at the START side of the controls row
+   (the phone's old spot — owner §7) and the card grows toward the viewport
+   edge it faces; below ~440px the card is narrowed so it can never clip
+   off-screen or run over the brand/phone. Floor keeps menu rows readable.
+   Desktop is untouched. */
 @media (max-width: 27.5em) {
-  .header-utility-cluster .lg-menu-card {
-    width: clamp(7.5rem, calc(100vw - 15.75rem), 9rem);
+  .header-locale-anchor .lg-menu-card {
+    width: clamp(5rem, calc(100vw - 16rem), 9rem);
   }
+}
+
+/* ── Locale menu row separation (owner §6) ───────────────────────────────
+   Glisse items sit flush; a whisper of vertical air keeps
+   فارسی / English / العربية reading as distinct rows (the hairline
+   "separator" entries between them supply the visible divider). */
+.lg-menu-card .lg-menu-item {
+  margin-block: 2px;
+}
+
+/* ── Jalali booking calendar (owner §1) ──────────────────────────────────
+   react-multi-date-picker renders its popover inside the form container.
+   Keep the surface in the Banafsheh glass language: frosted translucent
+   panel, hairline rim, top highlight, soft depth — never an opaque slab. */
+.booking-jalali .rmdp-wrapper {
+  border-radius: var(--bs-radius-input, 0.75rem);
+  border: 1px solid var(--glass-border);
+  background: color-mix(in oklab, var(--popover) 90%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+  z-index: 60;
+}
+.booking-jalali .rmdp-header-values {
+  color: var(--foreground);
+  font-weight: 800;
+}
+.booking-jalali .rmdp-week-day,
+.booking-jalali .rmdp-day span {
+  color: var(--foreground);
+}
+.booking-jalali .rmdp-day.rmdp-today span {
+  background: color-mix(in oklab, var(--gold) 28%, transparent);
+}
+.booking-jalali .rmdp-day.rmdp-selected span:not(.highlight) {
+  background: var(--gold);
+  color: var(--gold-contrast);
+  box-shadow: var(--shadow-gold);
+}
+.booking-jalali .rmdp-day:not(.rmdp-deactive):hover span {
+  background: color-mix(in oklab, var(--gold) 40%, transparent);
+  color: var(--gold-contrast);
+}
+.booking-jalali .rmdp-arrow {
+  border-color: var(--muted-foreground);
+}
+.booking-jalali .rmdp-arrow:hover {
+  border-color: var(--gold);
+}
+.booking-jalali .rmdp-month-picker,
+.booking-jalali .rmdp-year-picker {
+  background: color-mix(in oklab, var(--popover) 94%, transparent);
 }
 
 /* ── iOS switch (settings panel, fix 5) ───────────────────────────────────

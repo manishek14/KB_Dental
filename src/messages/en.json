@@ -299,7 +299,7 @@
     "doctorPlaceholder": "Choose a doctor",
     "date": "Appointment date",
     "loading": "Loading...",
-    "slotsTitle": "Available times",
+    "slotsTitle": "Suggested times",
     "noSlots": "No open slots for this date. Please pick another day.",
     "slotUnavailable": "This time is no longer available.",
     "slotsLoadError": "Could not load available times. Please try again.",
@@ -494,7 +494,8 @@
       },
       "map": {
         "title": "Directions to the clinic",
-        "button": "View on map"
+        "button": "View on map",
+        "balad": "Balad"
       },
       "faq": {
         "eyebrow": "Frequently asked questions",
@@ -934,7 +935,8 @@
       "emergencyHint": "Acute pain, fracture or trauma — priority line",
       "hoursTitle": "Opening hours",
       "addressTitle": "Clinic address",
-      "route": "Directions on map"
+      "route": "Directions on map",
+      "routeBalad": "Balad"
     },
     "common": {
       "loading": "Loading panel...",

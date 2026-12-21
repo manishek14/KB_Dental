@@ -10,11 +10,12 @@ import {
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/utils/site-url";
-import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
 import { ContactForm } from "@/components/pages/contact-form";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { MapsRouteLinks } from "@/components/shared/maps-route";
+import { CtaBand } from "@/components/pages/cta-band";
 import {
   Accordion,
   AccordionContent,
@@ -23,11 +24,6 @@ import {
 } from "@/components/ui/accordion";
 import { Card, CardContent } from "@/components/ui/card";
 import { clinicContact } from "@/lib/utils/constants";
-
-const mapsUrl =
-  "https://www.google.com/maps/search/?api=1&query=" +
-  encodeURIComponent(clinicContact.mapsQuery);
-
 
 export async function generateMetadata({
   params,
@@ -211,20 +207,10 @@ export default async function ContactPage({
                     </p>
                   </div>
                 </div>
-                <a
-                  href={mapsUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  // Hooked into the shared mobile Glass system: anchor CTAs
-                  // are buttons too (Phase 20 §6 — no interactive control
-                  // may stay outside the glass contract).
-                  data-mgb=""
-                  data-variant="gold"
-                  className="relative inline-flex items-center gap-2 rounded-input bg-gold px-6 py-3 text-sm font-bold text-gold-contrast shadow-gold transition-[transform,background-color,box-shadow] duration-300 ease-smooth hover:-translate-y-0.5 hover:bg-gold-soft hover:shadow-gold-lg"
-                >
-                  <MapPin className="size-4" aria-hidden="true" />
-                  {t("map.button")}
-                </a>
+                <MapsRouteLinks
+                  primaryLabel={t("map.button")}
+                  secondaryLabel={t("map.balad")}
+                />
               </CardContent>
             </Card>
           </Reveal>
