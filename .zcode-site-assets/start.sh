@@ -85,7 +85,8 @@ if [ -f "$PWD/sms.env" ]; then
                   Banafsheh__Seeding__TestAccounts \
                   OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword \
                   ORCHARD_ADMIN_PASSWORD \
-                  ORCHARD_ADMIN_IDENTIFIER; do
+                  ORCHARD_ADMIN_IDENTIFIER \
+                  ORCHARD_DIAG; do
     [ -n "${!_sms_var:-}" ] && export "$_sms_var"
   done
   unset _sms_var
