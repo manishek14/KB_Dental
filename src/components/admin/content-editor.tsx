@@ -41,6 +41,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { ServiceIcon } from "@/components/shared/service-icon";
 import { NewsMediaPicker } from "@/components/admin/news-media-picker";
+import { JALALI_WEEKDAY_LETTERS } from "@/lib/jalali-weekdays";
 import {
   galleryCategoryKeys,
   mediaLibrary,
@@ -952,6 +953,7 @@ function JalaliDateTimeInput({
       className="rmdp-glass"
       calendar={persian}
       locale={persian_fa}
+      weekDays={JALALI_WEEKDAY_LETTERS}
       format="YYYY/MM/DD HH:mm"
       plugins={[<TimePicker key="time" position="bottom" />]}
       value={parsed ?? ""}
@@ -960,11 +962,11 @@ function JalaliDateTimeInput({
           onChange("");
           return;
         }
-        const gregorian = next.convert(gregorian, gregorian_en);
+        const asGregorian = next.convert(gregorian, gregorian_en);
         const pad = (n: number) => String(n).padStart(2, "0");
         onChange(
-          `${gregorian.year}-${pad(gregorian.month.number)}-${pad(
-            gregorian.day
+          `${asGregorian.year}-${pad(asGregorian.month.number)}-${pad(
+            asGregorian.day
           )}T${pad(next.hour)}:${pad(next.minute)}`
         );
       }}

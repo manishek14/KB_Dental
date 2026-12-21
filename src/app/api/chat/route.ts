@@ -184,7 +184,7 @@ export async function POST(request: NextRequest) {
   const result = await openRouterChat({
     system: await systemPrompt(locale),
     messages: [...history, { role: "user", content: message }],
-    maxTokens: 700,
+    maxTokens: 1500,
     temperature: 0.5,
   });
 

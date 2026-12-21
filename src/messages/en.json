@@ -699,12 +699,14 @@
       },
       "autoTranslate": "Auto-translate",
       "translating": "Translating…",
-      "autoTranslateHint": "The other tabs are auto-filled from the active locale; you can edit them afterwards.",
+      "autoTranslateHint": "The other tabs fill from the active locale and stay editable (the free-tier model can take 1–2 minutes).",
       "translateEmpty": "Fill in the title in this language first, then auto-translate.",
       "translateDone": "Translations added to the other tabs; feel free to edit them.",
       "translateFailed": "The translation service is unavailable. Please try again later.",
       "translateRate": "Too many translation requests; please try again a bit later.",
-      "translateNoKey": "Translation service is not configured (no API key)."
+      "translateNoKey": "Translation service is not configured (no API key).",
+      "mediaTitle": "News images (cover & gallery)",
+      "mediaHint": "The first image becomes the primary cover; the rest appear in order in the gallery slider on the news page. Drag images to reorder."
     },
     "messages": {
       "title": "Contact messages",

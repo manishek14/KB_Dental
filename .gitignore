@@ -79,3 +79,7 @@ db/custom.db.pre-phase19-*.backup
 # SMS provider credentials for the cloud instance (site-owner-provided, NEVER commit)
 sms.env
 .dotnet
+
+# runtime media uploads (owner round §6)
+db/uploads/
+data/

@@ -144,7 +144,7 @@ export async function POST(request: Request) {
         }),
       },
     ],
-    maxTokens: 1600,
+    maxTokens: 3600,
   });
 
   if (!result.ok) {

@@ -856,11 +856,14 @@
     0 0 0 2px var(--background),
     0 0 0 4px color-mix(in oklab, var(--gold) 70%, transparent);
 }
-/* Single-letter safe-area: keep the chip reachable inside iOS notch rows. */
+/* Small phones: every chip rides to the shared 44px mobile touch target
+   (the glisse locale trigger already does) so the row stays ONE size —
+   wider 38px chips would fight the a11y 44px contract anyway. */
 @media (max-width: 27.5em) {
   .header-chip {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: auto;
+    min-height: 44px;
   }
 }
 
@@ -909,18 +912,9 @@
 }
 
 /* Owner §2 — Fridays and official Iranian public holidays are muted red
-   and never selectable (mapDays returns .rmdp-holiday + disabled). The
-   library greys disabled days; the muted-rose override wins on specificity
-   (container + two classes + span) while the library's 0.4 opacity keeps
-   the tone muted. Headers keep the Persian single letters (ش ی د س چ پ ج). */
-.booking-jalali .rmdp-day.rmdp-holiday span {
-  color: var(--destructive);
-  background: color-mix(in oklab, var(--destructive) 10%, transparent);
-}
-.booking-jalali .rmdp-day.rmdp-holiday.rmdp-selected span:not(.highlight) {
-  background: var(--destructive);
-  color: #fff;
-}
+   and never selectable. The tone travels as an INLINE STYLE from mapDays
+   (the library strips custom classNames from disabled cells) — nothing to
+   style here for the grid itself. */
 
 /* Owner §2 — the Jalali popover's tiny native arrow buttons are excluded
    from the mobile bare-button glass catch-all (mobile-glass-buttons.css

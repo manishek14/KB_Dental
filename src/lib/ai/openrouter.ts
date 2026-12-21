@@ -15,10 +15,16 @@
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 
 /** Free/cheap fallback chain (first available wins). */
+// NOTE (2026-12 audit): Google free models geo-block Iran-friendly routing
+// and the old deepseek free slug was retired upstream — the chain below is
+// verified against the live /models list and actual Persian completions;
+// reasoning models (flint/nemotron) need extra max_tokens headroom because
+// their reasoning tokens consume the budget before content is emitted.
 const MODEL_CHAIN = [
-  "deepseek/deepseek-chat-v3-0324:free",
-  "google/gemini-2.0-flash-exp:free",
-  "meta-llama/llama-3.3-70b-instruct:free",
+  "nvidia/nemotron-3.5-lightning:free",
+  "~recursive/flint-latest:free",
+  "recursive/flint-v1.1:free",
+  "z-ai/glm-5.3:free",
   "openai/gpt-4o-mini",
 ];
 
@@ -46,7 +52,7 @@ export async function openRouterChat(options: {
   for (const model of MODEL_CHAIN) {
     try {
       const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 60_000);
+      const timeout = setTimeout(() => controller.abort(), 150_000);
       const res = await fetch(OPENROUTER_URL, {
         method: "POST",
         headers: {
@@ -57,7 +63,7 @@ export async function openRouterChat(options: {
         },
         body: JSON.stringify({
           model,
-          max_tokens: options.maxTokens ?? 1024,
+          max_tokens: options.maxTokens ?? 2048,
           temperature: options.temperature ?? 0.4,
           messages: [
             { role: "system", content: options.system },
