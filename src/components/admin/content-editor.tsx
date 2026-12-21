@@ -3,9 +3,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { Loader2, Save } from "lucide-react";
+import { Languages, Loader2, Save } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import DatePicker from "react-multi-date-picker";
+import TimePicker from "react-multi-date-picker/plugins/time_picker";
+import DateObject from "react-date-object";
+import gregorian from "react-date-object/calendars/gregorian";
+import gregorian_en from "react-date-object/locales/gregorian_en";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 import { Link } from "@/i18n/navigation";
 import type { OrchardLinkableUser } from "@/lib/orchard";
 import { Button } from "@/components/ui/button";
@@ -17,6 +24,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { IosSwitch } from "@/components/ui/ios-switch";
 import {
   Select,
   SelectContent,
@@ -24,7 +32,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Switch } from "@/components/ui/switch";
 import {
   Tabs,
   TabsContent,
@@ -33,6 +40,7 @@ import {
 } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { ServiceIcon } from "@/components/shared/service-icon";
+import { NewsMediaPicker } from "@/components/admin/news-media-picker";
 import {
   galleryCategoryKeys,
   mediaLibrary,
@@ -176,6 +184,9 @@ const createDefaults: Record<EditorEntity, Record<string, unknown>> = {
     bodyAr: "",
     categoryKey: "events",
     image: "/images/news-1.png",
+    // Owner §6 — ordered media gallery (JSON array of URLs, first = cover);
+    // managed by NewsMediaPicker, kept in sync with `image` on save.
+    imagesJson: "",
     isFeatured: false,
     publishedAt: "",
     published: true,
@@ -196,6 +207,23 @@ const createDefaults: Record<EditorEntity, Record<string, unknown>> = {
 
 type Values = Record<string, string | number | boolean | null>;
 
+/**
+ * Editor datetime-local contract: "YYYY-MM-DDTHH:mm" in the ADMIN USER'S
+ * local wall clock (Tehran staff → Tehran time). The previous implementation
+ * sliced the UTC ISO string, which shifted every stored publish time by the
+ * UTC offset AND re-shifted it again on every subsequent save (each edit
+ * round-trip lost 3.5h for Tehran staff). One conversion path:
+ * DB ISO (UTC) -> local wall clock here -> local wall clock back to ISO on save.
+ */
+function isoToLocalInput(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(
+    date.getDate()
+  )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 function normalizeInitial(
   entity: EditorEntity,
   initial: Record<string, unknown>
@@ -211,7 +239,7 @@ function normalizeInitial(
       continue;
     }
     if (key === "publishedAt" && value) {
-      values[key] = new Date(value as string).toISOString().slice(0, 16);
+      values[key] = isoToLocalInput(value as string);
       continue;
     }
     if (value === null) {
@@ -259,6 +287,10 @@ export function ContentEditor({
   const [saving, setSaving] = useState(false);
   const slugTouched = useRef(mode === "edit");
 
+  // Owner §3 — controlled language tab + auto-translate (OpenRouter).
+  const [activeLang, setActiveLang] = useState<"fa" | "en" | "ar">("fa");
+  const [translating, setTranslating] = useState(false);
+
   const setValue = (key: string, value: string | number | boolean | null) => {
     setValues((prev) => ({ ...prev, [key]: value }));
   };
@@ -298,6 +330,93 @@ export function ContentEditor({
   }, [config, values]);
 
   const isClinicEntity = entity === "services" || entity === "doctors";
+
+  // Owner §6 — ordered news media (first = cover). Stored as a JSON string
+  // in imagesJson; the picker edits the parsed list, save re-serializes.
+  const newsImages = useMemo(() => {
+    if (entity !== "news") return [] as string[];
+    try {
+      const parsed: unknown = JSON.parse(String(values.imagesJson ?? "[]"));
+      return Array.isArray(parsed)
+        ? parsed.filter((x): x is string => typeof x === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }, [entity, values.imagesJson]);
+
+  const setNewsImages = (urls: string[]) => {
+    setValue("imagesJson", JSON.stringify(urls));
+    // Cover stays mirrored into `image` so every existing card reader
+    // (home news section, grid, related posts) keeps working unchanged.
+    if (urls.length) setValue("image", urls[0]);
+  };
+
+  /**
+   * Owner §3 — «ترجمه خودکار»: fill the OTHER language tabs from the
+   * ACTIVE tab via the server route (OpenRouter, key stays server-side).
+   * The user can edit everything afterwards; failures answer with stable
+   * error codes mapped to localized toasts, never a raw crash.
+   */
+  async function autoTranslate() {
+    if (translating) return;
+    const readFields = (lang: "fa" | "en" | "ar") =>
+      Object.fromEntries(
+        config.localized.map((field) => [
+          field.base,
+          String(values[`${field.base}${langCaps[lang]}`] ?? ""),
+        ])
+      );
+    const sourceFields = readFields(activeLang);
+    const firstFieldKey = config.localized[0].base;
+    if (!String(sourceFields[firstFieldKey] ?? "").trim()) {
+      toast.error(t("translateEmpty"));
+      return;
+    }
+    setTranslating(true);
+    try {
+      const response = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sourceLocale: activeLang,
+          fields: sourceFields,
+        }),
+      });
+      const json = (await response.json().catch(() => null)) as {
+        ok?: boolean;
+        error?: string;
+        data?: Record<string, Record<string, string>>;
+      } | null;
+      if (response.ok && json?.ok && json.data) {
+        for (const lang of ["fa", "en", "ar"] as const) {
+          if (lang === activeLang) continue;
+          const incoming = json.data[lang];
+          if (!incoming) continue;
+          for (const field of config.localized) {
+            const text = incoming[field.base];
+            if (typeof text === "string" && text.trim()) {
+              setValue(`${field.base}${langCaps[lang]}`, text);
+            }
+          }
+        }
+        toast.success(t("translateDone"));
+      } else {
+        const code = json?.error ?? "MODEL_FAILED";
+        const key =
+          code === "RATE_LIMITED"
+            ? "translateRate"
+            : code === "KEY_MISSING"
+              ? "translateNoKey"
+              : "translateFailed";
+        toast.error(t(key));
+      }
+    } catch {
+      toast.error(t("translateFailed"));
+    } finally {
+      setTranslating(false);
+    }
+  }
 
   /** Clinic entities (Orchard): map editor values -> the proxy payload schema. */
   function buildClinicPayload(): Record<string, unknown> {
@@ -366,6 +485,12 @@ export function ContentEditor({
           payload.publishedAt = values.publishedAt
             ? new Date(values.publishedAt as string).toISOString()
             : undefined;
+          // Owner §6 — ordered gallery: serialize the list and keep the
+          // cover mirrored into `image` (single source for card readers).
+          payload.imagesJson = newsImages.length
+            ? JSON.stringify(newsImages)
+            : undefined;
+          if (newsImages.length) payload.image = newsImages[0];
         }
       }
       // Clinic entities go through the Orchard-backed proxy; news/gallery
@@ -575,17 +700,30 @@ export function ContentEditor({
           {config.publishedAt ? (
             <div className="flex flex-col gap-2">
               <Label htmlFor="editor-publishedAt">{t("publishedAt")}</Label>
-              <Input
+              {/* Owner §1 — Jalali publish date: the SAME react-multi-date-picker
+                  Jalali approach as the booking form (Persian month/day grid,
+                  Persian digits, glass surface via .booking-jalali), with the
+                  24h time plugin. The stored value stays the datetime-local
+                  Gregorian contract — one conversion path. */}
+              <JalaliDateTimeInput
                 id="editor-publishedAt"
-                type="datetime-local"
-                dir="ltr"
                 value={String(values.publishedAt ?? "")}
-                onChange={(e) => setValue("publishedAt", e.target.value)}
+                onChange={(v) => setValue("publishedAt", v)}
+                placeholder={t("publishedAtPlaceholder")}
               />
             </div>
           ) : null}
 
-          {config.image ? (
+          {config.image && entity === "news" ? (
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Label htmlFor="editor-image">{t("mediaTitle")}</Label>
+              {/* Owner §6 — WordPress-like media manager (upload dropzone,
+                  first image = cover, ordered gallery, media library drawer)
+                  replaces the old path dropdown for news. */}
+              <NewsMediaPicker value={newsImages} onChange={setNewsImages} />
+              <p className="text-xs text-muted-foreground">{t("mediaHint")}</p>
+            </div>
+          ) : config.image ? (
             <div className="flex flex-col gap-2 sm:col-span-2">
               <Label htmlFor="editor-image">{t("image")}</Label>
               <div className="flex items-center gap-4">
@@ -619,10 +757,12 @@ export function ContentEditor({
           ) : null}
 
           <div className="flex items-center gap-3 rounded-input border border-border bg-muted/40 p-4 sm:col-span-2">
-            <Switch
-              id="editor-published"
+            {/* Owner §5 — real iOS-size switches (51×31 track, 27 thumb,
+                gold ON / grey OFF) everywhere in the admin. */}
+            <IosSwitch
               checked={Boolean(values.published)}
               onCheckedChange={(v) => setValue("published", v)}
+              ariaLabel={t("published")}
             />
             <div className="flex flex-col gap-0.5">
               <Label htmlFor="editor-published">{t("published")}</Label>
@@ -637,10 +777,10 @@ export function ContentEditor({
               card the gold border, disabling restores the normal look. */}
           {config.featured ? (
             <div className="flex items-center gap-3 rounded-input border border-gold/30 bg-gold/[0.06] p-4 sm:col-span-2">
-              <Switch
-                id="editor-featured"
+              <IosSwitch
                 checked={Boolean(values.isFeatured)}
                 onCheckedChange={(v) => setValue("isFeatured", v)}
+                ariaLabel={t("featured")}
               />
               <div className="flex flex-col gap-0.5">
                 <Label htmlFor="editor-featured">{t("featured")}</Label>
@@ -662,9 +802,39 @@ export function ContentEditor({
           <p className="text-sm leading-relaxed text-muted-foreground">
             {t("subtitle")}
           </p>
+          {entity === "news" && (
+            <div className="flex flex-wrap items-center gap-3">
+              {/* Owner §3 — auto-fill the other locale tabs from the active
+                  tab (server-side OpenRouter; user edits after). */}
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={autoTranslate}
+                disabled={translating}
+                className="text-gold"
+              >
+                {translating ? (
+                  <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <Languages className="me-2 size-4" aria-hidden="true" />
+                )}
+                {translating ? t("translating") : t("autoTranslate")}
+              </Button>
+              <p className="text-xs text-muted-foreground">
+                {t("autoTranslateHint")}
+              </p>
+            </div>
+          )}
         </CardHeader>
         <CardContent>
-          <Tabs defaultValue="fa" className="w-full">
+          <Tabs
+            value={activeLang}
+            onValueChange={(value) =>
+              setActiveLang(value as "fa" | "en" | "ar")
+            }
+            className="w-full"
+          >
             <TabsList className="grid w-full max-w-md grid-cols-3">
               <TabsTrigger value="fa">{t("tabFa")}</TabsTrigger>
               <TabsTrigger value="en">{t("tabEn")}</TabsTrigger>
@@ -734,6 +904,81 @@ export function ContentEditor({
         </Link>
       </div>
     </div>
+  );
+}
+
+/**
+ * Owner §1 — Jalali datetime input for the admin publish date («اخبار /
+ * مطلب» add/edit). The SAME react-multi-date-picker Jalali approach as the
+ * booking form: Persian month/day grid, Persian digits, glass surface
+ * (reuses the shared .booking-jalali styles), 24h time plugin — no
+ * English-only Gregorian month grid anywhere.
+ *
+ * Stored contract stays the Gregorian datetime-local string
+ * ("YYYY-MM-DDTHH:mm", admin's local wall clock) — one conversion path,
+ * exactly like the booking form's ISO contract.
+ */
+function JalaliDateTimeInput({
+  value,
+  onChange,
+  id,
+  placeholder,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  id: string;
+  placeholder?: string;
+}) {
+  const parsed = useMemo(
+    () =>
+      value
+        ? new DateObject({
+            date: value.replace("T", " "),
+            format: "YYYY-MM-DD HH:mm",
+          })
+        : null,
+    [value]
+  );
+
+  const display = useMemo(() => {
+    if (!parsed) return "";
+    if (!parsed.isValid) return value;
+    return parsed.convert(persian, persian_fa).format("YYYY/MM/DD HH:mm");
+  }, [parsed, value]);
+
+  return (
+    <DatePicker
+      containerClassName="booking-jalali"
+      className="rmdp-glass"
+      calendar={persian}
+      locale={persian_fa}
+      format="YYYY/MM/DD HH:mm"
+      plugins={[<TimePicker key="time" position="bottom" />]}
+      value={parsed ?? ""}
+      onChange={(next) => {
+        if (!next || Array.isArray(next)) {
+          onChange("");
+          return;
+        }
+        const gregorian = next.convert(gregorian, gregorian_en);
+        const pad = (n: number) => String(n).padStart(2, "0");
+        onChange(
+          `${gregorian.year}-${pad(gregorian.month.number)}-${pad(
+            gregorian.day
+          )}T${pad(next.hour)}:${pad(next.minute)}`
+        );
+      }}
+      render={(_, openCalendar) => (
+        <Input
+          id={id}
+          readOnly
+          value={display}
+          placeholder={placeholder}
+          onClick={openCalendar}
+          aria-label={placeholder ?? id}
+        />
+      )}
+    />
   );
 }
 

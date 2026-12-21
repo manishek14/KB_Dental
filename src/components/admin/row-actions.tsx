@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
+import { IosSwitch } from "@/components/ui/ios-switch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -78,11 +78,12 @@ export function RowActions({
   return (
     <div className="flex items-center justify-end gap-2">
       {canPublish ? (
-        <Switch
+        /* Owner §5 — real iOS-size switch (51×31, gold ON) in the admin list. */
+        <IosSwitch
           checked={published ?? false}
           disabled={busy}
           onCheckedChange={togglePublish}
-          aria-label={t("published")}
+          ariaLabel={t("published")}
         />
       ) : null}
       {editHref ? (
