@@ -51,6 +51,40 @@ rm -rf "$STAGE/node_modules_traced"
 DANGLING=$(find "$STAGE/node_modules" -type l ! -exec test -e {} \; -print | wc -l)
 if [ "$DANGLING" != "0" ]; then echo "FATAL: $DANGLING dangling symlinks"; exit 1; fi
 
+# Turbopack hashed-external healing (2026-12-22 owner round): the build emits
+# virtual packages (e.g. @prisma/client-<16hex>) that the compiled chunks
+# require VERBATIM — `a.x("@prisma/client-<hash>", () => require("@prisma/client-<hash>"))`.
+# Turbopack materializes them as real dirs under the PROJECT node_modules and
+# records them in the trace, but the platform sweeper reliably deletes them
+# between `next build` and this assembly (observed twice on 2026-12-22), which
+# silently ships a package whose SERVER chunks crash on first DB touch
+# ("Cannot read properties of undefined (reading 'findMany')" behind
+# dbReadSafe's fail-soft console error). Heal by reconstructing the shim: the
+# hashed package is an identity re-export of its base package, which IS
+# shipped in the stage tree (verified 20-model DMMF). A missing BASE package
+# is still fatal.
+HEALED=0
+while IFS= read -r _hash_pkg; do
+  _hash_pkg="${_hash_pkg#*:}"
+  if [ ! -d "$STAGE/node_modules/$_hash_pkg" ]; then
+    _base_pkg="$(printf '%s' "$_hash_pkg" | sed 's/-[0-9a-f]\{16\}$//')"
+    if [ -d "$STAGE/node_modules/$_base_pkg" ]; then
+      mkdir -p "$STAGE/node_modules/$_hash_pkg"
+      printf '{"name":"%s","version":"1.0.0","main":"index.js"}\n' "$_hash_pkg" \
+        > "$STAGE/node_modules/$_hash_pkg/package.json"
+      printf '// Sweeper-race healing (build-stage.sh): Turbopack hashed external\n// reconstructed as an identity re-export of the real package.\nmodule.exports = require("%s");\n' "$_base_pkg" \
+        > "$STAGE/node_modules/$_hash_pkg/index.js"
+      echo "healed hashed external: $_hash_pkg -> re-export of $_base_pkg"
+      HEALED=$((HEALED + 1))
+    else
+      echo "FATAL: hashed external $_hash_pkg missing AND base $_base_pkg not in stage"
+      exit 1
+    fi
+  fi
+done < <(rg -o --no-filename '@[a-z0-9-]+/[a-z0-9._-]+-[0-9a-f]{16}' \
+  "$STAGE/.next/server/chunks" "$STAGE/.next/server/app" 2>/dev/null | sort -u || true)
+echo "hashed external check: complete (healed=$HEALED)"
+
 # Repair tracing stubs: Next's standalone tracing emits manifest-only dirs for
 # some packages (e.g. @swc/helpers — its esm/* files load through the
 # require-hook with dynamic paths and are never statically traced). Copy the
