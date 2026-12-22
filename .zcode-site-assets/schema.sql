@@ -138,11 +138,22 @@ CREATE TABLE "ContentArticle" (
     "bodyAr" TEXT NOT NULL,
     "categoryKey" TEXT NOT NULL DEFAULT 'events',
     "image" TEXT NOT NULL DEFAULT '/images/news-1.png',
+    "imagesJson" TEXT,
     "isFeatured" BOOLEAN NOT NULL DEFAULT false,
     "publishedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "published" BOOLEAN NOT NULL DEFAULT true,
     "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" DATETIME NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "MediaAsset" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "filename" TEXT NOT NULL,
+    "url" TEXT NOT NULL,
+    "mimeType" TEXT NOT NULL,
+    "sizeBytes" INTEGER NOT NULL,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- CreateTable
@@ -259,6 +270,12 @@ CREATE UNIQUE INDEX "ContentDoctor_slug_key" ON "ContentDoctor"("slug");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ContentArticle_slug_key" ON "ContentArticle"("slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "MediaAsset_filename_key" ON "MediaAsset"("filename");
+
+-- CreateIndex
+CREATE INDEX "MediaAsset_createdAt_idx" ON "MediaAsset"("createdAt");
 
 -- CreateIndex
 CREATE INDEX "ContactMessage_isRead_createdAt_idx" ON "ContactMessage"("isRead", "createdAt");

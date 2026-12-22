@@ -453,7 +453,17 @@ fi
 cp .zcode-site-assets/start.sh "$STAGE/start.sh"
 cp .zcode-site-assets/supervisor.mjs "$STAGE/supervisor.mjs"
 cp .zcode-site-assets/boot-db.mjs "$STAGE/db/boot-db.mjs"
-cp .zcode-site-assets/schema.sql "$STAGE/db/schema.sql"
+
+# Regenerate db/schema.sql from the CURRENT prisma schema on EVERY stage
+# build — the cloud runtime persists its SQLite in $DATA_DIR and boot-db.mjs
+# migrates it forward from this DDL. A stale asset silently rots: the
+# 2026-12-21 deploy shipped a 12-15 schema.sql without
+# ContentArticle.imagesJson, the persisted DB never gained the column and
+# every content query failed (home news boundary error → React #441).
+npx prisma migrate diff --from-empty --to-schema-datamodel prisma/schema.prisma \
+  --script > "$STAGE/db/schema.sql"
+test -s "$STAGE/db/schema.sql" || { echo "FATAL: schema.sql regeneration produced nothing"; exit 1; }
+cp "$STAGE/db/schema.sql" .zcode-site-assets/schema.sql
 chmod +x "$STAGE/start.sh"
 
 echo "=== STAGE ==="

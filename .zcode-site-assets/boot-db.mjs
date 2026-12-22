@@ -99,6 +99,55 @@ if (isNewDb) {
       console.log(`[boot-db] migration: added ${kind} ${name}`);
     }
   }
+
+  // Forward-additive COLUMN migration: newer builds may declare columns that
+  // a persisted database's existing tables lack (2026-12-21 incident: the
+  // stage's schema.sql predated ContentArticle.imagesJson, so the persisted
+  // cloud DB never gained the column and EVERY contentArticle query — home
+  // news teaser, /fa/news, detail, gallery — failed at render, streaming an
+  // error row into the RSC payload and aborting hydration as React #441).
+  // The table-additive pass above skips CREATE TABLE for existing tables, so
+  // those declared columns would otherwise never appear. Diff the declared
+  // columns against PRAGMA table_info and ALTER TABLE ADD COLUMN what is
+  // missing. Additive only — no column is ever dropped, retyped or renamed.
+  for (const stmt of splitStatements(ddl)) {
+    const code = stmt
+      .split("\n")
+      .filter((line) => !line.trimStart().startsWith("--"))
+      .join("\n")
+      .trim();
+    const tm = code.match(/^CREATE TABLE "?([A-Za-z_][A-Za-z0-9_]+)"?/i);
+    if (!tm) continue;
+    const tableName = tm[1];
+    const tableExists = conn
+      .prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?")
+      .get(tableName);
+    if (!tableExists) continue; // fresh tables come from the CREATE pass above
+    const actual = new Set(
+      conn.prepare(`PRAGMA table_info("${tableName}")`).all().map((r) => r.name)
+    );
+    for (const rawLine of code.split("\n")) {
+      const line = rawLine.trim();
+      // Column defs are quoted identifiers; table constraints (PRIMARY KEY /
+      // UNIQUE / FOREIGN KEY / CHECK / CONSTRAINT) are never quoted-first.
+      const cm = line.match(/^"([A-Za-z_][A-Za-z0-9_]*)"\s+(.+)$/);
+      if (!cm) continue;
+      const [, colName] = cm;
+      if (actual.has(colName)) continue;
+      let clause = line.replace(/,$/, "");
+      // SQLite cannot ADD COLUMN with NOT NULL and no default on a table that
+      // already holds rows; fall back to a nullable column and say so.
+      if (/NOT NULL/i.test(clause) && !/\bDEFAULT\b/i.test(clause)) {
+        clause = clause.replace(/\bNOT NULL\b\s*/i, "");
+        console.log(
+          `[boot-db] WARN: ${tableName}.${colName} declared NOT NULL without default — added nullable`
+        );
+      }
+      conn.exec(`ALTER TABLE "${tableName}" ADD COLUMN ${clause}`);
+      added++;
+      console.log(`[boot-db] migration: added column ${tableName}.${colName}`);
+    }
+  }
   if (added > 0) {
     console.log(`[boot-db] forward migration applied (${added} statements)`);
   } else {
