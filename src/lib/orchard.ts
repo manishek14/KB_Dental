@@ -190,6 +190,44 @@ export async function getOrchardAppointment(
   }
 }
 
+/** TEMP DEBUG (remove with the diag probe): per-step trace of the
+ *  completed-visit scan. Reports statuses/errors only, never secrets. */
+export async function debugFindCompletedVisit(
+  phone: string
+): Promise<Record<string, string>> {
+  const trace: Record<string, string> = {};
+  const identifier = process.env.ORCHARD_ADMIN_IDENTIFIER ?? "";
+  const password = process.env.ORCHARD_ADMIN_PASSWORD ?? "";
+  trace.envIdentifier = identifier ? "set" : "EMPTY";
+  trace.envPassword = password ? "set" : "EMPTY";
+  trace.base = orchardBase();
+  try {
+    const r = await fetch(`${orchardBase()}/api/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ identifier, password }),
+      cache: "no-store",
+    });
+    trace.loginHttp = `HTTP ${r.status}`;
+    const data = (await r.json().catch(() => null)) as {
+      tokens?: { accessToken?: string };
+    } | null;
+    const token = data?.tokens?.accessToken;
+    trace.token = token ? "ok" : "missing";
+    if (token) {
+      const g = await fetch(
+        `${orchardBase()}/api/appointments/all?status=Completed&pageSize=100&page=1`,
+        { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
+      );
+      trace.scanHttp = `HTTP ${g.status}`;
+    }
+  } catch (e) {
+    trace.threw = String((e as Error)?.message ?? e).slice(0, 160);
+    trace.cause = String((e as { cause?: unknown })?.cause ?? "").slice(0, 160);
+  }
+  return trace;
+}
+
 /** Paged scan of COMPLETED appointments for a patient phone.
  *  Returns {ok:true, appointmentId} on the first matching completed visit,
  *  {ok:false, reason:"not-found"} when the phone has none, and

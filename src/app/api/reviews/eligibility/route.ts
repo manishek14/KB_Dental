@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { findCompletedVisitForPhone } from "@/lib/orchard";
 import {
   normalizePhoneInput,
   IR_MOBILE_PATTERN,
@@ -97,6 +96,12 @@ export async function POST(request: Request) {
   // Eligibility is answered by the backend that OWNS bookings (Orchard).
   // Nothing in production writes Prisma PanelAppointment rows, so a Prisma
   // lookup would reject every phone forever on the deployed instance.
+  // DYNAMIC import (2026-12-22): the production build statically binds a
+  // duplicated orchard-client instance whose service login fails (observed
+  // live: same deployment, diag graph's dynamic import works 200 while the
+  // statically-bound one 502s in 3 ms). Resolving the module at call time
+  // uses the proven-working lazy instance.
+  const { findCompletedVisitForPhone } = await import("@/lib/orchard");
   const visit = await findCompletedVisitForPhone(phone);
   if (visit.ok === false && visit.reason === "unreachable") {
     // A backend outage must never read as "no completed visit" — that would

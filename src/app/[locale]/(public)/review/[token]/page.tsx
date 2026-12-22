@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db, dbReadSafe } from "@/lib/db";
 import { sha256Hex, verifyReviewToken } from "@/lib/review-token";
-import { getOrchardAppointment } from "@/lib/orchard";
 import { ReviewForm } from "@/components/pages/review-form";
 import { ReviewTokenErrorCard } from "@/components/pages/review-token-error";
 
@@ -74,6 +73,7 @@ export default async function ReviewTokenPage({
   // Prisma PanelAppointment is empty in production). A lookup failure here
   // renders the "invalid" card instead of a 500 — never worse than the
   // plain error path, never breaks the layout.
+  const { getOrchardAppointment } = await import("@/lib/orchard");
   const lookup = await getOrchardAppointment(
     verification.data.appointmentId
   );

@@ -3,10 +3,6 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
-  findCompletedVisitForPhone,
-  getOrchardAppointment,
-} from "@/lib/orchard";
-import {
   normalizePhoneInput,
   IR_MOBILE_PATTERN,
 } from "@/lib/validations/shared";
@@ -85,6 +81,7 @@ function tooManyRequests(retryAfterSeconds: number): NextResponse {
 async function latestCompletedAppointment(
   phone: string
 ): Promise<{ appointmentId: string } | null | "unreachable"> {
+  const { findCompletedVisitForPhone } = await import("@/lib/orchard");
   const visit = await findCompletedVisitForPhone(phone);
   if (visit.ok) return { appointmentId: visit.appointmentId };
   return visit.reason === "unreachable" ? "unreachable" : null;
@@ -205,6 +202,7 @@ export async function POST(request: Request) {
     // appointment could have been cancelled since signing) BEFORE burning
     // the single-use ledger row — a transient backend blip must not waste
     // a patient's one-shot link.
+    const { getOrchardAppointment } = await import("@/lib/orchard");
     const appointment = await getOrchardAppointment(appointmentId);
     if (appointment.ok === false && appointment.reason === "unreachable") {
       return NextResponse.json(
