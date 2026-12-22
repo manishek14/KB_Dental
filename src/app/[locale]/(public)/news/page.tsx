@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/utils/site-url";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
-import { db } from "@/lib/db";
+import { db, dbReadSafe } from "@/lib/db";
 import { formatDate } from "@/lib/utils/format-date";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -43,10 +43,16 @@ export default async function NewsPage({
   const dir = getDirection(locale);
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
-  const articles = await db.contentArticle.findMany({
-    where: { published: true },
-    orderBy: { publishedAt: "desc" },
-  });
+  // FAIL-SOFT: a degraded content store must never 500 the news listing —
+  // empty articles render the existing empty state instead.
+  const articles = await dbReadSafe(
+    () =>
+      db.contentArticle.findMany({
+        where: { published: true },
+        orderBy: { publishedAt: "desc" },
+      }),
+    []
+  );
 
   const featured = articles[0];
   const rest = articles.slice(1);

@@ -48,3 +48,29 @@ export const db =
   })
 
 if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+
+/**
+ * PUBLIC-READ FAIL-SOFT GUARD.
+ *
+ * A thrown server-component error streams into the RSC payload as an error
+ * row; during hydration React then aborts the boundary (minified "#441" in
+ * production) and the visitor sees the full-page "This page couldn't load"
+ * shell. A degraded SQLite file that still answers `SELECT 1` (health probe)
+ * but misses app tables would otherwise take down home/news/gallery for
+ * EVERY visitor.
+ *
+ * Visitor-facing reads therefore wrap in this helper and fall back to a sane
+ * empty result; admin/panel/API paths keep strict throws so real faults are
+ * still surfaced where they can be acted on.
+ */
+export async function dbReadSafe<T>(
+  query: () => Promise<T>,
+  fallback: T
+): Promise<T> {
+  try {
+    return await query()
+  } catch (error) {
+    console.error('[db] public read failed — serving fallback', error)
+    return fallback
+  }
+}

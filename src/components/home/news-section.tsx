@@ -6,7 +6,7 @@ import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
-import { db } from "@/lib/db";
+import { db, dbReadSafe } from "@/lib/db";
 import { pickLocalized } from "@/lib/utils/localize";
 import { formatDate } from "@/lib/utils/format-date";
 
@@ -37,11 +37,17 @@ export async function NewsSection() {
 
   // Fetch a slightly wider window than the slot count, then rank featured
   // articles ahead of regular ones (both newest-first) and take 3.
-  const rows = await db.contentArticle.findMany({
-    where: { published: true },
-    orderBy: { publishedAt: "desc" },
-    take: 8,
-  });
+  // FAIL-SOFT: a degraded content store must never take the home page down
+  // (empty rows -> the localized static fallback items render below).
+  const rows = await dbReadSafe(
+    () =>
+      db.contentArticle.findMany({
+        where: { published: true },
+        orderBy: { publishedAt: "desc" },
+        take: 8,
+      }),
+    []
+  );
   const rankedArticles = [
     ...rows.filter((article) => article.isFeatured),
     ...rows.filter((article) => !article.isFeatured),

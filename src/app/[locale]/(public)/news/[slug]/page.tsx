@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
-import { db } from "@/lib/db";
+import { db, dbReadSafe } from "@/lib/db";
 import { formatDate } from "@/lib/utils/format-date";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -26,9 +26,15 @@ export default async function NewsDetailPage({
   const BackIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
   const ForwardIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
 
-  const article = await db.contentArticle.findUnique({
-    where: { slug },
-  });
+  // FAIL-SOFT: a degraded content store must not throw past this boundary —
+  // a failed read resolves to null and the existing notFound() path renders.
+  const article = await dbReadSafe(
+    () =>
+      db.contentArticle.findUnique({
+        where: { slug },
+      }),
+    null
+  );
 
   if (!article || !article.published) {
     notFound();
@@ -58,11 +64,15 @@ export default async function NewsDetailPage({
   const galleryImages = orderedImages.slice(1);
 
   const related = (
-    await db.contentArticle.findMany({
-      where: { published: true, id: { not: article.id } },
-      orderBy: { publishedAt: "desc" },
-      take: 3,
-    })
+    await dbReadSafe(
+      () =>
+        db.contentArticle.findMany({
+          where: { published: true, id: { not: article.id } },
+          orderBy: { publishedAt: "desc" },
+          take: 3,
+        }),
+      []
+    )
   ).map((item) => ({
     id: item.id,
     slug: item.slug,

@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/utils/site-url";
-import { db } from "@/lib/db";
+import { db, dbReadSafe } from "@/lib/db";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
@@ -36,10 +36,16 @@ export default async function GalleryPage({
 
   const t = await getTranslations({ locale, namespace: "pages.gallery" });
 
-  const rows = await db.contentGallery.findMany({
-    where: { published: true },
-    orderBy: { order: "asc" },
-  });
+  // FAIL-SOFT: a degraded content store must not 500 the gallery —
+  // empty rows render the existing empty state instead.
+  const rows = await dbReadSafe(
+    () =>
+      db.contentGallery.findMany({
+        where: { published: true },
+        orderBy: { order: "asc" },
+      }),
+    []
+  );
 
   const items: GalleryItemView[] = rows.map((row) => ({
     id: row.id,
