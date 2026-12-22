@@ -15,7 +15,7 @@
  * panel sidebar, footer, auth brand panel) renders through the shared
  * Logo component, so this file is the ONLY place that needs touching.
  */
-export const LOGO_MARK_SRC = "";
+export const LOGO_MARK_SRC = "/logo.png";
 
 /** Hide the text wordmark once the provided asset includes it. */
 export const LOGO_SHOW_WORDMARK_TEXT = true;
