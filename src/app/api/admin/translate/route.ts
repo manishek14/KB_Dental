@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { guardAdminApi } from "@/lib/auth/admin-guard";
-import { openRouterChat, unwrapJsonFences, hasOpenRouterKey } from "@/lib/ai/openrouter";
+import { openRouterChat, hasOpenRouterKey } from "@/lib/ai/openrouter";
 
 export const runtime = "nodejs";
 
@@ -74,7 +74,17 @@ function userPrompt(source: SourceLocale, fields: Fields): string {
 
 function parseTranslations(raw: string): Record<"en" | "ar", Fields> | null {
   try {
-    const parsed: unknown = JSON.parse(unwrapJsonFences(raw));
+    // Owner round (2026-12-22): free-tier models on the live egress returned
+    // 502s with usable-looking responses — reasoning models sometimes wrap
+    // the JSON in <think>…</think> blocks or lead with a short preamble, and
+    // JSON.parse rejects both. Extract the OUTERMOST JSON object before
+    // parsing; the strict shape check below still guards semantics.
+    let text = raw.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+    const first = text.indexOf("{");
+    const last = text.lastIndexOf("}");
+    if (first < 0 || last <= first) return null;
+    text = text.slice(first, last + 1);
+    const parsed: unknown = JSON.parse(text);
     const shape = (
       obj: unknown
     ): obj is { title: string; excerpt: string; body: string } => {
