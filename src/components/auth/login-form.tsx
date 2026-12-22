@@ -27,6 +27,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormInput,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
@@ -304,7 +305,10 @@ export function LoginForm() {
                             <Smartphone className="size-4" aria-hidden="true" />
                           )}
                         </span>
-                        <Input
+                        {/* Owner round §2 — FormInput pins id/aria-invalid/
+                            aria-describedby on the input itself (a Radix Slot
+                            inside the dir wrapper would decorate the div). */}
+                        <FormInput
                           {...field}
                           dir="ltr"
                           className="ps-10 pe-3 text-start"
@@ -405,7 +409,7 @@ export function LoginForm() {
                           characters. pe-10 reserves the icon column; the
                           button never overlays glyphs. */}
                       <div className="relative" dir="ltr">
-                        <Input
+                        <FormInput
                           {...field}
                           dir="ltr"
                           className="pe-10 text-start"

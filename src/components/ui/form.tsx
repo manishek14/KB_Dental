@@ -15,6 +15,7 @@ import {
 
 import { cn } from "@/lib/utils"
 import { Label } from "@/components/ui/label"
+import { Input } from "@/components/ui/input"
 
 const Form = FormProvider
 
@@ -122,6 +123,34 @@ function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
   )
 }
 
+/**
+ * Owner round §2 — aria-aware Input for fields whose control is wrapped in
+ * a layout div (dir="ltr" icon wrappers, eye buttons): Radix Slot would put
+ * aria-invalid/aria-describedby/id on the WRAPPER div, where assistive tech
+ * never reads them. Rendered OUTSIDE <FormControl> (FormField context alone
+ * drives it), it pins the id and the error wiring onto the actual <input>.
+ */
+function FormInput({
+  className,
+  ...props
+}: React.ComponentProps<typeof Input>) {
+  const { error, formItemId, formDescriptionId, formMessageId } = useFormField()
+
+  return (
+    <Input
+      id={formItemId}
+      aria-describedby={
+        !error
+          ? formDescriptionId
+          : `${formDescriptionId} ${formMessageId}`
+      }
+      aria-invalid={!!error || undefined}
+      className={className}
+      {...props}
+    />
+  )
+}
+
 function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
   const { formDescriptionId } = useFormField()
 
@@ -161,6 +190,7 @@ export {
   FormItem,
   FormLabel,
   FormControl,
+  FormInput,
   FormDescription,
   FormMessage,
   FormField,

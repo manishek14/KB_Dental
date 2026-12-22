@@ -29,6 +29,7 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
+  FormInput,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import {
@@ -273,7 +274,7 @@ export function RegisterForm() {
                         <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
                           <UserRound className="size-4" aria-hidden="true" />
                         </span>
-                        <Input
+                        <FormInput
                           {...field}
                           className="ps-10"
                           placeholder={t("register.fullNamePlaceholder")}
@@ -308,7 +309,7 @@ export function RegisterForm() {
                         <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
                           <Smartphone className="size-4" aria-hidden="true" />
                         </span>
-                        <Input
+                        <FormInput
                           {...field}
                           dir="ltr"
                           className="ps-10 pe-3 text-start"
@@ -340,7 +341,7 @@ export function RegisterForm() {
                         <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
                           <Mail className="size-4" aria-hidden="true" />
                         </span>
-                        <Input
+                        <FormInput
                           {...field}
                           dir="ltr"
                           className="ps-10 pe-3 text-start"
@@ -369,7 +370,7 @@ export function RegisterForm() {
                             button used to land on the left, on top of the
                             password dots. */}
                         <div className="relative" dir="ltr">
-                          <Input
+                          <FormInput
                             {...field}
                             dir="ltr"
                             className="pe-10 text-start"
@@ -416,7 +417,7 @@ export function RegisterForm() {
                             with the identical dir="ltr" wrapper so the icon
                             can never sit on the characters in RTL. */}
                         <div className="relative" dir="ltr">
-                          <Input
+                          <FormInput
                             {...field}
                             dir="ltr"
                             className="pe-10 text-start"
