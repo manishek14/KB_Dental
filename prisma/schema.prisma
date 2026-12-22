@@ -302,3 +302,62 @@ model NewsletterSubscriber {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 }
+
+// ---------------------------------------------------------------------------
+// Owner round §4 — patient reviews gated on completed clinic visits.
+//
+// Moderation-safe by design: the public testimonials slider reads ONLY
+// status "published" rows; submissions land as "pending" (self or token
+// source) until a moderator publishes/rejects them. Fake reviews from
+// numbers without a completed visit are structurally impossible:
+//  - "self" submissions re-verify server-side that the phone has at least
+//    one PanelAppointment with status === "completed" (the ONLY qualifying
+//    status — confirmed/pending_payment never qualify).
+//  - "token" submissions come from a signed, single-use discharge link whose
+//    bound appointment is re-checked to still be "completed" at consume time.
+// The qualifying appointment is stored as a plain string id (no FK) so the
+// review history survives appointment cleanup in the demo environment.
+// ---------------------------------------------------------------------------
+
+/// A patient-submitted review awaiting moderation. `phone` is the normalized
+/// `09xxxxxxxxx` shape; it identifies the reviewer without exposing any
+/// account linkage (reviews are a public, phone-gated feature).
+model PatientReview {
+  id            String   @id @default(cuid())
+  // Normalized Iranian mobile (09xxxxxxxxx) — indexed with status for the
+  // eligibility/anti-spam lookups. Public reads filter on status ONLY.
+  phone         String
+  // Display name chosen by the patient (3..80 chars after trim).
+  patientName   String
+  // 1..5 stars (kept for future per-star rendering; the current slider card
+  // still renders 5 fixed stars by design).
+  rating        Int
+  // Review text, 10..1000 chars after trim.
+  comment       String
+  // pending | published | rejected — the public slider reads ONLY "published".
+  status        String   @default("pending")
+  // self | token — how eligibility was proven for this submission.
+  source        String   @default("self")
+  // The qualifying completed appointment (self: most recent completed visit
+  // for the phone; token: the appointment the discharge link was signed for).
+  appointmentId String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([phone, status])
+}
+
+/// Single-use ledger for tokenized review links (the future SMS discharge
+/// message). `tokenHash` is the sha256 hex of the RAW token — raw tokens are
+/// NEVER stored, so a database leak cannot mint new links; the unique
+/// constraint is what enforces single-use (a second consume attempt violates
+/// it and the API answers 409 REVIEW_TOKEN_ALREADY_USED).
+model ReviewTokenUse {
+  id            String   @id @default(cuid())
+  // sha256 hex of the raw review token (unique = single-use enforcement).
+  tokenHash     String   @unique
+  // The signed-for appointment; re-checked as status "completed" at consume.
+  appointmentId String
+  consumedAt    DateTime @default(now())
+}

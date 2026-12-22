@@ -183,7 +183,27 @@
           "role": "Pediatric dentistry",
           "text": "My six-year-old son now looks forward to dental visits! The way the team treats children is truly admirable."
         }
-      ]
+      ],
+      "addReview": "Share your own experience",
+      "dialogTitle": "Share your review",
+      "dialogIntro": "Reviews are open only to patients with a completed visit at Banafsheh Clinic. Enter the mobile number your appointment was booked with.",
+      "phoneLabel": "Mobile number",
+      "phoneHint": "The same number your appointment was booked with",
+      "checkHistory": "Check visit history",
+      "notEligible": "You have no completed visit at the clinic, so a review cannot be submitted.",
+      "tryAnotherNumber": "Try another number",
+      "verifiedPhoneLabel": "Verified number",
+      "patientNameLabel": "Your full name",
+      "ratingLabel": "Your rating",
+      "ratingValue": "{value} stars",
+      "commentLabel": "Your review",
+      "commentHint": "At least 10 characters",
+      "commentMin": "Your review must be at least 10 characters.",
+      "commentMax": "Your review can be at most 1000 characters.",
+      "submitReview": "Submit review",
+      "successPending": "Your review has been submitted and will be shown after approval.",
+      "verifiedPatient": "Banafsheh Clinic patient",
+      "errorGeneric": "Submitting the review failed; please try again."
     },
     "news": {
       "eyebrow": "News & events",
@@ -491,7 +511,8 @@
           "name": "Please enter your name (at least 3 characters).",
           "phone": "Enter a valid phone number (e.g. 09123456789).",
           "subject": "Please write a subject for your message.",
-          "message": "Your message must be at least 10 characters."
+          "message": "Your message must be at least 10 characters.",
+          "emailInvalid": "Enter a valid email address."
         }
       },
       "map": {
@@ -521,6 +542,24 @@
           }
         ]
       }
+    },
+    "review": {
+      "title": "Share your experience",
+      "subtitle": "This personal link was issued after your visit; please share your treatment experience at Banafsheh Clinic.",
+      "patientNameLabel": "Your full name",
+      "ratingLabel": "Your rating",
+      "ratingValue": "{value} stars",
+      "commentLabel": "Your review",
+      "commentHint": "At least 10 characters",
+      "commentMin": "Your review must be at least 10 characters.",
+      "commentMax": "Your review can be at most 1000 characters.",
+      "submitReview": "Submit review",
+      "successPending": "Your review has been submitted and will be shown after approval.",
+      "backHome": "Back to home page",
+      "invalidToken": "This review link is not valid.",
+      "usedToken": "This review link has already been used.",
+      "expiredToken": "This review link has expired.",
+      "errorGeneric": "Submitting the review failed; please try again."
     }
   },
   "patient": {
@@ -667,6 +706,7 @@
       "bio": "Short bio",
       "save": "Save",
       "saving": "Saving...",
+      "fieldRequired": "This field is required.",
       "savedToast": "Your changes have been saved successfully.",
       "saveFailed": "Saving failed; please check the required fields.",
       "cancel": "Cancel",

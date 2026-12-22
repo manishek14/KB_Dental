@@ -24,6 +24,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
+import {
+  EMAIL_PATTERN,
+  IR_MOBILE_PATTERN,
+  normalizePhoneInput,
+} from "@/lib/validations/shared";
 
 type TranslateFn = (key: string) => string;
 
@@ -38,8 +44,23 @@ export function ContactForm() {
     () =>
       z.object({
         name: z.string().min(3, tv("name")),
-        phone: z.string().regex(/^(\+98|0)?9\d{9}$/, tv("phone")),
-        email: z.string().max(120).optional(),
+        // Owner round §2 — one shared pattern source: Iranian mobile
+        // normalizes every dial shape onto `09…` before matching, and the
+        // optional email must match the same practical RFC-like pattern
+        // used everywhere else on the site.
+        phone: z
+          .string()
+          .refine(
+            (value) => IR_MOBILE_PATTERN.test(normalizePhoneInput(value)),
+            tv("phone")
+          ),
+        email: z
+          .string()
+          .max(120)
+          .refine((value) => value === "" || EMAIL_PATTERN.test(value.trim()), {
+            message: tv("emailInvalid"),
+          })
+          .optional(),
         subject: z.string().min(3, tv("subject")),
         message: z.string().min(10, tv("message")).max(2000),
       }),
@@ -51,7 +72,11 @@ export function ContactForm() {
   const form = useForm<Values>({
     resolver: zodResolver(schema),
     defaultValues: { name: "", phone: "", email: "", subject: "", message: "" },
+    // Owner round §2 — validate on blur AND on change; the submit button
+    // follows the shared dim-until-valid policy below.
+    mode: "all",
   });
+  const formIsValid = form.formState.isValid;
 
   const [sending, setSending] = useState(false);
 
@@ -174,8 +199,13 @@ export function ContactForm() {
             <Button
               type="submit"
               variant="gold"
-              disabled={sending}
-              className="w-full font-bold shadow-gold sm:w-auto"
+              disabled={sending || !formIsValid}
+              className={cn(
+                "w-full font-bold sm:w-auto",
+                formIsValid && !sending
+                  ? "shadow-gold"
+                  : "opacity-50 shadow-none"
+              )}
             >
               {sending ? (
                 <>

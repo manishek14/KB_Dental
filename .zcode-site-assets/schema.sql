@@ -241,6 +241,28 @@ CREATE TABLE "NewsletterSubscriber" (
     "updatedAt" DATETIME NOT NULL
 );
 
+-- CreateTable
+CREATE TABLE "PatientReview" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "phone" TEXT NOT NULL,
+    "patientName" TEXT NOT NULL,
+    "rating" INTEGER NOT NULL,
+    "comment" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'pending',
+    "source" TEXT NOT NULL DEFAULT 'self',
+    "appointmentId" TEXT,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL
+);
+
+-- CreateTable
+CREATE TABLE "ReviewTokenUse" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "tokenHash" TEXT NOT NULL,
+    "appointmentId" TEXT NOT NULL,
+    "consumedAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
 
@@ -300,4 +322,13 @@ CREATE INDEX "AuthSession_accountId_expiresAt_idx" ON "AuthSession"("accountId",
 
 -- CreateIndex
 CREATE UNIQUE INDEX "NewsletterSubscriber_email_key" ON "NewsletterSubscriber"("email");
+
+-- CreateIndex
+CREATE INDEX "PatientReview_status_createdAt_idx" ON "PatientReview"("status", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "PatientReview_phone_status_idx" ON "PatientReview"("phone", "status");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ReviewTokenUse_tokenHash_key" ON "ReviewTokenUse"("tokenHash");
 

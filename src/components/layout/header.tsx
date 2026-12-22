@@ -131,28 +131,18 @@ export function Header() {
           >
             <LocaleSwitcher align="end" />
           </div>
-          {/* Owner §7 — unified header chip: same 40px glass rim, padding
-              and hover as the glisse locale trigger. Phone stays a 44px
-              tel: target on widths below xl. */}
+          {/* Owner round §3 — ONE contact affordance: a single tel: glass
+              chip at every width. The old desktop plain-number text link is
+              REMOVED (no visible digit string in the header bar); the chip
+              shares the exact .header-chip rim/hover/focus as the glisse
+              locale trigger, so no second chip style exists. The number
+              itself stays reachable via aria-label for screen readers. */}
           <a
             href={`tel:${clinicContact.phoneE164}`}
             aria-label={tc("phoneValue")}
-            className="header-chip xl:hidden"
+            className="header-chip"
           >
             <Phone className="size-5 text-gold" aria-hidden="true" />
-          </a>
-          <a
-            href={`tel:${clinicContact.phoneE164}`}
-            // Text-link on desktop; hooked for consistency with the glass
-            // contract (rules are mobile-scoped — desktop look unchanged).
-            data-mgb-compact=""
-            className={cn(
-              "hidden items-center gap-2 rounded-input px-3 py-2 text-sm font-bold whitespace-nowrap tabular-nums transition-colors duration-200 xl:inline-flex",
-              overlay ? "text-white hover:text-gold" : "text-foreground hover:text-gold"
-            )}
-          >
-            <Phone className="size-4 text-gold" aria-hidden="true" />
-            <span dir="ltr">{tc("phoneValue")}</span>
           </a>
           {/* Owner §7 — the theme toggle joins the unified chip row (the
               old solid-vs-glass pill mix is gone: same glass rim and hover

@@ -4,6 +4,11 @@
  * The booking calendar must never offer a slot on a Friday or on an official
  * Iranian public holiday. Blocked days come from two sources:
  *
+ *  0. MAINTAINED DATASET (owner requirement §5) — at runtime the server merges
+ *     an upstream, actively-maintained holiday JSON dataset OVER this engine
+ *     (see src/lib/api/holiday-source.ts). This file stays the always-available
+ *     deterministic fallback that must not depend on the network.
+ *
  *  1. SOLAR-FIXED holidays — dates that are FIXED in the Jalali calendar
  *     (Nowruz, Islamic Republic Day, 15 Khordad uprising, 22 Bahman …).
  *     Declared below per Jalali year so the owner can extend the list by
@@ -29,8 +34,12 @@ import gregorian_en from "react-date-object/locales/gregorian_en";
 /** Fridays (JS getDay index 5) are always non-bookable. */
 export const BOOKING_BLOCKED_WEEKDAY = 5;
 
-/** Jalali years whose solar-fixed holidays are included (1404 = 2025/26). */
-const JALALI_YEARS = [1404, 1405, 1406] as const;
+/**
+ * Jalali years whose solar-fixed holidays are included (1404 = 2025/26).
+ * Exported so the maintained-dataset layer (holiday-source.ts) fetches the
+ * exact same year window it must merge over.
+ */
+export const JALALI_YEARS = [1404, 1405, 1406] as const;
 
 /** Solar-fixed holidays, identical every Jalali year. */
 const SOLAR_FIXED: { month: number; day: number; name: string }[] = [
@@ -43,20 +52,37 @@ const SOLAR_FIXED: { month: number; day: number; name: string }[] = [
   { month: 3, day: 14, name: "رحلت امام خمینی" },
   { month: 3, day: 15, name: "قیام ۱۵ خرداد" },
   { month: 11, day: 22, name: "پیروزی انقلاب اسلامی" },
+  // ۲۹ اسفند — on the official list (تعطیلات رسمی) but was missing here until
+  // the owner round cross-checked the dataset; the last day of the year was
+  // bookable while every government office is closed.
+  { month: 12, day: 29, name: "ملی شدن صنعت نفت" },
 ];
 
-/** Lunar (Hijri) holidays: month/day pairs that are official holidays. */
+/**
+ * Lunar (Hijri) holidays: month/day pairs that are official holidays.
+ * Completed in the owner round (§5) against the official lunar list —
+ * ۸ ربیع‌الاول، ۱۳ و ۲۷ رجب، ۲۵ شوال and آخر صفر were on تعطیلات رسمی but
+ * missing here, so the fallback engine under-blocked those closures.
+ */
 const LUNAR_HOLIDAYS: { month: number; day: number; name: string }[] = [
   { month: 1, day: 9, name: "تاسوعا" },
   { month: 1, day: 10, name: "عاشورا" },
   { month: 2, day: 20, name: "اربعین" },
   { month: 2, day: 28, name: "رحلت پیامبر و شهادت امام حسن (ع)" },
+  // آخر صفر (شهادت امام رضا) is the LAST day of Safar — 29 or 30 depending on
+  // the year. Safar 29 exists every Hijri year, so this approximation over- or
+  // under-blocks by at most one day; the dataset layer carries the exact day.
+  { month: 2, day: 29, name: "شهادت امام رضا (ع)" },
+  { month: 3, day: 8, name: "شهادت امام حسن عسکری (ع)" },
   { month: 3, day: 17, name: "ولادت پیامبر و امام صادق (ع)" },
   { month: 5, day: 3, name: "شهادت حضرت فاطمه (س)" },
+  { month: 7, day: 13, name: "ولادت امام علی (ع)" },
+  { month: 7, day: 27, name: "مبعث حضرت رسول اکرم (ص)" },
   { month: 8, day: 15, name: "ولادت امام مهدی (عج)" },
   { month: 9, day: 21, name: "شهادت امام علی (ع)" },
   { month: 10, day: 1, name: "عید فطر" },
   { month: 10, day: 2, name: "عید فطر" },
+  { month: 10, day: 25, name: "شهادت امام صادق (ع)" },
   { month: 12, day: 10, name: "عید قربان" },
   { month: 12, day: 18, name: "عید غدیر" },
 ];
@@ -68,11 +94,32 @@ const LUNAR_WINDOW_END = "2027-12-31";
 /**
  * Owner escape hatch: exact ISO overrides for holidays the lunar computation
  * got wrong (crescent-visibility differences) — add "YYYY-MM-DD" here and it
- * wins. Remove entries only after verifying the official Iranian calendar.
+ * wins LAST, even over the maintained dataset (holiday-source.ts re-applies
+ * these after its merge). Remove entries only after verifying the official
+ * Iranian calendar.
+ *
+ * owner-directed (owner screenshot cited ۲ دی و ۹ اسفند): the rows match the
+ * official ۱۴۰۵ lunar closures — «ولادت امام علی (ع)» on ۲ دی ۱۴۰۵ and
+ * «شهادت امام علی (ع)» on ۹ اسفند ۱۴۰۵. The Umm al-Qura walk below lands
+ * ولادت امام علی one day EARLY (۳۰ آذر), so the engine alone would leave
+ * ۲ دی bookable — exactly the drift this list exists for. The same Jalali
+ * month/day converted for ۱۴۰۴ (per the owner request) is pinned too; both
+ * ۱۴۰۴ dates are already in the past, so they cannot be selected and only
+ * guard the owner's cite.
  */
-export const EXTRA_HOLIDAY_ISO: { iso: string; name: string }[] = [];
+export const EXTRA_HOLIDAY_ISO: { iso: string; name: string }[] = [
+  { iso: "2026-12-23", name: "ولادت امام علی (ع)" }, // ۲ دی ۱۴۰۵
+  { iso: "2027-02-28", name: "شهادت امام علی (ع)" }, // ۹ اسفند ۱۴۰۵
+  { iso: "2025-12-23", name: "تعطیل رسمی — ۲ دی ۱۴۰۴" }, // owner-directed
+  { iso: "2026-02-28", name: "تعطیل رسمی — ۹ اسفند ۱۴۰۴" }, // owner-directed
+];
 
-function jalaliToIso(jy: number, jm: number, jd: number): string {
+/**
+ * Jalali (y, m, d) -> ISO Gregorian yyyy-MM-dd. Exported so the maintained
+ * dataset layer converts its Jalali-keyed records through the SAME one
+ * conversion path as this engine (one source of truth, no second converter).
+ */
+export function jalaliToGregorianIso(jy: number, jm: number, jd: number): string {
   return new DateObject({
     calendar: persian,
     year: jy,
@@ -82,6 +129,8 @@ function jalaliToIso(jy: number, jm: number, jd: number): string {
     .convert(gregorian, gregorian_en)
     .format("YYYY-MM-DD");
 }
+
+const jalaliToIso = jalaliToGregorianIso;
 
 const hijriFormatter = (() => {
   try {

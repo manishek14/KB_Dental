@@ -12,11 +12,22 @@ type TranslateFn = (key: string) => string;
  * caller — never the raw browser clock — so past dates are rejected regardless
  * of the visitor's device time zone.
  *
+ * `isBlockedDay` (owner requirement §5) lets the caller supply the MERGED
+ * holiday registry — the maintained upstream dataset merged over the static
+ * engine, see @/lib/api/holiday-source — so a closure the static engine
+ * doesn't know yet is still rejected here. It defaults to the static
+ * isBlockedBookingDayIso so every existing caller keeps compiling and the
+ * schema stays a correct belt-and-braces guard even without the dataset fetch.
+ *
  * Owner round — Fridays and official Iranian public holidays are never
  * bookable (the Jalali picker also greys them out; this refine is the
  * belt-and-braces guard so a stale/pre-filled date can never slip through).
  */
-export function createAppointmentSchema(t: TranslateFn, todayIso?: string) {
+export function createAppointmentSchema(
+  t: TranslateFn,
+  todayIso?: string,
+  isBlockedDay: (iso: string) => boolean = isBlockedBookingDayIso,
+) {
   return z
     .object({
       fullName: z.string().min(3, t("nameRequired")),
@@ -36,7 +47,7 @@ export function createAppointmentSchema(t: TranslateFn, todayIso?: string) {
           t("datePast")
         )
         .refine(
-          (value) => !isBlockedBookingDayIso(value),
+          (value) => !isBlockedDay(value),
           t("dateClosedDay")
         ),
       notes: z.string().max(500, t("notesTooLong")).optional(),

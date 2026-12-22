@@ -10,6 +10,7 @@ import { NewsSection } from "@/components/home/news-section";
 import { FinalCtaSection } from "@/components/home/final-cta-section";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { db, dbReadSafe } from "@/lib/db";
 
 /**
  * Streaming placeholder for the async home sections. The section shells are
@@ -47,11 +48,36 @@ export default async function HomePage({
 
   const heroSlides = t.raw("hero.slides") as HeroSlide[];
   const heroAlts = t.raw("hero.slideAlts") as string[];
-  const testimonialItems = t.raw("testimonials.items") as {
+  const i18nTestimonials = t.raw("testimonials.items") as {
     name: string;
     role: string;
     text: string;
   }[];
+
+  // Owner §4 — moderation-safe display: the slider reads ONLY status
+  // "published" reviews (every submission lands "pending" until the clinic
+  // approves it). Published rows are APPENDED after the i18n items so the
+  // seeded testimonials stay first. Fail-soft (§4): a missing table or a
+  // degraded SQLite must never break the home page — i18n items render alone.
+  const publishedReviews = await dbReadSafe(
+    () =>
+      db.patientReview.findMany({
+        where: { status: "published" },
+        orderBy: { createdAt: "desc" },
+        take: 6,
+        select: { patientName: true, comment: true },
+      }),
+    []
+  );
+  const verifiedPatientRole = t("testimonials.verifiedPatient");
+  const testimonialItems = [
+    ...i18nTestimonials,
+    ...publishedReviews.map((review) => ({
+      name: review.patientName,
+      role: verifiedPatientRole,
+      text: review.comment,
+    })),
+  ];
 
   return (
     <>

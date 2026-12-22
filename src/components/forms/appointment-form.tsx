@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQuery } from "@tanstack/react-query";
@@ -159,7 +165,66 @@ export function AppointmentForm() {
   const bookingRef = useRef(false);
 
   const todayIso = tehranTodayIso();
-  const schema = useMemo(() => createAppointmentSchema(tv, todayIso), [tv, todayIso]);
+
+  // ----- server data (react-query) -----
+  const servicesQuery = useQuery({
+    queryKey: ["booking-services"],
+    queryFn: () => getJson<OrchardService[]>("/api/clinic/services"),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+
+  const doctorsQuery = useQuery({
+    queryKey: ["booking-doctors"],
+    queryFn: () => getJson<OrchardDoctor[]>("/api/clinic/doctors"),
+    staleTime: 5 * 60_000,
+    retry: 1,
+  });
+
+  // Owner §5 — the holiday registry is now MAINTAINED upstream: the server
+  // merges an actively-updated dataset over the static engine (keeping the
+  // owner-directed overrides winning last) and serves it from /api/holidays,
+  // itself edge-cached for an hour. The fetch is strictly additive — on
+  // failure the static engine below already blocks Fridays and the known
+  // holidays, so the booking UI never waits on or breaks with this request.
+  const holidaysQuery = useQuery({
+    queryKey: ["booking-holidays"],
+    queryFn: () =>
+      getJson<{
+        holidays: Record<string, string>;
+        source: string;
+        fetchedAt: string | null;
+      }>("/api/holidays"),
+    staleTime: 30 * 60_000,
+    retry: 1,
+  });
+
+  const services = servicesQuery.data ?? [];
+  const bookableDoctors = (doctorsQuery.data ?? []).filter(
+    (d) => Boolean(d.doctorUserId)
+  );
+
+  // Merged blocker: server-side the dataset wins over the engine map and the
+  // owner overrides win last; the client only consumes the flat record.
+  // Fridays are never part of the holiday record, so the static check stays
+  // responsible for them.
+  const holidayOverrideMap = useMemo(
+    () => new Map(Object.entries(holidaysQuery.data?.holidays ?? {})),
+    [holidaysQuery.data]
+  );
+  const isBlockedDay = useCallback(
+    (iso: string) => holidayOverrideMap.has(iso) || isBlockedBookingDayIso(iso),
+    [holidayOverrideMap]
+  );
+  const closedDayName = useCallback(
+    (iso: string) => holidayOverrideMap.get(iso) ?? holidayNameIso(iso),
+    [holidayOverrideMap]
+  );
+
+  const schema = useMemo(
+    () => createAppointmentSchema(tv, todayIso, isBlockedDay),
+    [tv, todayIso, isBlockedDay]
+  );
 
   // Jalali picker anchors: today as the earliest bookable day (Gregorian
   // DateObject — the picker compares timestamps, display calendar is free).
@@ -181,29 +246,10 @@ export function AppointmentForm() {
     },
     // Fix 7 — live validity: the submit button follows the newsletter
     // policy (dimmed + disabled until required fields are valid, vivid
-    // gold the moment they are). onChange mode keeps formState.isValid
-    // current on every keystroke.
-    mode: "onChange",
+    // gold the moment they are). Owner round §2 upgraded the mode to
+    // "all": fields validate on blur AND on change, never only at submit.
+    mode: "all",
   });
-
-  const servicesQuery = useQuery({
-    queryKey: ["booking-services"],
-    queryFn: () => getJson<OrchardService[]>("/api/clinic/services"),
-    staleTime: 5 * 60_000,
-    retry: 1,
-  });
-
-  const doctorsQuery = useQuery({
-    queryKey: ["booking-doctors"],
-    queryFn: () => getJson<OrchardDoctor[]>("/api/clinic/doctors"),
-    staleTime: 5 * 60_000,
-    retry: 1,
-  });
-
-  const services = servicesQuery.data ?? [];
-  const bookableDoctors = (doctorsQuery.data ?? []).filter(
-    (d) => Boolean(d.doctorUserId)
-  );
 
   // watched values used for invalidation and slot loading.
   // The react-hooks compiler treats useForm().watch as an incompatible
@@ -521,13 +567,18 @@ export function AppointmentForm() {
                           // holidays are never bookable: muted red in the
                           // grid, disabled so they cannot be selected (no
                           // time slots can ever be requested for them).
+                          // Owner §5 — the day set is the MERGED registry:
+                          // the maintained dataset's entries over the static
+                          // engine, so a closure the engine doesn't know yet
+                          // greys out as soon as /api/holidays answers; the
+                          // tooltip prefers the dataset's Persian name.
                           // NOTE: the library strips custom classNames from
                           // disabled cells, so the muted-rose tone travels as
                           // an inline style on the day span (lib passes
                           // unknown props through); title = tooltip.
                           const iso = toGregorianIso(date);
-                          if (!isBlockedBookingDayIso(iso)) return;
-                          const holiday = holidayNameIso(iso);
+                          if (!isBlockedDay(iso)) return;
+                          const holiday = closedDayName(iso);
                           return {
                             disabled: true,
                             title: holiday

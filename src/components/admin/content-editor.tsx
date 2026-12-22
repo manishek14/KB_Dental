@@ -39,6 +39,7 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import { ServiceIcon } from "@/components/shared/service-icon";
 import { NewsMediaPicker } from "@/components/admin/news-media-picker";
 import { JALALI_WEEKDAY_LETTERS } from "@/lib/jalali-weekdays";
@@ -290,6 +291,12 @@ export function ContentEditor({
 
   // Owner §3 — controlled language tab + auto-translate (OpenRouter).
   const [activeLang, setActiveLang] = useState<"fa" | "en" | "ar">("fa");
+  // Owner round §2 — inline required-field errors: a field only yells after
+  // it has been touched (blur) or emptied, then clears live as soon as it
+  // becomes valid; the Save button follows the same dim-until-valid policy.
+  const [touchedFields, setTouchedFields] = useState<Record<string, boolean>>({});
+  const markTouched = (key: string) =>
+    setTouchedFields((prev) => (prev[key] ? prev : { ...prev, [key]: true }));
   const [translating, setTranslating] = useState(false);
 
   const setValue = (key: string, value: string | number | boolean | null) => {
@@ -329,6 +336,14 @@ export function ContentEditor({
         (values[key] as string).trim().length === 0
     );
   }, [config, values]);
+
+  /** Owner round §2 — per-field invalid flag for the inline error under
+      each required input (localized text fields + slug). Image validity
+      rides on `missing` (the media picker has no blur semantics). */
+  const isFieldInvalid = (key: string) =>
+    touchedFields[key] === true &&
+    (typeof values[key] !== "string" ||
+      (values[key] as string).trim().length === 0);
 
   const isClinicEntity = entity === "services" || entity === "doctors";
 
@@ -540,8 +555,25 @@ export function ContentEditor({
                   slugTouched.current = true;
                   setValue("slug", e.target.value);
                 }}
+                onBlur={() => markTouched("slug")}
+                aria-invalid={isFieldInvalid("slug") || undefined}
+                aria-describedby={
+                  isFieldInvalid("slug") ? "editor-slug-error" : "editor-slug-hint"
+                }
               />
-              <p className="text-xs text-muted-foreground">{t("slugHint")}</p>
+              {isFieldInvalid("slug") ? (
+                <p
+                  id="editor-slug-error"
+                  role="alert"
+                  className="text-xs font-semibold text-destructive"
+                >
+                  {t("fieldRequired")}
+                </p>
+              ) : (
+                <p id="editor-slug-hint" className="text-xs text-muted-foreground">
+                  {t("slugHint")}
+                </p>
+              )}
             </div>
           ) : null}
 
@@ -851,6 +883,7 @@ export function ContentEditor({
                   const key = `${field.base}${langCaps[lang]}`;
                   const value = String(values[key] ?? "");
                   const id = `editor-${field.base}-${lang}`;
+                  const invalid = isFieldInvalid(key);
                   return (
                     <div key={field.base} className="flex flex-col gap-2">
                       <Label htmlFor={id}>{t(field.label)}</Label>
@@ -860,6 +893,9 @@ export function ContentEditor({
                           dir={lang === "en" ? "ltr" : "rtl"}
                           value={value}
                           onChange={(e) => setLocalized(field.base, lang, e.target.value)}
+                          onBlur={() => markTouched(key)}
+                          aria-invalid={invalid || undefined}
+                          aria-describedby={invalid ? `${id}-error` : undefined}
                         />
                       ) : (
                         <Textarea
@@ -868,8 +904,20 @@ export function ContentEditor({
                           rows={field.rows ?? 4}
                           value={value}
                           onChange={(e) => setLocalized(field.base, lang, e.target.value)}
+                          onBlur={() => markTouched(key)}
+                          aria-invalid={invalid || undefined}
+                          aria-describedby={invalid ? `${id}-error` : undefined}
                         />
                       )}
+                      {invalid ? (
+                        <p
+                          id={`${id}-error`}
+                          role="alert"
+                          className="text-xs font-semibold text-destructive"
+                        >
+                          {t("fieldRequired")}
+                        </p>
+                      ) : null}
                     </div>
                   );
                 })}
@@ -884,8 +932,17 @@ export function ContentEditor({
         <Button
           variant="gold"
           onClick={onSave}
-          disabled={saving}
-          className="font-bold shadow-gold"
+          // Owner round §1 — Save follows the shared dim-until-valid policy
+          // (newsletter/booking contract): dimmed (opacity ~0.5, no strong
+          // gold glow) while ANY required field is invalid/empty, vivid gold
+          // only when the form is valid. `missing` recomputes on every
+          // keystroke (values state), so validity updates live.
+          disabled={saving || missing}
+          aria-disabled={saving || missing}
+          className={cn(
+            "font-bold",
+            !missing && !saving ? "shadow-gold" : "opacity-50 shadow-none"
+          )}
         >
           {saving ? (
             <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />

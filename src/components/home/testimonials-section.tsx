@@ -4,21 +4,43 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  CheckCircle2,
+  CircleAlert,
+  Loader2,
+  MessageSquarePlus,
   Pause,
   Play,
   Quote,
+  Smartphone,
   Star,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import type { EmblaCarouselType } from "embla-carousel";
+import { toast } from "sonner";
 import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { maskPhone } from "@/lib/auth/phone";
+import {
+  normalizePhoneInput,
+  validateName,
+  validatePhone,
+  type ValidationLocale,
+} from "@/lib/validations/shared";
 import {
   Carousel,
   CarouselContent,
   CarouselItem,
 } from "@/components/ui/carousel";
 import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { ValidatedField } from "@/components/forms/validated-field";
 
 type Testimonial = { name: string; role: string; text: string };
 
@@ -94,6 +116,8 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
   const t = useTranslations("home.testimonials");
   const locale = useLocale();
   const dir = getDirection(locale);
+  // §2 validators are keyed by the site locales; next-intl returns `string`.
+  const validationLocale = locale as ValidationLocale;
 
   const [api, setApi] = useState<EmblaCarouselType>();
   const [selected, setSelected] = useState(0);
@@ -311,6 +335,112 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
   const PauseIcon = autoplayOn ? Pause : Play;
   const autoplayLabel = autoplayOn ? t("pauseAutoplay") : t("playAutoplay");
 
+  // -----------------------------------------------------------------------
+  // Owner §4 — gated "add review" dialog. Phase 1 proves the visitor has a
+  // COMPLETED clinic visit (phone -> /api/reviews/eligibility); phase 2
+  // submits the moderated review. The server re-checks eligibility on
+  // submit, so a tampered client still cannot store a review.
+  // -----------------------------------------------------------------------
+  type ReviewPhase = "phone" | "notEligible" | "form" | "success";
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewPhase, setReviewPhase] = useState<ReviewPhase>("phone");
+  const [reviewPhone, setReviewPhone] = useState("");
+  const [reviewName, setReviewName] = useState("");
+  const [reviewRating, setReviewRating] = useState(0);
+  const [reviewComment, setReviewComment] = useState("");
+  const [checking, setChecking] = useState(false);
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const normalizedReviewPhone = normalizePhoneInput(reviewPhone);
+  const phoneValid = validatePhone(reviewPhone, validationLocale) === null;
+  const reviewNameValid = reviewName.trim().length >= 3;
+  const reviewCommentValid =
+    reviewComment.trim().length >= 10 && reviewComment.trim().length <= 1000;
+  const reviewSubmitReady =
+    reviewNameValid && reviewRating >= 1 && reviewCommentValid;
+
+  const resetReviewDialog = useCallback(() => {
+    setReviewPhase("phone");
+    setReviewPhone("");
+    setReviewName("");
+    setReviewRating(0);
+    setReviewComment("");
+  }, []);
+
+  const handleReviewOpenChange = (open: boolean) => {
+    setReviewOpen(open);
+    // A closed dialog starts clean — no stale phone/name from a previous
+    // attempt leaks into the next one.
+    if (!open) resetReviewDialog();
+  };
+
+  const checkVisitHistory = async () => {
+    if (checking || !phoneValid) return;
+    setChecking(true);
+    try {
+      // Relative URL only (conventions) — same-origin API route.
+      const res = await fetch("/api/reviews/eligibility", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone: normalizedReviewPhone }),
+      });
+      const data = (await res.json()) as {
+        ok: boolean;
+        data?: { eligible: boolean };
+      };
+      if (data.ok && data.data) {
+        setReviewPhase(data.data.eligible ? "form" : "notEligible");
+      } else {
+        toast.error(t("errorGeneric"));
+      }
+    } catch {
+      toast.error(t("errorGeneric"));
+    } finally {
+      setChecking(false);
+    }
+  };
+
+  const submitSelfReview = async () => {
+    if (submittingReview || !reviewSubmitReady) return;
+    setSubmittingReview(true);
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "self",
+          phone: normalizedReviewPhone,
+          patientName: reviewName.trim(),
+          rating: reviewRating,
+          comment: reviewComment.trim(),
+        }),
+      });
+      const data = (await res.json()) as { ok: boolean; error?: string };
+      if (data.ok) {
+        // Moderation-safe: the review lands "pending" and shows publicly
+        // only after the clinic publishes it.
+        setReviewPhase("success");
+      } else if (data.error === "REVIEW_NOT_ELIGIBLE") {
+        // Server-side re-check disagreed with the probe (history changed
+        // meanwhile) — same inline answer as phase 1.
+        setReviewPhase("notEligible");
+      } else {
+        toast.error(t("errorGeneric"));
+      }
+    } catch {
+      toast.error(t("errorGeneric"));
+    } finally {
+      setSubmittingReview(false);
+    }
+  };
+
+  const validateDialogComment = (value: string): string | null => {
+    const trimmed = value.trim();
+    if (trimmed.length < 10) return t("commentMin");
+    if (trimmed.length > 1000) return t("commentMax");
+    return null;
+  };
+
   return (
     <div ref={rootRef} className="mx-auto flex max-w-6xl flex-col gap-8">
       <Carousel
@@ -417,6 +547,199 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
           <PauseIcon className="size-4" aria-hidden="true" />
         </Button>
       </div>
+
+      {/* Owner §4 — gated review CTA: opens the two-phase dialog below.
+          Gold solid matches the section's gold accent system. */}
+      <div className="flex justify-center">
+        <Button
+          variant="gold"
+          size="lg"
+          onClick={() => setReviewOpen(true)}
+          className="rounded-full font-bold hover:-translate-y-0.5"
+        >
+          <MessageSquarePlus className="size-4" aria-hidden="true" />
+          {t("addReview")}
+        </Button>
+      </div>
+
+      {/* Two-phase gated review dialog (§4): phone probe -> verified form. */}
+      <Dialog open={reviewOpen} onOpenChange={handleReviewOpenChange}>
+        <DialogContent className="max-w-md rounded-card border-border/70 bg-card/90 backdrop-blur-md sm:max-w-md">
+          <DialogHeader className="text-start">
+            <DialogTitle>{t("dialogTitle")}</DialogTitle>
+            <DialogDescription className="text-start leading-relaxed">
+              {t("dialogIntro")}
+            </DialogDescription>
+          </DialogHeader>
+
+          {reviewPhase === "phone" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void checkVisitHistory();
+              }}
+              className="space-y-4"
+              noValidate
+            >
+              <ValidatedField
+                label={t("phoneLabel")}
+                value={reviewPhone}
+                onValueChange={setReviewPhone}
+                validate={(value) => validatePhone(value, validationLocale)}
+                inputMode="tel"
+                autoComplete="tel"
+                dir="ltr"
+                hint={t("phoneHint")}
+                startIcon={
+                  <Smartphone className="size-4" aria-hidden="true" />
+                }
+              />
+              <Button
+                type="submit"
+                variant="gold"
+                className={cn(
+                  "w-full font-bold",
+                  phoneValid ? "shadow-gold" : "opacity-50 shadow-none"
+                )}
+                disabled={!phoneValid || checking}
+              >
+                {checking ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  t("checkHistory")
+                )}
+              </Button>
+            </form>
+          )}
+
+          {reviewPhase === "notEligible" && (
+            <div className="space-y-4">
+              <Alert
+                variant="destructive"
+                className="border-destructive/40 bg-destructive/10"
+              >
+                <CircleAlert className="size-4" aria-hidden="true" />
+                <AlertDescription className="font-semibold">
+                  {t("notEligible")}
+                </AlertDescription>
+              </Alert>
+              <Button
+                variant="outline"
+                className="w-full font-semibold"
+                onClick={resetReviewDialog}
+              >
+                {t("tryAnotherNumber")}
+              </Button>
+            </div>
+          )}
+
+          {reviewPhase === "form" && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void submitSelfReview();
+              }}
+              className="space-y-4"
+              noValidate
+            >
+              {/* Verified phone, masked — the number is NOT editable here;
+                  «امتحان شماره دیگر» restarts the probe instead. */}
+              <div className="rounded-lg border border-gold/40 bg-gold/5 px-3 py-2 text-sm">
+                <span className="text-muted-foreground">
+                  {t("verifiedPhoneLabel")}:{" "}
+                </span>
+                <bdi dir="ltr" className="font-bold text-gold">
+                  {maskPhone(normalizedReviewPhone)}
+                </bdi>
+              </div>
+
+              <ValidatedField
+                label={t("patientNameLabel")}
+                value={reviewName}
+                onValueChange={setReviewName}
+                validate={(value) => validateName(value, validationLocale)}
+                autoComplete="name"
+                maxLength={80}
+              />
+
+              <div className="flex flex-col gap-2">
+                <span
+                  id="testimonial-rating-label"
+                  className="text-sm font-medium"
+                >
+                  {t("ratingLabel")}
+                </span>
+                <div
+                  role="radiogroup"
+                  aria-labelledby="testimonial-rating-label"
+                  className="flex items-center gap-1"
+                  dir="ltr"
+                >
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={reviewRating === value}
+                      aria-label={t("ratingValue", { value })}
+                      onClick={() => setReviewRating(value)}
+                      className="flex size-9 items-center justify-center rounded-full transition-[transform,background-color] duration-200 ease-smooth hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold/50"
+                    >
+                      <Star
+                        aria-hidden="true"
+                        className={cn(
+                          "size-5 transition-colors duration-200",
+                          value <= reviewRating
+                            ? "fill-gold text-gold"
+                            : "text-border hover:text-gold/60"
+                        )}
+                      />
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <ValidatedField
+                label={t("commentLabel")}
+                value={reviewComment}
+                onValueChange={setReviewComment}
+                validate={validateDialogComment}
+                multiline
+                rows={4}
+                maxLength={1200}
+                hint={t("commentHint")}
+              />
+
+              <Button
+                type="submit"
+                variant="gold"
+                className={cn(
+                  "w-full font-bold",
+                  reviewSubmitReady ? "shadow-gold" : "opacity-50 shadow-none"
+                )}
+                disabled={!reviewSubmitReady || submittingReview}
+              >
+                {submittingReview ? (
+                  <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  t("submitReview")
+                )}
+              </Button>
+            </form>
+          )}
+
+          {reviewPhase === "success" && (
+            <div className="flex flex-col items-center gap-4 py-6 text-center">
+              <span className="flex size-14 items-center justify-center rounded-full bg-gold/10 ring-1 ring-gold/30">
+                <CheckCircle2 className="size-7 text-gold" aria-hidden="true" />
+              </span>
+              <p role="status" className="text-sm font-bold leading-relaxed">
+                {t("successPending")}
+              </p>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

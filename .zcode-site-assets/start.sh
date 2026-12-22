@@ -66,6 +66,29 @@ if [ -z "${Banafsheh__Jwt__SigningKey:-}" ]; then
 fi
 
 # ---------------------------------------------------------------------------
+# Review-token secret (owner round §4 — tokenized review links for the SMS
+# discharge message). Same trust model as the JWT signing key above: the
+# dashboard env wins; otherwise a 64-byte random secret is generated ONCE
+# per instance, persisted instance-locally (600 perms) and NEVER logged,
+# packaged or committed. Rotating it invalidates every outstanding review
+# link (fail-safe: links simply stop verifying).
+# Consumed by src/lib/review-token.ts (signReviewToken/verifyReviewToken).
+if [ -z "${REVIEW_TOKEN_SECRET:-}" ]; then
+  if [ -f "$DATA_DIR/review-token-secret.txt" ]; then
+    REVIEW_TOKEN_SECRET="$(cat "$DATA_DIR/review-token-secret.txt" 2>/dev/null || true)"
+    [ -n "$REVIEW_TOKEN_SECRET" ] \
+      && echo "[start] review-token secret loaded from \$DATA_DIR (never logged)"
+  fi
+  if [ -z "${REVIEW_TOKEN_SECRET:-}" ]; then
+    REVIEW_TOKEN_SECRET="$(node -e 'console.log(require("crypto").randomBytes(64).toString("hex"))')"
+    printf '%s' "$REVIEW_TOKEN_SECRET" > "$DATA_DIR/review-token-secret.txt" 2>/dev/null \
+      && chmod 600 "$DATA_DIR/review-token-secret.txt" 2>/dev/null
+    echo "[start] review-token secret generated -> \$DATA_DIR/review-token-secret.txt (never logged)"
+  fi
+  export REVIEW_TOKEN_SECRET
+fi
+
+# ---------------------------------------------------------------------------
 # SMS provider credentials (Banafsheh.Identity OTP delivery). The site owner
 # may provide them either as dashboard env vars (win) or as an optional
 # instance-local file named sms.env placed at the stage root OUTSIDE git by

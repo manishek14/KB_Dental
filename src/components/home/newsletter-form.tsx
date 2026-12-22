@@ -26,9 +26,13 @@ export function NewsletterForm() {
   const [email, setEmail] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [invalid, setInvalid] = useState(false);
+  // Owner round §2 — the error becomes visible UNDER the field after the
+  // first blur (a pristine untouched field never yells), then clears live.
+  const [touched, setTouched] = useState(false);
   const submittedRef = useRef(false);
 
   const isValid = useMemo(() => EMAIL_PATTERN.test(email.trim()), [email]);
+  const showError = touched && !isValid && email.trim().length > 0;
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -74,11 +78,15 @@ export function NewsletterForm() {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="flex w-full max-w-md items-stretch gap-2"
-      noValidate
-    >
+    // Owner round §2 — column layout so the inline error sits DIRECTLY
+    // under the field (visible, not sr-only), while the row keeps its
+    // input + button pairing.
+    <div className="w-full max-w-md">
+      <form
+        onSubmit={onSubmit}
+        className="flex w-full items-stretch gap-2"
+        noValidate
+      >
       <label htmlFor="newsletter-email" className="sr-only">
         {t("newsletterPlaceholder")}
       </label>
@@ -94,9 +102,13 @@ export function NewsletterForm() {
             setInvalid(false);
           }
         }}
-        onInvalid={() => setInvalid(true)}
+        onBlur={(event) => {
+          setTouched(true);
+          // Flush validation immediately on blur — no debounce tail.
+          setInvalid(!EMAIL_PATTERN.test(event.target.value.trim()));
+        }}
         aria-invalid={invalid || undefined}
-        aria-describedby={invalid ? "newsletter-email-error" : undefined}
+        aria-describedby={showError ? "newsletter-email-error" : undefined}
         placeholder={t("newsletterPlaceholder")}
         className={cn(
           // §7A/§7B: refined input on the always-dark newsletter strip —
@@ -136,15 +148,16 @@ export function NewsletterForm() {
         )}
         {t("newsletterButton")}
       </Button>
-      {invalid ? (
+      </form>
+      {showError ? (
         <p
           id="newsletter-email-error"
           role="alert"
-          className="sr-only"
+          className="mt-1.5 text-xs font-semibold text-destructive"
         >
           {t("newsletterInvalid")}
         </p>
       ) : null}
-    </form>
+    </div>
   );
 }

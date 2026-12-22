@@ -137,8 +137,14 @@ export function LoginForm() {
   const form = useForm<{ identifier: string; password: string }>({
     resolver: zodResolver(schema),
     defaultValues: { identifier: "", password: "" },
-    mode: "onTouched",
+    // Owner round §2 — validate on blur AND on change (mode "all"), so the
+    // inline error under each field lives while typing, not only at submit.
+    mode: "all",
   });
+  // Owner round §1/§2 — the primary action of each step follows the shared
+  // dim-until-valid policy (dimmed until the step's fields are valid, vivid
+  // gold the moment they are).
+  const formIsValid = form.formState.isValid;
 
   const maskedDisplay =
     identity?.kind === "email"
@@ -327,8 +333,13 @@ export function LoginForm() {
 
               <Button
                 type="submit"
-                className="w-full font-bold shadow-gold hover:-translate-y-0.5"
-                disabled={submitting}
+                className={cn(
+                  "w-full font-bold hover:-translate-y-0.5",
+                  formIsValid && !submitting
+                    ? "shadow-gold"
+                    : "opacity-50 shadow-none"
+                )}
+                disabled={submitting || !formIsValid}
               >
                 {submitting ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -430,8 +441,13 @@ export function LoginForm() {
 
               <Button
                 type="submit"
-                className="w-full font-bold shadow-gold hover:-translate-y-0.5"
-                disabled={submitting}
+                className={cn(
+                  "w-full font-bold hover:-translate-y-0.5",
+                  formIsValid && !submitting
+                    ? "shadow-gold"
+                    : "opacity-50 shadow-none"
+                )}
+                disabled={submitting || !formIsValid}
               >
                 {submitting ? (
                   <Loader2
@@ -539,7 +555,12 @@ export function LoginForm() {
 
             <Button
               type="button"
-              className="w-full font-bold shadow-gold hover:-translate-y-0.5"
+              className={cn(
+                "w-full font-bold hover:-translate-y-0.5",
+                otpCode.length === 6 && !submitting
+                  ? "shadow-gold"
+                  : "opacity-50 shadow-none"
+              )}
               onClick={() => void verifyOtp(otpCode)}
               disabled={submitting || otpCode.length !== 6}
             >

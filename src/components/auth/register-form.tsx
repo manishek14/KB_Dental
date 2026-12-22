@@ -148,8 +148,11 @@ export function RegisterForm() {
       password: "",
       confirmPassword: "",
     },
-    mode: "onTouched",
+    // Owner round §2 — validate on blur AND on change (mode "all").
+    mode: "all",
   });
+  // Owner round §1/§2 — dim-until-valid primary action.
+  const formIsValid = form.formState.isValid;
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -450,8 +453,13 @@ export function RegisterForm() {
 
               <Button
                 type="submit"
-                className="w-full font-bold shadow-gold hover:-translate-y-0.5"
-                disabled={submitting}
+                className={cn(
+                  "w-full font-bold hover:-translate-y-0.5",
+                  formIsValid && !submitting
+                    ? "shadow-gold"
+                    : "opacity-50 shadow-none"
+                )}
+                disabled={submitting || !formIsValid}
               >
                 {submitting ? (
                   <Loader2
