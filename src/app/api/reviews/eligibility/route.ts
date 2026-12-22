@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/lib/db";
+import { findCompletedVisitForPhone } from "@/lib/orchard";
 import {
   normalizePhoneInput,
   IR_MOBILE_PATTERN,
@@ -94,30 +94,22 @@ export async function POST(request: Request) {
     );
   }
 
-  try {
-    const patient = await db.panelPatient.findFirst({
-      where: { phone },
-      select: { id: true },
-    });
-
-    let eligible = false;
-    if (patient) {
-      // §4: ONLY status "completed" proves a real, finished clinic visit.
-      const completedCount = await db.panelAppointment.count({
-        where: { patientId: patient.id, status: "completed" },
-      });
-      eligible = completedCount >= 1;
-    }
-
-    return NextResponse.json({ ok: true, data: { eligible } });
-  } catch (error) {
-    // Fail-soft: a reviews outage must never take the dialog down — the UI
-    // falls back to its generic error message. Nothing identifying is
-    // logged beyond the error itself.
-    console.error("[reviews/eligibility] lookup failed", error);
+  // Eligibility is answered by the backend that OWNS bookings (Orchard).
+  // Nothing in production writes Prisma PanelAppointment rows, so a Prisma
+  // lookup would reject every phone forever on the deployed instance.
+  const visit = await findCompletedVisitForPhone(phone);
+  if (visit.ok === false && visit.reason === "unreachable") {
+    // A backend outage must never read as "no completed visit" — that would
+    // let the dialog deny real patients during an infrastructure blip.
     return NextResponse.json(
-      { ok: false, error: "REVIEW_SERVER_ERROR" },
-      { status: 500 }
+      { ok: false, error: "REVIEW_BACKEND_UNAVAILABLE" },
+      { status: 502 }
     );
   }
+
+  // §4: ONLY Orchard status "Completed" proves a real, finished clinic visit.
+  return NextResponse.json({
+    ok: true,
+    data: { eligible: visit.ok },
+  });
 }

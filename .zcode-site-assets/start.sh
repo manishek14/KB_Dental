@@ -243,6 +243,22 @@ fi
 # file generated above: the secret never leaves the instance and is never
 # packaged, committed or logged. Dashboard-provided env always wins.
 export ORCHARD_ADMIN_IDENTIFIER="${ORCHARD_ADMIN_IDENTIFIER:-admin}"
+# OWNER SEEDING CONTRACT (2026-12-22): Banafsheh.Identity IdentitySeeder
+# rewrites the CMS "admin" password hash on EVERY boot to match
+# Banafsheh__Seeding__AdminPassword when provided (CheckPassword -> rehash,
+# idempotent). The service account MUST therefore use that same value, or
+# every staff call (admin proxies, review eligibility) 401s after the first
+# activation with an owner-provided password — observed live: the random
+# $DATA_DIR file password no longer matched the seeded hash and every
+# Orchard admin proxy degraded to "backend unreachable". The seeding env
+# (sms.env allow-list, loaded above) wins; the legacy file stays the
+# fallback for instances without an owner-provided password. Dashboard env
+# still outranks both. The value itself is never logged.
+if [ -z "${ORCHARD_ADMIN_PASSWORD:-}" ] \
+   && [ -n "${Banafsheh__Seeding__AdminPassword:-}" ]; then
+  export ORCHARD_ADMIN_PASSWORD="$Banafsheh__Seeding__AdminPassword"
+  echo "[start] orchard service account wired to the owner seeding password (never logged)"
+fi
 if [ -z "${ORCHARD_ADMIN_PASSWORD:-}" ] && [ -f "$DATA_DIR/orchard-admin-password.txt" ]; then
   _admin_pw="$(cat "$DATA_DIR/orchard-admin-password.txt" 2>/dev/null || true)"
   if [ -n "$_admin_pw" ]; then

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db, dbReadSafe } from "@/lib/db";
 import { sha256Hex, verifyReviewToken } from "@/lib/review-token";
+import { getOrchardAppointment } from "@/lib/orchard";
 import { ReviewForm } from "@/components/pages/review-form";
 import { ReviewTokenErrorCard } from "@/components/pages/review-token-error";
 
@@ -69,15 +70,17 @@ export default async function ReviewTokenPage({
     );
   }
 
-  const appointment = await dbReadSafe(
-    () =>
-      db.panelAppointment.findUnique({
-        where: { id: verification.data.appointmentId },
-        select: { status: true },
-      }),
-    null
+  // The bound appointment lives in ORCHARD (the backend that owns bookings;
+  // Prisma PanelAppointment is empty in production). A lookup failure here
+  // renders the "invalid" card instead of a 500 — never worse than the
+  // plain error path, never breaks the layout.
+  const lookup = await getOrchardAppointment(
+    verification.data.appointmentId
   );
-  if (!appointment || appointment.status !== "completed") {
+  if (
+    lookup.ok === false ||
+    lookup.appointment.status.toLowerCase() !== "completed"
+  ) {
     return (
       <ReviewTokenErrorCard
         message={t("invalidToken")}

@@ -3,6 +3,10 @@ import { z } from "zod";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import {
+  findCompletedVisitForPhone,
+  getOrchardAppointment,
+} from "@/lib/orchard";
+import {
   normalizePhoneInput,
   IR_MOBILE_PATTERN,
 } from "@/lib/validations/shared";
@@ -75,18 +79,15 @@ function tooManyRequests(retryAfterSeconds: number): NextResponse {
   );
 }
 
-/** >=1 completed visit for this normalized phone (§4 — the ONLY rule). */
-async function latestCompletedAppointment(phone: string) {
-  const patient = await db.panelPatient.findFirst({
-    where: { phone },
-    select: { id: true },
-  });
-  if (!patient) return null;
-  return db.panelAppointment.findFirst({
-    where: { patientId: patient.id, status: "completed" },
-    orderBy: { startAt: "desc" },
-    select: { id: true },
-  });
+/** Owner round §4: eligibility lives in ORCHARD (the backend that owns
+ *  bookings) — Prisma PanelAppointment is sandbox-seed-only and empty in
+ *  production. Returns the first Completed appointment for the phone. */
+async function latestCompletedAppointment(
+  phone: string
+): Promise<{ appointmentId: string } | null | "unreachable"> {
+  const visit = await findCompletedVisitForPhone(phone);
+  if (visit.ok) return { appointmentId: visit.appointmentId };
+  return visit.reason === "unreachable" ? "unreachable" : null;
 }
 
 export async function POST(request: Request) {
@@ -132,6 +133,13 @@ export async function POST(request: Request) {
     try {
       // §4: the server NEVER trusts a client eligibility claim.
       const qualifying = await latestCompletedAppointment(phone);
+      if (qualifying === "unreachable") {
+        // Backend outage must not read as "no completed visit".
+        return NextResponse.json(
+          { ok: false, error: "REVIEW_BACKEND_UNAVAILABLE" },
+          { status: 502 }
+        );
+      }
       if (!qualifying) {
         return NextResponse.json(
           { ok: false, error: "REVIEW_NOT_ELIGIBLE" },
@@ -147,7 +155,7 @@ export async function POST(request: Request) {
           comment,
           status: "pending",
           source: "self",
-          appointmentId: qualifying.id,
+          appointmentId: qualifying.appointmentId,
         },
       });
 
@@ -193,6 +201,27 @@ export async function POST(request: Request) {
   if (!tokenGate.allowed) return tooManyRequests(tokenGate.retryAfterSeconds);
 
   try {
+    // The link was signed for a completed visit; re-check it STILL is (the
+    // appointment could have been cancelled since signing) BEFORE burning
+    // the single-use ledger row — a transient backend blip must not waste
+    // a patient's one-shot link.
+    const appointment = await getOrchardAppointment(appointmentId);
+    if (appointment.ok === false && appointment.reason === "unreachable") {
+      return NextResponse.json(
+        { ok: false, error: "REVIEW_BACKEND_UNAVAILABLE" },
+        { status: 502 }
+      );
+    }
+    if (
+      appointment.ok === false ||
+      appointment.appointment.status.toLowerCase() !== "completed"
+    ) {
+      return NextResponse.json(
+        { ok: false, error: "REVIEW_NOT_ELIGIBLE" },
+        { status: 403 }
+      );
+    }
+
     // SINGLE-USE: the sha256 of the raw token is the unique key. A P2002 on
     // this insert means the link was already consumed -> 409. Raw tokens are
     // never stored; the hash alone cannot mint or replay a link.
@@ -217,18 +246,6 @@ export async function POST(request: Request) {
   }
 
   try {
-    // The link was signed for a completed visit; re-check it STILL is (the
-    // appointment could have been cancelled/refunded since signing).
-    const appointment = await db.panelAppointment.findUnique({
-      where: { id: appointmentId },
-      select: { id: true, status: true },
-    });
-    if (!appointment || appointment.status !== "completed") {
-      return NextResponse.json(
-        { ok: false, error: "REVIEW_NOT_ELIGIBLE" },
-        { status: 403 }
-      );
-    }
 
     // §4: the reviewer phone comes from the SIGNED payload — the client
     // never supplies it in token mode.

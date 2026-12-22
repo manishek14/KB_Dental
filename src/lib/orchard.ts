@@ -17,6 +17,7 @@ import type {
   OrchardDoctor,
   OrchardService,
 } from "@/lib/api/orchard-server";
+import { normalizePhoneInput } from "@/lib/validations/shared";
 
 const ORCHARD_BASE =
   process.env.ORCHARD_BASE_URL ?? "http://127.0.0.1:3005/orchard";
@@ -101,6 +102,116 @@ async function orchardGet<T>(
   } catch {
     return null;
   }
+}
+
+/* ── Owner round §4 — completed-visit eligibility against Orchard ─────────
+   Appointments live in Orchard (BookingsApiController/AppointmentsApiController),
+   NOT in Prisma: nothing in the Next app ever writes PanelAppointment rows in
+   production, so a Prisma-based eligibility check would reject EVERY phone
+   forever on the deployed instance. The review flow therefore asks the
+   backend that actually owns bookings, using the same service account as the
+   admin proxies. "Completed visit" = Orchard status "Completed" ONLY
+   (Banafsheh.Shared ClinicConstants.AppointmentStatuses) — never
+   Pending/Confirmed/Cancelled/NoShow, per the owner's explicit definition. */
+
+export interface OrchardAppointmentRecord {
+  appointmentId: string;
+  status: string;
+  patientPhone: string;
+}
+
+export type OrchardAppointmentLookup =
+  | { ok: true; appointment: OrchardAppointmentRecord }
+  | { ok: false; reason: "unreachable" | "missing" };
+
+/** System.Text.Json emits camelCase through Orchard's serializer; PascalCase
+ *  is read defensively so a naming-policy change cannot break eligibility. */
+function appointmentField(
+  item: Record<string, unknown>,
+  camel: string,
+  pascal: string
+): string {
+  const value = item[camel] ?? item[pascal];
+  return typeof value === "string" ? value : "";
+}
+
+function toRecord(
+  appointmentId: string,
+  item: Record<string, unknown>
+): OrchardAppointmentRecord {
+  return {
+    appointmentId:
+      appointmentField(item, "appointmentId", "AppointmentId") || appointmentId,
+    status: appointmentField(item, "status", "Status"),
+    patientPhone: appointmentField(item, "patientPhone", "PatientPhone"),
+  };
+}
+
+/** Staff-guarded GET /api/appointments/{id} (owner or clinic staff only). */
+export async function getOrchardAppointment(
+  appointmentId: string
+): Promise<OrchardAppointmentLookup> {
+  const token = await login();
+  if (!token) return { ok: false, reason: "unreachable" };
+  try {
+    const response = await fetch(
+      `${ORCHARD_BASE}/api/appointments/${encodeURIComponent(appointmentId)}`,
+      {
+        headers: { Authorization: `Bearer ${token.accessToken}` },
+        cache: "no-store",
+      }
+    );
+    if (response.status === 404) return { ok: false, reason: "missing" };
+    if (!response.ok) return { ok: false, reason: "unreachable" };
+    const data = (await response.json()) as Record<string, unknown>;
+    if (!data || typeof data !== "object") {
+      return { ok: false, reason: "unreachable" };
+    }
+    return { ok: true, appointment: toRecord(appointmentId, data) };
+  } catch {
+    return { ok: false, reason: "unreachable" };
+  }
+}
+
+/** Paged scan of COMPLETED appointments for a patient phone.
+ *  Returns {ok:true, appointmentId} on the first matching completed visit,
+ *  {ok:false, reason:"not-found"} when the phone has none, and
+ *  {ok:false, reason:"unreachable"} when the backend cannot be reached —
+ *  callers MUST NOT present a backend outage as "no visit history". */
+export async function findCompletedVisitForPhone(
+  phone: string
+): Promise<
+  { ok: true; appointmentId: string } | { ok: false; reason: "not-found" | "unreachable" }
+> {
+  const token = await login();
+  if (!token) return { ok: false, reason: "unreachable" };
+  // Clinic-scale bound: 20 pages x 100 = the first 2000 completed visits.
+  // A dental clinic does not approach this; the cap keeps a hostile caller
+  // from turning the eligibility probe into an unbounded backend scan.
+  const MAX_PAGES = 20;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const data = await orchardGet<{
+      items?: Array<Record<string, unknown>>;
+      total?: number;
+    }>(
+      `/api/appointments/all?status=Completed&pageSize=100&page=${page}`,
+      token.accessToken
+    );
+    if (!data) return { ok: false, reason: "unreachable" };
+    const items = Array.isArray(data.items) ? data.items : [];
+    for (const item of items) {
+      const record = toRecord("", item);
+      if (normalizePhoneInput(record.patientPhone) === phone) {
+        return {
+          ok: true,
+          appointmentId: record.appointmentId || String(item.appointmentId ?? ""),
+        };
+      }
+    }
+    const total = typeof data.total === "number" ? data.total : items.length;
+    if (items.length === 0 || page * 100 >= total) break;
+  }
+  return { ok: false, reason: "not-found" };
 }
 
 export interface OrchardSummary {

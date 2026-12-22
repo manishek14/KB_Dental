@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { db } from "@/lib/db";
 import { guardAdminApi } from "@/lib/auth/admin-guard";
 import { normalizePhoneInput, IR_MOBILE_PATTERN } from "@/lib/validations/shared";
 import { signReviewToken } from "@/lib/review-token";
+import { getOrchardAppointment } from "@/lib/orchard";
 import { clientIpFrom, rateLimit } from "@/lib/utils/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -64,14 +64,22 @@ export async function POST(request: Request) {
   }
 
   try {
-    const appointment = await db.panelAppointment.findUnique({
-      where: { id: parsed.data.appointmentId },
-      select: { id: true, status: true, patient: { select: { phone: true } } },
-    });
+    // The appointment lives in ORCHARD (the backend that owns bookings);
+    // Prisma PanelAppointment is empty in production.
+    const lookup = await getOrchardAppointment(parsed.data.appointmentId);
+    if (lookup.ok === false && lookup.reason === "unreachable") {
+      return NextResponse.json(
+        { ok: false, error: "REVIEW_BACKEND_UNAVAILABLE" },
+        { status: 502 }
+      );
+    }
 
     // §4: links may only be minted for visits that actually happened —
-    // status "completed" is the ONLY qualifying status.
-    if (!appointment || appointment.status !== "completed") {
+    // Orchard status "Completed" is the ONLY qualifying status.
+    if (
+      lookup.ok === false ||
+      lookup.appointment.status.toLowerCase() !== "completed"
+    ) {
       return NextResponse.json(
         { ok: false, error: "REVIEW_NOT_ELIGIBLE" },
         { status: 403 }
@@ -80,7 +88,7 @@ export async function POST(request: Request) {
 
     // The phone is bound INTO the signature at mint time; the consume flow
     // never accepts a client-supplied phone in token mode.
-    const phone = normalizePhoneInput(appointment.patient.phone);
+    const phone = normalizePhoneInput(lookup.appointment.patientPhone);
     if (!IR_MOBILE_PATTERN.test(phone)) {
       // Data-integrity anomaly (completed visit with an unnormalizable
       // phone): never mint — the review would be unattributable.
@@ -91,7 +99,10 @@ export async function POST(request: Request) {
       );
     }
 
-    const token = signReviewToken({ appointmentId: appointment.id, phone });
+    const token = signReviewToken({
+      appointmentId: lookup.appointment.appointmentId,
+      phone,
+    });
     return NextResponse.json({ ok: true, data: { token } });
   } catch (error) {
     console.error("[admin/review-token] mint failed", error);
