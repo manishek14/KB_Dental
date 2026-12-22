@@ -21,12 +21,20 @@ import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { loadEnvFile } from "node:process";
 
 // Repo root, derived from THIS FILE's location (P2 fix: NOT process.cwd()).
 // The launcher must reach the same database no matter which directory it is
 // invoked from (repo root, scripts/, a CI workspace root, a scheduler cron
 // dir …). Anchoring to the file location makes `file:` URLs deterministic.
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+// Prisma CLI normally loads .env, but this launcher must read it before it
+// can normalize DATABASE_URL for the child process.
+const envPath = path.join(repoRoot, ".env");
+if (!process.env.DATABASE_URL && existsSync(envPath)) {
+  loadEnvFile(envPath);
+}
 
 function resolvedDatabaseUrl() {
   const raw = process.env.DATABASE_URL || "";
