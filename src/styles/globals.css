@@ -866,6 +866,18 @@
     min-height: 44px;
   }
 }
+/* Owner round §3 — desktop hiding for width-conditional chips MUST live
+   HERE, not in a Tailwind utility: this rule is unlayered, so it outranks
+   the layered `lg:hidden` utility in the cascade (the unlayered
+   `display:inline-flex` above is what silently defeated `lg:hidden` before
+   — the root cause of the owner's "hamburger on desktop" screenshot).
+   Only the hamburger carries [data-hide-desktop]; the phone chip is ALWAYS
+   visible (single contact affordance at every width, no digit string). */
+@media (min-width: 64rem) {
+  .header-chip[data-hide-desktop] {
+    display: none;
+  }
+}
 
 /* ── Jalali booking calendar (owner §1) ──────────────────────────────────
    react-multi-date-picker renders its popover inside the form container.

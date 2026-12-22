@@ -179,6 +179,12 @@ export function Header() {
                   bare ghost button that read as a solid outlier. */}
               <button
                 type="button"
+                // Owner §3 — hamburger is MOBILE-ONLY. The real hiding is
+                // the unlayered media rule on [data-hide-desktop]
+                // (globals.css): the unlayered .header-chip display beats
+                // the layered lg:hidden utility, so the data attribute is
+                // the reliable switch; lg:hidden stays for semantics.
+                data-hide-desktop=""
                 className="header-chip lg:hidden"
                 aria-label={t("openMenu")}
               >
