@@ -242,18 +242,24 @@ fi
 # the sandbox. The password is read back from the instance-local $DATA_DIR
 # file generated above: the secret never leaves the instance and is never
 # packaged, committed or logged. Dashboard-provided env always wins.
-export ORCHARD_ADMIN_IDENTIFIER="${ORCHARD_ADMIN_IDENTIFIER:-admin}"
-# OWNER SEEDING CONTRACT (2026-12-22): Banafsheh.Identity IdentitySeeder
-# rewrites the CMS "admin" password hash on EVERY boot to match
-# Banafsheh__Seeding__AdminPassword when provided (CheckPassword -> rehash,
-# idempotent). The service account MUST therefore use that same value, or
-# every staff call (admin proxies, review eligibility) 401s after the first
-# activation with an owner-provided password — observed live: the random
-# $DATA_DIR file password no longer matched the seeded hash and every
-# Orchard admin proxy degraded to "backend unreachable". The seeding env
-# (sms.env allow-list, loaded above) wins; the legacy file stays the
-# fallback for instances without an owner-provided password. Dashboard env
-# still outranks both. The value itself is never logged.
+export ORCHARD_ADMIN_IDENTIFIER="${ORCHARD_ADMIN_IDENTIFIER:-test@admin.com}"
+# OWNER SEEDING CONTRACT (2026-12-22, identifier part): Banafsheh.Identity's
+# login resolves the identifier by EMAIL or PHONE — a bare USERNAME ("admin")
+# answers 401 AUTH_INVALID_CREDENTIALS (observed live: POST /api/auth/login
+# with "admin"+seeded password 401s while test@admin.com+same password 200s).
+# IdentitySeeder provisions the CMS admin as AdminUserName="admin" with
+# AdminEmail="test@admin.com", so the service account logs in with THAT
+# email. Dashboard env still wins.
+# PASSWORD part of the same contract: IdentitySeeder rewrites the CMS "admin"
+# password hash on EVERY boot to match Banafsheh__Seeding__AdminPassword when
+# provided (CheckPassword -> rehash, idempotent). The service account MUST
+# therefore use that same value, or every staff call (admin proxies, review
+# eligibility) 401s after the first activation with an owner-provided
+# password — observed live: the random $DATA_DIR file password no longer
+# matched the seeded hash and every Orchard admin proxy degraded to
+# "backend unreachable". The seeding env (sms.env allow-list, loaded above)
+# wins; the legacy file stays the fallback for instances without an
+# owner-provided password. The value itself is never logged.
 if [ -z "${ORCHARD_ADMIN_PASSWORD:-}" ] \
    && [ -n "${Banafsheh__Seeding__AdminPassword:-}" ]; then
   export ORCHARD_ADMIN_PASSWORD="$Banafsheh__Seeding__AdminPassword"
