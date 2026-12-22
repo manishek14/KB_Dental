@@ -3,6 +3,7 @@ import { z } from "zod";
 import { guardAdminApi } from "@/lib/auth/admin-guard";
 import { normalizePhoneInput, IR_MOBILE_PATTERN } from "@/lib/validations/shared";
 import { signReviewToken } from "@/lib/review-token";
+import { getStaffAppointment } from "@/lib/api/staff-appointments";
 import { clientIpFrom, rateLimit } from "@/lib/utils/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -65,8 +66,7 @@ export async function POST(request: Request) {
   try {
     // The appointment lives in ORCHARD (the backend that owns bookings);
     // Prisma PanelAppointment is empty in production.
-    const { getOrchardAppointment } = await import("@/lib/orchard");
-    const lookup = await getOrchardAppointment(parsed.data.appointmentId);
+    const lookup = await getStaffAppointment(parsed.data.appointmentId);
     if (lookup.ok === false && lookup.reason === "unreachable") {
       return NextResponse.json(
         { ok: false, error: "REVIEW_BACKEND_UNAVAILABLE" },

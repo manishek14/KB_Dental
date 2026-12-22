@@ -73,8 +73,7 @@ export default async function ReviewTokenPage({
   // Prisma PanelAppointment is empty in production). A lookup failure here
   // renders the "invalid" card instead of a 500 — never worse than the
   // plain error path, never breaks the layout.
-  const { getOrchardAppointment } = await import("@/lib/orchard");
-  const lookup = await getOrchardAppointment(
+  const lookup = await getStaffAppointment(
     verification.data.appointmentId
   );
   if (
