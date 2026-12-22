@@ -19,8 +19,12 @@ import type {
 } from "@/lib/api/orchard-server";
 import { normalizePhoneInput } from "@/lib/validations/shared";
 
-const ORCHARD_BASE =
-  process.env.ORCHARD_BASE_URL ?? "http://127.0.0.1:3005/orchard";
+/** Read at CALL TIME (2026-12-22): the production build duplicates this
+ *  module across Turbopack route graphs; call-time reads keep every instance
+ *  in sync with the container env (see loginWith). */
+function orchardBase(): string {
+  return process.env.ORCHARD_BASE_URL ?? "http://127.0.0.1:3005/orchard";
+}
 
 /**
  * Service-account credentials for the Next.js -> Orchard admin data calls.
@@ -44,24 +48,37 @@ interface OrchardToken {
 let cachedToken: OrchardToken | null = null;
 let inFlightLogin: Promise<OrchardToken | null> | null = null;
 
-async function login(): Promise<OrchardToken | null> {
-  // Credentials are mandatory; never attempt an anonymous/partial login.
-  if (!ORCHARD_ADMIN_IDENTIFIER || !ORCHARD_ADMIN_PASSWORD) return null;
+export async function login(): Promise<OrchardToken | null> {
+  return loginWith({ allowCached: true });
+}
 
-  if (cachedToken && cachedToken.expiresAtMs > Date.now() + 60_000) {
+/** Service-account login. Env is read AT CALL TIME (2026-12-22): the
+ *  production build duplicates this module across Turbopack route graphs and
+ *  a module-load snapshot mis-read the credentials in one of them (observed
+ *  live: the diag graph's login succeeded while the review graph's returned
+ *  null in 3 ms). process.env reads inside the function body are evaluated
+ *  per call in every instance. */
+async function loginWith(opts: { allowCached: boolean }): Promise<OrchardToken | null> {
+  // Credentials are mandatory; never attempt an anonymous/partial login.
+  const identifier = process.env.ORCHARD_ADMIN_IDENTIFIER ?? "";
+  const password = process.env.ORCHARD_ADMIN_PASSWORD ?? "";
+  if (!identifier || !password) return null;
+
+  if (
+    opts.allowCached &&
+    cachedToken &&
+    cachedToken.expiresAtMs > Date.now() + 60_000
+  ) {
     return cachedToken;
   }
 
   if (!inFlightLogin) {
     inFlightLogin = (async () => {
       try {
-        const response = await fetch(`${ORCHARD_BASE}/api/auth/login`, {
+        const response = await fetch(`${orchardBase()}/api/auth/login`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            identifier: ORCHARD_ADMIN_IDENTIFIER,
-            password: ORCHARD_ADMIN_PASSWORD,
-          }),
+          body: JSON.stringify({ identifier, password }),
           cache: "no-store",
         });
         if (!response.ok) return null;
@@ -93,7 +110,7 @@ async function orchardGet<T>(
   try {
     const headers: Record<string, string> = {};
     if (token) headers.Authorization = `Bearer ${token}`;
-    const response = await fetch(`${ORCHARD_BASE}${path}`, {
+    const response = await fetch(`${orchardBase()}${path}`, {
       headers,
       cache: "no-store",
     });
@@ -155,7 +172,7 @@ export async function getOrchardAppointment(
   if (!token) return { ok: false, reason: "unreachable" };
   try {
     const response = await fetch(
-      `${ORCHARD_BASE}/api/appointments/${encodeURIComponent(appointmentId)}`,
+      `${orchardBase()}/api/appointments/${encodeURIComponent(appointmentId)}`,
       {
         headers: { Authorization: `Bearer ${token.accessToken}` },
         cache: "no-store",
@@ -183,35 +200,46 @@ export async function findCompletedVisitForPhone(
 ): Promise<
   { ok: true; appointmentId: string } | { ok: false; reason: "not-found" | "unreachable" }
 > {
-  const token = await login();
-  if (!token) return { ok: false, reason: "unreachable" };
-  // Clinic-scale bound: 20 pages x 100 = the first 2000 completed visits.
-  // A dental clinic does not approach this; the cap keeps a hostile caller
-  // from turning the eligibility probe into an unbounded backend scan.
-  const MAX_PAGES = 20;
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const data = await orchardGet<{
-      items?: Array<Record<string, unknown>>;
-      total?: number;
-    }>(
-      `/api/appointments/all?status=Completed&pageSize=100&page=${page}`,
-      token.accessToken
-    );
-    if (!data) return { ok: false, reason: "unreachable" };
-    const items = Array.isArray(data.items) ? data.items : [];
-    for (const item of items) {
-      const record = toRecord("", item);
-      if (normalizePhoneInput(record.patientPhone) === phone) {
-        return {
-          ok: true,
-          appointmentId: record.appointmentId || String(item.appointmentId ?? ""),
-        };
+  // First pass with the cached token; if the scan cannot even be reached,
+  // force ONE fresh login before giving up (a stale cached token from a
+  // pre-rehash boot must not permanently break eligibility).
+  for (const fresh of [false, true] as const) {
+    const token = await loginWith({ allowCached: !fresh });
+    if (!token) continue;
+    // Clinic-scale bound: 20 pages x 100 = the first 2000 completed visits.
+    // A dental clinic does not approach this; the cap keeps a hostile caller
+    // from turning the eligibility probe into an unbounded backend scan.
+    const MAX_PAGES = 20;
+    let transportFailed = false;
+    for (let page = 1; page <= MAX_PAGES; page++) {
+      const data = await orchardGet<{
+        items?: Array<Record<string, unknown>>;
+        total?: number;
+      }>(
+        `/api/appointments/all?status=Completed&pageSize=100&page=${page}`,
+        token.accessToken
+      );
+      if (!data) {
+        transportFailed = true;
+        break;
       }
+      const items = Array.isArray(data.items) ? data.items : [];
+      for (const item of items) {
+        const record = toRecord("", item);
+        if (normalizePhoneInput(record.patientPhone) === phone) {
+          return {
+            ok: true,
+            appointmentId:
+              record.appointmentId || String(item.appointmentId ?? ""),
+          };
+        }
+      }
+      const total = typeof data.total === "number" ? data.total : items.length;
+      if (items.length === 0 || page * 100 >= total) break;
     }
-    const total = typeof data.total === "number" ? data.total : items.length;
-    if (items.length === 0 || page * 100 >= total) break;
+    if (!transportFailed) return { ok: false, reason: "not-found" };
   }
-  return { ok: false, reason: "not-found" };
+  return { ok: false, reason: "unreachable" };
 }
 
 export interface OrchardSummary {
@@ -278,7 +306,7 @@ async function orchardSend<T>(
   }
 
   try {
-    const response = await fetch(`${ORCHARD_BASE}${path}`, {
+    const response = await fetch(`${orchardBase()}${path}`, {
       method,
       headers: {
         "Content-Type": "application/json",
@@ -313,7 +341,7 @@ async function orchardAuthGet<T>(path: string): Promise<{
   if (!token) return { status: 401, data: null };
 
   try {
-    const response = await fetch(`${ORCHARD_BASE}${path}`, {
+    const response = await fetch(`${orchardBase()}${path}`, {
       headers: { Authorization: `Bearer ${token.accessToken}` },
       cache: "no-store",
     });

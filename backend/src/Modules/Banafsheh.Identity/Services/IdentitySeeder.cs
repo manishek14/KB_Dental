@@ -164,6 +164,25 @@ public class IdentitySeeder : IModularTenantEvents
                 _logger.LogWarning(roleEx, "Administrator role not available yet for the admin account; will retry on next activation.");
             }
 
+            // STAFF API CONTRACT (2026-12-22): the setup recipe re-creates the
+            // "Administrator" role WITHOUT explicit permissions (the Orchard
+            // implicit all-permission grant does not apply to a re-created
+            // role), so the admin user held a role that authorizes NOTHING at
+            // the API layer — every staff JWT call (appointments all/single,
+            // support tickets, payment invoices, review eligibility) answered
+            // 403 and the Next service account degraded to "unreachable".
+            // The recipe's "Admin" role carries the explicit staff grants
+            // (ManageAppointments, ManageClinic, ManageSupportTickets,
+            // ManageBanafshehPayments) — add it idempotently here.
+            try
+            {
+                await _userManager.AddToRoleAsync(user, ClinicConstants.Roles.Admin);
+            }
+            catch (Exception roleEx)
+            {
+                _logger.LogWarning(roleEx, "Admin staff role not available yet for the admin account; will retry on next activation.");
+            }
+
             // The AutoSetup service account (site-admin) drives the content
             // sync (scripts/sync-content-to-orchard.mjs). The setup recipe
             // re-creates the Administrator role WITHOUT explicit permissions,
