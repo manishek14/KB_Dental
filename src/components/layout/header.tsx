@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { CalendarPlus, Menu, Phone, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Button as GlassButton } from "glisse";
 import { usePanelStore } from "@/lib/panel-store";
 import { Button } from "@/components/ui/button";
 import {
@@ -61,8 +62,16 @@ export function Header() {
           overlay ? "h-20" : "h-16"
         )}
       >
-        <Link href="/" aria-label={t("home")} className={cn(overlay && "text-white")}>
-          <Logo />
+        {/* Owner round 7 §2 — over the transparent hero the black mark is
+            unreadable on dark imagery, so the overlay state flips the whole
+            brand to the light tone (mark inverted + white wordmark); once
+            scrolled, the shared token-driven polarity applies. */}
+        <Link
+          href="/"
+          aria-label={t("home")}
+          className={cn(overlay && "text-white")}
+        >
+          <Logo tone={overlay ? "light" : "default"} />
         </Link>
 
         <nav
@@ -108,11 +117,12 @@ export function Header() {
         <div
           className={cn(
             "flex items-center gap-1.5",
-            // Owner §7 — every chip in the row (locale, phone, theme, menu)
-            // shares ONE glass language; over the hero the shared overlay
-            // state flips text to white in one place.
+            // Owner round 7 §1 — every chip in the row is the glisse glass
+            // Button (the locale trigger's own component), so geometry and
+            // surface are identical by construction. Over the hero the
+            // shared overlay state flips text to white in one place.
             overlay &&
-              "[&_button:not([role=menuitem])]:text-white [&_button:not([role=menuitem]):hover]:bg-white/15 [&_button:not([role=menuitem]):hover]:text-white [&_a.header-chip]:text-white [&_a.header-chip:hover]:bg-white/15 [&_a.header-chip:hover]:text-gold"
+              "[&_button:not([role=menuitem])]:text-white [&_button:not([role=menuitem]):hover]:bg-white/15 [&_button:not([role=menuitem]):hover]:text-white [&_a.lg-button]:text-white [&_a.lg-button:hover]:bg-white/15"
           )}
         >
           {/* Owner §7 — the locale trigger moves to the START side of the
@@ -131,16 +141,17 @@ export function Header() {
           >
             <LocaleSwitcher align="end" />
           </div>
-          {/* Owner round §3 — ONE contact affordance: a single tel: glass
-              chip at every width. The old desktop plain-number text link is
-              REMOVED (no visible digit string in the header bar); the chip
-              shares the exact .header-chip rim/hover/focus as the glisse
-              locale trigger, so no second chip style exists. The number
-              itself stays reachable via aria-label for screen readers. */}
+          {/* Owner round 7 §1 — ONE contact affordance: a single tel: chip
+              at every width, built from the glisse glass Button classes —
+              the exact element the locale trigger renders, so height (40px),
+              radius, rim and hover are shared with the reference chip. The
+              number stays reachable via aria-label for screen readers. */}
           <a
             href={`tel:${clinicContact.phoneE164}`}
             aria-label={tc("phoneValue")}
-            className="header-chip"
+            data-icon="only"
+            data-size="lg"
+            className="lg-glass lg-button"
           >
             <Phone className="size-5 text-gold" aria-hidden="true" />
           </a>
@@ -148,44 +159,46 @@ export function Header() {
               old solid-vs-glass pill mix is gone: same glass rim and hover
               as the locale trigger). */}
           <ThemeToggle chip />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => openPanel()}
-            aria-label={t("panel")}
-            className={cn(
-              // §5A: the patient-panel action is the header's primary
-              // identity CTA — refined GLASS pill (brand dark-green surface,
-              // gold rim, soft shadow) instead of the plain white outline,
-              // in BOTH the transparent-overlay and scrolled states. The
-              // glass look maps the theme-scoped --glass-* tokens directly
-              // as utilities (arbitrary values) so they win the cascade
-              // over the outline variant's bg/border utilities.
-              "hidden border border-[var(--glass-border)] bg-[var(--glass-bg)] font-bold backdrop-blur-md md:inline-flex",
-              "shadow-[var(--glass-shadow)] transition-[background-color,border-color,box-shadow] duration-200 ease-smooth",
-              "hover:border-gold/45 hover:bg-[var(--glass-bg-hover)] hover:shadow-gold active:scale-[0.97]",
-            )}
-          >
-            <UserRound className="me-0 size-4 text-gold xl:me-2" aria-hidden="true" />
-            {/* §5B: icon-only pill below xl (saves ~70px at 1024–1279 so
-                the nav, phone and controls fit without wrapping); full label
-                from xl up. aria-label keeps it accessible. */}
-            <span className="hidden xl:inline">{t("panel")}</span>
-          </Button>
+          {/* Owner round 7 §1 — the panel action joins the chip row as the
+              glisse glass Button (locale trigger's component): icon+label
+              pill from xl up, icon-only circle below — identical geometry,
+              rim and hover as the reference chip in both states. The glisse
+              Button is a <button>, so display utilities go on the wrappers
+              (the unlayered .lg-button display rule would defeat them). */}
+          <span className="hidden xl:inline-flex">
+            <GlassButton
+              onClick={() => openPanel()}
+              icon={
+                <UserRound className="size-5 text-gold" aria-hidden="true" />
+              }
+            >
+              {t("panel")}
+            </GlassButton>
+          </span>
+          <span className="xl:hidden">
+            <GlassButton
+              aria-label={t("panel")}
+              onClick={() => openPanel()}
+              icon={
+                <UserRound className="size-5 text-gold" aria-hidden="true" />
+              }
+            />
+          </span>
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
-              {/* Owner §7 — menu trigger joins the unified chip row (glass
-                  rim, 40px, same hover as the locale trigger) instead of the
-                  bare ghost button that read as a solid outlier. */}
+              {/* Owner round 7 §1 — menu trigger joins the glisse chip row:
+                  same glass Button element as the locale trigger instead of
+                  the .header-chip clone. Hamburger is MOBILE-ONLY — the real
+                  hiding is the unlayered media rule on [data-hide-desktop]
+                  in globals.css (the unlayered .lg-button display beats the
+                  layered lg:hidden utility, so the data attribute is the
+                  reliable switch); lg:hidden stays for semantics. */}
               <button
                 type="button"
-                // Owner §3 — hamburger is MOBILE-ONLY. The real hiding is
-                // the unlayered media rule on [data-hide-desktop]
-                // (globals.css): the unlayered .header-chip display beats
-                // the layered lg:hidden utility, so the data attribute is
-                // the reliable switch; lg:hidden stays for semantics.
                 data-hide-desktop=""
-                className="header-chip lg:hidden"
+                data-icon="only"
+                data-size="lg"
+                className="lg-glass lg-button lg:hidden"
                 aria-label={t("openMenu")}
               >
                 <Menu className="size-5" aria-hidden="true" />

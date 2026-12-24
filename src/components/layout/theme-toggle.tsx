@@ -4,6 +4,7 @@ import { Moon, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
+import { Button as GlassButton } from "glisse";
 import { Button } from "@/components/ui/button";
 
 const emptySubscribe = () => () => {};
@@ -17,24 +18,23 @@ export function ThemeToggle({ chip = false }: { chip?: boolean }) {
     () => false
   );
 
-  /* Owner §7 — `chip` renders the unified header chip (same 40px glass rim,
-     padding and hover as the glisse locale trigger, ONE visual language for
-     menu / theme / phone / locale). Admin/panel chrome keeps the ghost
-     Button look. */
+  /* Owner round 7 §1 — the chip IS the glisse glass Button now, the locale
+     trigger's own component: identical 40px height, full-circle radius, rim,
+     blur and hover come from the same .lg-glass/.lg-button rules instead of
+     a parallel .header-chip clone that could drift. */
   if (chip) {
     return (
-      <button
-        type="button"
-        className="header-chip"
+      <GlassButton
         aria-label={t("toggle")}
         onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      >
-        {mounted && theme === "light" ? (
-          <Sun className="size-5" aria-hidden="true" />
-        ) : (
-          <Moon className="size-5" aria-hidden="true" />
-        )}
-      </button>
+        icon={
+          mounted && theme === "light" ? (
+            <Sun className="size-5" aria-hidden="true" />
+          ) : (
+            <Moon className="size-5" aria-hidden="true" />
+          )
+        }
+      />
     );
   }
 

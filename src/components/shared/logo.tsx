@@ -14,10 +14,12 @@ import {
  * brand panel). `tone="light"` renders the text in white/gold for dark
  * surfaces.
  *
- * Owner §8: the mark comes from /public per src/lib/brand.ts. While the
- * final asset is pending, the shipped gradient tile (Sparkles) stays; once
- * LOGO_MARK_SRC is set, the real asset renders here automatically with the
- * Persian alt text «کلینیک دندانپزشکی بنفشه».
+ * Owner round 7 §2 — logo polarity by color scheme: the shipped mark asset
+ * is a solid black B-mark on transparency, so `tone="default"` keeps it dark
+ * on light chrome and inverts it to a light mark under [data-theme=dark];
+ * `tone="light"` (dark surfaces: hero overlay header, auth brand panel, the
+ * always-dark footer) inverts it unconditionally. Wordmark + gold subtitle
+ * stay readable on both via theme tokens / the explicit white tone.
  */
 export function Logo({
   className,
@@ -38,7 +40,10 @@ export function Logo({
             alt={LOGO_ALT}
             width={40}
             height={40}
-            className="size-10 object-contain"
+            className={cn(
+              "size-10 object-contain",
+              light ? "invert" : "dark:invert"
+            )}
             priority
           />
         </span>
