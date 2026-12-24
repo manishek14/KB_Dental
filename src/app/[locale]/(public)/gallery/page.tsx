@@ -53,6 +53,11 @@ export default async function GalleryPage({
     description: pickLocalized(row, "desc", locale),
     categoryKey: row.categoryKey,
     image: row.image,
+    // Owner round 7 §7/§10 — media mode fields for the public grid.
+    beforeImage: row.beforeImage || undefined,
+    afterImage: row.afterImage || undefined,
+    isVideo: row.isVideo,
+    videoUrl: row.isVideo && row.videoUrl ? row.videoUrl : undefined,
   }));
 
   return (

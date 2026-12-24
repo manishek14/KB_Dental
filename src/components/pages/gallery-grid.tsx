@@ -13,6 +13,11 @@ export type GalleryItemView = {
   description: string;
   categoryKey: string;
   image: string;
+  // Owner round 7 §7/§10 — sample media mode surfaced on the public grid.
+  beforeImage?: string;
+  afterImage?: string;
+  isVideo?: boolean;
+  videoUrl?: string;
 };
 
 export function GalleryGrid({ items }: { items: GalleryItemView[] }) {
@@ -72,20 +77,39 @@ export function GalleryGrid({ items }: { items: GalleryItemView[] }) {
               className="group relative overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/50 hover:shadow-gold-lg"
             >
               <div className="relative aspect-[4/3] overflow-hidden">
-                <Image
-                  src={item.image}
-                  alt={item.title}
-                  fill
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                  className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
-                />
+                {item.isVideo && item.videoUrl ? (
+                  /* Owner round 7 §10 — video samples render a quiet inline
+                     player on the grid card (sound off until opened). */
+                  <video
+                    src={item.videoUrl}
+                    poster={item.afterImage || item.image}
+                    muted
+                    playsInline
+                    preload="metadata"
+                    controls
+                    className="size-full bg-black object-cover"
+                  />
+                ) : (
+                  <Image
+                    src={item.image}
+                    alt={item.title}
+                    fill
+                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                    className="object-cover transition-transform duration-300 ease-smooth group-hover:scale-105"
+                  />
+                )}
                 <div
                   aria-hidden="true"
-                  className="absolute inset-0 bg-linear-to-t from-primary-dark/95 via-primary-dark/30 to-transparent"
+                  className="pointer-events-none absolute inset-0 bg-linear-to-t from-primary-dark/95 via-primary-dark/30 to-transparent"
                 />
                 <span className="absolute start-4 top-4 rounded-full border border-gold/40 bg-black/40 px-3 py-1 text-[11px] font-semibold text-gold backdrop-blur-sm">
                   {t(`categories.${item.categoryKey}`)}
                 </span>
+                {item.beforeImage && item.afterImage ? (
+                  <span className="absolute end-4 top-4 rounded-full border border-white/30 bg-black/40 px-3 py-1 text-[11px] font-semibold text-white backdrop-blur-sm">
+                    {t("beforeAfterBadge")}
+                  </span>
+                ) : null}
                 <div className="absolute inset-x-4 bottom-4 flex flex-col gap-1.5">
                   <h3 className="text-lg font-extrabold text-white drop-shadow-sm">
                     {item.title}

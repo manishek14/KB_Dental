@@ -4,13 +4,14 @@ import { HeroSlider, type HeroSlide } from "@/components/home/hero-slider";
 import { ServicesSection } from "@/components/home/services-section";
 import { AboutSection } from "@/components/home/about-section";
 import { DoctorsSection } from "@/components/home/doctors-section";
-import { BeforeAfterSection } from "@/components/home/before-after-section";
+import { GalleryShowcase } from "@/components/home/gallery-showcase";
 import { TestimonialsSlider } from "@/components/home/testimonials-section";
 import { NewsSection } from "@/components/home/news-section";
 import { FinalCtaSection } from "@/components/home/final-cta-section";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { db, dbReadSafe } from "@/lib/db";
+import { pickLocalized } from "@/lib/utils/localize";
 
 /**
  * Streaming placeholder for the async home sections. The section shells are
@@ -34,6 +35,32 @@ function SectionFallback() {
       </div>
     </div>
   );
+}
+
+/**
+ * Owner round 7 §10 — home portfolio section now feeds the AUTO-ROTATING
+ * gallery showcase from the SAME content store the /gallery page reads
+ * (admin §7 samples: before/after pairs + video mode). Fail-soft: an empty
+ * or degraded store falls back to the showcase's static cases.
+ */
+async function PortfolioSection({ locale }: { locale: string }) {
+  const rows = await dbReadSafe(
+    () =>
+      db.contentGallery.findMany({
+        where: { published: true },
+        orderBy: { order: "asc" },
+      }),
+    []
+  );
+  const items = rows.map((row) => ({
+    id: row.id,
+    title: pickLocalized(row, "title", locale),
+    description: pickLocalized(row, "desc", locale),
+    before: row.beforeImage || undefined,
+    after: row.afterImage || row.image || undefined,
+    videoUrl: row.isVideo && row.videoUrl ? row.videoUrl : undefined,
+  }));
+  return <GalleryShowcase items={items} />;
 }
 
 export default async function HomePage({
@@ -113,7 +140,9 @@ export default async function HomePage({
             />
           </Reveal>
           <Reveal delay={120}>
-            <BeforeAfterSection />
+            <Suspense fallback={<SectionFallback />}>
+              <PortfolioSection locale={locale} />
+            </Suspense>
           </Reveal>
         </div>
       </section>

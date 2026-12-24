@@ -9,8 +9,12 @@ import { cn } from "@/lib/utils";
 /**
  * Draggable before/after image comparison slider.
  * The handle can be moved with pointer, touch and keyboard.
+ *
+ * Owner round 7 §10 — exported so the auto-rotating gallery showcase
+ * (gallery-showcase.tsx) reuses the exact same compare interaction for its
+ * still slides.
  */
-function CompareSlider({
+export function CompareSlider({
   beforeSrc,
   afterSrc,
   alt,
