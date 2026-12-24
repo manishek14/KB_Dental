@@ -27,12 +27,17 @@ export const dynamic = "force-dynamic";
  */
 
 const subscribeSchema = z.object({
+  // Owner round 7 §12 — standard Latin email only (mirrors the client
+  // pattern; Arabic-script letters cannot match, so a Persian-looking
+  // address is rejected server-side too).
   email: z
     .string()
     .trim()
     .min(3)
     .max(120)
-    .regex(/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/),
+    .regex(
+      /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/,
+    ),
 });
 
 /** Anti-abuse: 5 attempts / 10 minutes per client IP. */

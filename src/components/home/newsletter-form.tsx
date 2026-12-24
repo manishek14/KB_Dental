@@ -8,7 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+/* Owner round 7 §12 — STANDARD LATIN EMAIL ONLY. The previous pattern
+   accepted ANY non-@/whitespace characters, so a Persian-looking address
+   pasted from a Persian keyboard enabled «عضویت». The allow-list below is
+   the standard Latin email shape (Arabic-script letters simply cannot
+   match), and the server route mirrors it. */
+const EMAIL_PATTERN = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
 
 /**
  * Newsletter form (audit §5):
