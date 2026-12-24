@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { db, dbReadSafe } from "@/lib/db";
 import { sha256Hex, verifyReviewToken } from "@/lib/review-token";
+import { getStaffAppointment } from "@/lib/api/staff-appointments";
 import { ReviewForm } from "@/components/pages/review-form";
 import { ReviewTokenErrorCard } from "@/components/pages/review-token-error";
 
