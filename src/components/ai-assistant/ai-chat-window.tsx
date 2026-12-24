@@ -105,6 +105,7 @@ export function AiChatWindow({
   useEffect(() => {
     if (!isOpen) return;
     const vv = window.visualViewport;
+    if (!vv) return; // ancient runtime — no visual viewport API
     const update = () => {
       const delta = Math.max(
         0,

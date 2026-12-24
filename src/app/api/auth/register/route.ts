@@ -118,7 +118,14 @@ export async function POST(request: Request) {
       });
     } else {
       await db.panelPatient.create({
-        data: { fullName, phone, email: email ?? "", nationalId },
+        data: {
+          fullName,
+          phone,
+          email: email ?? "",
+          nationalId,
+          // clinic-managed extras start empty; the panel profile shows them
+          birthDate: "",
+        },
       });
     }
   } catch (persistError) {
