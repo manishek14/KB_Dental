@@ -52,7 +52,11 @@ export function Footer() {
         <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
           {/* Brand */}
           <div className="flex flex-col gap-4">
-            <Logo />
+            {/* Owner round 7 §2 — the footer is an always-dark surface
+                (bg-primary-dark + on-dark-surface) in BOTH themes, so the
+                brand renders in the light tone: inverted mark + white
+                wordmark, matching the token-scoped light text around it. */}
+            <Logo tone="light" />
             <p className="text-sm leading-relaxed text-muted-foreground">
               {t("aboutText")}
             </p>
@@ -131,6 +135,35 @@ export function Footer() {
                 <span>{t("hoursValue")}</span>
               </li>
             </ul>
+
+            {/* Owner round 7 §13 — Neshan location map (NOT Google). The
+                image is served by the server-only proxy /api/map/static
+                (NESHAN_API_KEY stays server-side in sms.env; the browser
+                sees only lat/lng/zoom/size). The proxy itself degrades to a
+                styled glass pin placeholder when the static API rejects, so
+                this card can never render broken. Clicking the card — and
+                the «مسیریابی» chip — opens the clinic on Neshan, reusing the
+                contact page's deep-link pattern. */}
+            <a
+              href={`https://neshan.org/maps/search/${encodeURIComponent(clinicContact.mapsQuery)}`}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t("mapRoute")}
+              className="group mt-4 block overflow-hidden rounded-card border border-gold/25 bg-primary/40 shadow-[var(--glass-shadow)] transition-[border-color,box-shadow] duration-300 hover:border-gold/50 hover:shadow-gold"
+            >
+              <img
+                src={`/api/map/static?lat=${clinicContact.lat}&lng=${clinicContact.lng}&zoom=15&width=560&height=280`}
+                alt={t("mapAlt")}
+                width={560}
+                height={280}
+                loading="lazy"
+                className="h-40 w-full object-cover transition-transform duration-500 ease-smooth group-hover:scale-[1.03]"
+              />
+              <span className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-gold">
+                <MapPin className="size-4" aria-hidden="true" />
+                {t("mapRoute")}
+              </span>
+            </a>
           </div>
         </div>
 

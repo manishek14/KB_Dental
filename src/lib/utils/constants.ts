@@ -100,6 +100,14 @@ export const clinicContact = {
   addressFa: "مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
   /** Google Maps search query — use the real Mashhad area, never "Tehran". */
   mapsQuery: "Mashhad, Faramarz Abbasi, Banafsheh Dental Clinic",
+  /**
+   * Owner round 7 §13 — clinic coordinates, geocoded ONCE from the published
+   * Persian address through the Neshan web-service geocoder (verified
+   * 2026-12-24 → 36.332379, 59.549777) and hardcoded per the owner's map
+   * instruction; the footer map proxy serves from these constants.
+   */
+  lat: 36.332379,
+  lng: 59.549777,
   /** Opening hours (display string, fa). */
   hoursFa: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 } as const;

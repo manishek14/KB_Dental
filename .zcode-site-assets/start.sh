@@ -107,6 +107,7 @@ if [ -f "$PWD/sms.env" ]; then
                   Banafsheh__Seeding__AdminPassword \
                   Banafsheh__Seeding__TestAccounts \
                   OPENROUTER_API_KEY \
+                  NESHAN_API_KEY \
                   OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword \
                   ORCHARD_ADMIN_PASSWORD \
                   ORCHARD_ADMIN_IDENTIFIER \

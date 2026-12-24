@@ -151,7 +151,11 @@
           "title": "Fixed orthodontics & alignment",
           "description": "Crowding and spacing corrected within 18 months using tooth-colored ceramic brackets."
         }
-      ]
+      ],
+      "videoBadge": "Video",
+      "prevCase": "Previous case",
+      "nextCase": "Next case",
+      "goToCase": "Show case {n}"
     },
     "testimonials": {
       "eyebrow": "Patient reviews",
@@ -465,7 +469,8 @@
         "restorative": "Restorative & prosthetics"
       },
       "empty": "No cases have been published in this category.",
-      "note": "To protect our patients' privacy, images are published only with written consent and without any identifying details."
+      "note": "To protect our patients' privacy, images are published only with written consent and without any identifying details.",
+      "beforeAfterBadge": "Before / after"
     },
     "news": {
       "title": "News & articles",
@@ -746,7 +751,47 @@
       "translateRate": "Too many translation requests; please try again a bit later.",
       "translateNoKey": "Translation service is not configured (no API key).",
       "mediaTitle": "News images (cover & gallery)",
-      "mediaHint": "The first image becomes the primary cover; the rest appear in order in the gallery slider on the news page. Drag images to reorder."
+      "mediaHint": "The first image becomes the primary cover; the rest appear in order in the gallery slider on the news page. Drag images to reorder.",
+      "iconNames": {
+        "Activity": "General treatments",
+        "Baby": "Pediatric dentistry",
+        "Gem": "Cosmetics & veneers",
+        "HeartPulse": "Oral health",
+        "ScanLine": "Imaging & radiology",
+        "ShieldCheck": "Prevention & fluoride",
+        "Smile": "Orthodontics & smile",
+        "Sparkles": "Whitening & shine",
+        "Stethoscope": "Exam & consultation",
+        "Syringe": "Root canal"
+      },
+      "iconHint": "Icon shown for this service on the services page and the booking form.",
+      "categoryHint": "Display category; the related page's filters read this value.",
+      "durationHint": "Session length in minutes. Optional — leave empty to use the default.",
+      "priceHint": "Price in toman. Optional — empty means \"ask in clinic\".",
+      "orderHint": "Display order; smaller numbers appear first.",
+      "subSpecialtyHint": "Sub-specialty or advanced training, one short line. Optional.",
+      "experienceHint": "Years of experience as a number. Optional.",
+      "visitPriceHint": "Visit fee in toman. Optional.",
+      "titleHint": "Title in this language; required in all three languages.",
+      "descriptionHint": "Short description (1–2 sentences) in this language.",
+      "nameHint": "Doctor's name in this language; required in all three languages.",
+      "specialtyHint": "Primary specialty in this language.",
+      "bioHint": "Short bio in this language (2–3 sentences).",
+      "excerptHint": "News-card excerpt in this language.",
+      "bodyHint": "Full news body in this language.",
+      "beforeImage": "Before-treatment image",
+      "afterImage": "After-treatment image",
+      "videoToggle": "Is this sample a video?",
+      "videoToggleHint": "On = upload a video; before/after not required — explained inside the video.",
+      "videoFile": "Video file",
+      "confirmSaveTitle": "Save these changes?",
+      "confirmSaveBody": "After confirming, the changes are saved and go live immediately.",
+      "confirmYes": "Yes, save",
+      "confirmNo": "Cancel",
+      "unsavedTitle": "Are you sure?",
+      "unsavedBody": "Unsaved changes will be lost.",
+      "unsavedLeave": "Leave without saving",
+      "unsavedStay": "Stay on this page"
     },
     "messages": {
       "title": "Contact messages",
@@ -787,7 +832,9 @@
     "adminPanel": "Admin panel",
     "rights": "All rights reserved for Banafsheh Dental Clinic.",
     "newsletterUnavailable": "The newsletter service is not connected to storage yet; nothing was saved.",
-    "newsletterRateLimited": "Too many attempts in a short window; please try again a bit later."
+    "newsletterRateLimited": "Too many attempts in a short window; please try again a bit later.",
+    "mapRoute": "Directions on Neshan",
+    "mapAlt": "Banafsheh Dental Clinic location map on Neshan"
   },
   "errors": {
     "notFoundTitle": "Page not found",
@@ -1080,7 +1127,9 @@
       "resendIn": "Resend available in {seconds}s",
       "success": "Your account has been created!",
       "haveAccount": "Already registered?",
-      "goToLogin": "Sign in"
+      "goToLogin": "Sign in",
+      "nationalId": "National ID",
+      "nationalIdHint": "10 digits, no dashes; Persian digits are accepted."
     },
     "errors": {
       "AUTH_IDENTIFIER_REQUIRED": "Email or mobile number is required.",
@@ -1113,7 +1162,8 @@
       "SMS_API_KEY_INVALID": "Error: invalid api-key",
       "SMS_SEND_FAILED": "SMS delivery failed. Please try again.",
       "SMS_NOT_CONFIGURED": "SMS is not configured. Please contact support.",
-      "AUTH_BACKEND_UNAVAILABLE": "Service unavailable. Please try again shortly."
+      "AUTH_BACKEND_UNAVAILABLE": "Service unavailable. Please try again shortly.",
+      "AUTH_INVALID_NATIONAL_ID": "The national ID must be a valid 10-digit number."
     }
   },
   "doctors": {
