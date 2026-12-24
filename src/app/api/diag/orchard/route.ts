@@ -53,7 +53,6 @@ export async function GET() {
     soState = "missing";
   }
 
-  const returned: Record<string, unknown> = {};
   let orchardHttp = "unreachable";
   try {
     const base = (process.env.ORCHARD_BASE_URL || "http://127.0.0.1:3005/orchard").replace(
@@ -68,17 +67,8 @@ export async function GET() {
     orchardHttp = `error: ${String(e).slice(0, 120)}`;
   }
 
-  try {
-    const { debugFindCompletedVisit } = await import("@/lib/orchard");
-    const trace = await debugFindCompletedVisit("09120000099");
-    Object.assign(returned, trace);
-  } catch (e) {
-    returned.probeThrew = String(e).slice(0, 160);
-  }
-
   return NextResponse.json({
     ok: true,
-    ...returned,
     exeState,
     sqliteSo: soState,
     icuFiles,
