@@ -2,9 +2,12 @@ using Banafsheh.Identity.Indexes;
 using Banafsheh.Identity.Services;
 using Banafsheh.Shared;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
+using OrchardCore.Users;
 using OrchardCore.Data;
 using OrchardCore.Modules;
 using OrchardCore.Data.Migration;
@@ -84,6 +87,63 @@ public class ConfigureBanafshehJwtOptions : Microsoft.Extensions.Options.IConfig
             ClockSkew = TimeSpan.FromMinutes(1),
             RoleClaimType = ClaimTypes.Role,
             NameClaimType = ClaimTypes.NameIdentifier,
+        };
+
+        // -------------------------------------------------------------------
+        // JWT principals carry ONLY the token's claims — Orchard's permission
+        // system (OrchardCore.Security PermissionHandler + OrchardCore.Roles
+        // RolesPermissionsHandler, decompiled 2.1.0) grants an authorization
+        // requirement exclusively from "Permission"-type claims on the
+        // request principal, and those claims are attached ONLY by
+        // RoleClaimsProvider, which runs inside the cookie sign-in claims
+        // factory. A raw bearer token therefore authenticated fine but failed
+        // EVERY permission check (staff API 302->403) regardless of the
+        // account's roles — the root cause of the review-eligibility 502s.
+        // Fix: after token validation, resolve the Orchard user and merge in
+        // the SAME claims principal the cookie flow would have produced
+        // (roles + permission claims + SiteOwner), so authorization behaves
+        // identically for bearer and cookie principals. Enrichment failures
+        // degrade to the pre-fix behavior (authenticated, unprivileged) —
+        // never to an authentication bypass.
+        // -------------------------------------------------------------------
+        options.Events ??= new JwtBearerEvents();
+        options.Events.OnTokenValidated += async context =>
+        {
+            try
+            {
+                var principal = context.Principal;
+                if (principal?.Identity?.IsAuthenticated != true) return;
+
+                var userId = principal.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrWhiteSpace(userId)) return;
+
+                var services = context.HttpContext.RequestServices;
+                var userManager = services.GetRequiredService<UserManager<IUser>>();
+                var user = await userManager.FindByIdAsync(userId);
+                if (user is null) return;
+
+                // A disabled account must not regain permissions through a
+                // still-valid token (SignInManager enforces this for cookies).
+                if (user is global::OrchardCore.Users.Models.User orchardUser
+                    && !orchardUser.IsEnabled) return;
+
+                var claimsFactory = services
+                    .GetRequiredService<IUserClaimsPrincipalFactory<IUser>>();
+                var enriched = await claimsFactory.CreateAsync(user);
+                var identity = enriched.Identities.FirstOrDefault(i => i.IsAuthenticated);
+                if (identity is null) return;
+
+                principal.AddIdentity(identity);
+            }
+            catch (Exception ex)
+            {
+                // Enrichment is an authorization enabler, not a gate: log and
+                // let the request continue with the plain token claims.
+                context.HttpContext.RequestServices
+                    .GetRequiredService<ILoggerFactory>()
+                    .CreateLogger("Banafsheh.JwtClaims")
+                    .LogWarning(ex, "JWT claims enrichment failed for one request");
+            }
         };
     }
 
