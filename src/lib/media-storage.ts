@@ -33,6 +33,9 @@ const EXT_BY_MIME: Record<string, string> = {
   "image/gif": ".gif",
   "image/avif": ".avif",
   "image/svg+xml": ".svg",
+  // Owner round 7 §7 — portfolio video samples (gallery video mode).
+  "video/mp4": ".mp4",
+  "video/webm": ".webm",
 };
 
 const MIME_BY_EXT: Record<string, string> = {
@@ -55,6 +58,6 @@ export function mimeForFilename(filename: string): string | null {
 }
 
 /** Owner-configurable per-file ceiling: 8 MB is plenty for editorial photos. */
-export const MEDIA_MAX_BYTES = 8 * 1024 * 1024;
+export const MEDIA_MAX_BYTES = 64 * 1024 * 1024; // stills + short mp4 samples (§7)
 
 export const MEDIA_ACCEPTED_MIMES = Object.keys(EXT_BY_MIME);

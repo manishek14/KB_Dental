@@ -212,7 +212,17 @@ model ContentGallery {
   descEn      String
   descAr      String
   categoryKey String   @default("cosmetic") // cosmetic | orthodontics | implant | restorative
+  // Owner round 7 §7 — portfolio sample media modes:
+  //   still (default): exactly TWO images (beforeImage + afterImage);
+  //   `image` stays the AFTER/cover mirror so every existing card reader
+  //   (gallery grid, home section) keeps working unchanged.
+  //   video (isVideo): videoUrl carries the sample video; the clinician
+  //   explains the before/after inside it — before/after not required.
   image       String   @default("/images/case-after-1.png")
+  beforeImage String   @default("")
+  afterImage  String   @default("")
+  isVideo     Boolean  @default(false)
+  videoUrl    String   @default("")
   order       Int      @default(0)
   published   Boolean  @default(true)
   createdAt   DateTime @default(now())

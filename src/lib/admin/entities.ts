@@ -88,6 +88,13 @@ const galleryCreateSchema = z.object({
   descAr: z.string().min(1),
   categoryKey: z.enum(["cosmetic", "orthodontics", "implant", "restorative"]),
   image: z.string().min(1).max(200),
+  // Owner round 7 §7 — portfolio sample media modes. The EDITOR enforces
+  // the exact contract (still = two images; video = videoUrl); the server
+  // keeps shape checks so junk can never reach the DB columns.
+  beforeImage: z.string().max(200).default(""),
+  afterImage: z.string().max(200).default(""),
+  isVideo: publishedField.default(false),
+  videoUrl: z.string().max(400).default(""),
   order: orderField.default(0),
   published: publishedField.default(true),
 });

@@ -13,7 +13,6 @@ import gregorian from "react-date-object/calendars/gregorian";
 import gregorian_en from "react-date-object/locales/gregorian_en";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
-import { Link } from "@/i18n/navigation";
 import type { OrchardLinkableUser } from "@/lib/orchard";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,6 +21,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IosSwitch } from "@/components/ui/ios-switch";
@@ -202,6 +211,12 @@ const createDefaults: Record<EditorEntity, Record<string, unknown>> = {
     descAr: "",
     categoryKey: "cosmetic",
     image: "/images/case-after-1.png",
+    // Owner round 7 §7 — still mode (default): exactly TWO images
+    // (before/after); video mode carries videoUrl instead.
+    beforeImage: "",
+    afterImage: "",
+    isVideo: false,
+    videoUrl: "",
     order: 0,
     published: true,
   },
@@ -330,12 +345,22 @@ export function ContentEditor({
     }
     if (config.slug) required.push("slug");
     if (config.image) required.push("image");
+    // Owner round 7 §7 — the gallery sample needs EXACTLY its mode's media:
+    // still mode = both before/after images; video mode = the video itself.
+    // Services keep duration/price OPTIONAL (empty → null/0 payload).
+    if (entity === "gallery") {
+      if (values.isVideo) {
+        required.push("videoUrl");
+      } else {
+        required.push("beforeImage", "afterImage");
+      }
+    }
     return required.some(
       (key) =>
         typeof values[key] !== "string" ||
         (values[key] as string).trim().length === 0
     );
-  }, [config, values]);
+  }, [config, values, entity]);
 
   /** Owner round §2 — per-field invalid flag for the inline error under
       each required input (localized text fields + slug). Image validity
@@ -346,6 +371,16 @@ export function ContentEditor({
       (values[key] as string).trim().length === 0);
 
   const isClinicEntity = entity === "services" || entity === "doctors";
+
+  /** Owner round 7 §5a — icon option label by UI locale (falls back to the
+      raw name when a translation is missing, never an error). */
+  const iconLabel = (name: string) => {
+    try {
+      return t(`iconNames.${name}`);
+    } catch {
+      return name;
+    }
+  };
 
   // Owner §6 — ordered news media (first = cover). Stored as a JSON string
   // in imagesJson; the picker edits the parsed list, save re-serializes.
@@ -366,6 +401,79 @@ export function ContentEditor({
     // Cover stays mirrored into `image` so every existing card reader
     // (home news section, grid, related posts) keeps working unchanged.
     if (urls.length) setValue("image", urls[0]);
+  };
+
+  /* Owner round 7 §6 — doctor image becomes the news-style media picker
+     (upload + library). EXACTLY ONE image: a 1-slot picker whose first
+     entry is the doctor's photo. */
+  const doctorImage = useMemo(
+    () => (entity === "doctors" && values.image ? [String(values.image)] : []),
+    [entity, values.image]
+  );
+  const setDoctorImage = (urls: string[]) => {
+    setValue("image", urls[0] ?? "");
+  };
+
+  // Owner round 7 §7 — gallery still/video slots through the same picker.
+  const beforeImages = useMemo(
+    () =>
+      entity === "gallery" && values.beforeImage
+        ? [String(values.beforeImage)]
+        : [],
+    [entity, values.beforeImage]
+  );
+  const afterImages = useMemo(
+    () =>
+      entity === "gallery" && values.afterImage
+        ? [String(values.afterImage)]
+        : [],
+    [entity, values.afterImage]
+  );
+  const videoFiles = useMemo(
+    () =>
+      entity === "gallery" && values.videoUrl ? [String(values.videoUrl)] : [],
+    [entity, values.videoUrl]
+  );
+
+  /* Owner round 7 §6 — unsaved-changes guard. `dirty` = any deviation from
+     the item's initial snapshot; intercepts (a) browser unload and (b) the
+     editor's own leave links behind a confirm modal. The snapshot lives in
+     STATE (not a ref) so render-time comparison never touches refs. */
+  const [initialSnapshot, setInitialSnapshot] = useState(() =>
+    JSON.stringify(normalizeInitial(entity, initial ?? {}))
+  );
+  const dirty = useMemo(
+    () => JSON.stringify(values) !== initialSnapshot,
+    [values, initialSnapshot]
+  );
+  const [leaveGuardOpen, setLeaveGuardOpen] = useState(false);
+  const pendingLeaveRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty]);
+
+  /** Guarded leave: confirm → run the pending navigation; cancel → stay. */
+  const requestLeave = (navigate: () => void) => {
+    if (!dirty) {
+      navigate();
+      return;
+    }
+    pendingLeaveRef.current = navigate;
+    setLeaveGuardOpen(true);
+  };
+
+  const confirmLeave = () => {
+    setLeaveGuardOpen(false);
+    const navigate = pendingLeaveRef.current;
+    pendingLeaveRef.current = null;
+    navigate?.();
   };
 
   /**
@@ -483,11 +591,18 @@ export function ContentEditor({
     };
   }
 
-  async function onSave() {
-    if (missing) {
-      toast.error(t("saveFailed"));
+  /** Owner round 7 §6 — TWO-STEP SAVE: the Save button opens the center
+      confirm modal; only «بله، ذخیره کن» performs the write. The saving ref
+      gate below makes rapid double confirms harmless. */
+  const [saveConfirmOpen, setSaveConfirmOpen] = useState(false);
+  const savingRef = useRef(false);
+
+  async function performSave() {
+    if (missing || savingRef.current) {
+      if (missing) toast.error(t("saveFailed"));
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     try {
       const payload: Record<string, unknown> = isClinicEntity
@@ -508,6 +623,14 @@ export function ContentEditor({
             : undefined;
           if (newsImages.length) payload.image = newsImages[0];
         }
+        if (entity === "gallery") {
+          // Owner round 7 §7 — still mode mirrors the AFTER image into the
+          // cover column (card readers keep working); video mode keeps the
+          // stored cover untouched.
+          if (!values.isVideo && values.afterImage) {
+            payload.image = values.afterImage;
+          }
+        }
       }
       // Clinic entities go through the Orchard-backed proxy; news/gallery
       // keep the local Prisma-backed generic endpoints.
@@ -525,12 +648,14 @@ export function ContentEditor({
       });
       if (!response.ok) throw new Error(`Status ${response.status}`);
       toast.success(t("savedToast"));
+      setInitialSnapshot(JSON.stringify(values)); // saved baseline
       router.push(`/${locale}/admin/${entity}`);
       router.refresh();
     } catch {
       toast.error(t("saveFailed"));
     } finally {
       setSaving(false);
+      savingRef.current = false;
     }
   }
 
@@ -580,6 +705,9 @@ export function ContentEditor({
           {config.icon ? (
             <div className="flex flex-col gap-2">
               <Label htmlFor="editor-icon">{t("icon")}</Label>
+              {/* Owner round 7 §5a — icon option labels follow the UI locale
+                  (fa → Persian, en → English, ar → Arabic); the stored value
+                  stays the icon name. */}
               <Select
                 value={String(values.icon ?? "Sparkles")}
                 onValueChange={(v) => setValue("icon", v)}
@@ -590,7 +718,7 @@ export function ContentEditor({
                       name={String(values.icon ?? "Sparkles")}
                       className="size-4 text-gold"
                     />
-                    {String(values.icon)}
+                    {iconLabel(String(values.icon))}
                   </span>
                 </SelectTrigger>
                 <SelectContent>
@@ -598,12 +726,13 @@ export function ContentEditor({
                     <SelectItem key={name} value={name}>
                       <span className="flex items-center gap-2">
                         <ServiceIcon name={name} className="size-4 text-gold" />
-                        {name}
+                        {iconLabel(name)}
                       </span>
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">{t("iconHint")}</p>
             </div>
           ) : null}
 
@@ -629,6 +758,7 @@ export function ContentEditor({
                   ))}
                 </SelectContent>
               </Select>
+              <p className="text-xs text-muted-foreground">{t("categoryHint")}</p>
             </div>
           ) : null}
 
@@ -644,6 +774,9 @@ export function ContentEditor({
                 value={String(values.durationMin ?? "")}
                 onChange={(e) => setValue("durationMin", e.target.value)}
               />
+              {/* Owner round 7 §5b/§5d — helper under EVERY field; empty is
+                  a valid state (optional) and still saves. */}
+              <p className="text-xs text-muted-foreground">{t("durationHint")}</p>
             </div>
           ) : null}
 
@@ -659,6 +792,7 @@ export function ContentEditor({
                 value={String(values.price ?? "")}
                 onChange={(e) => setValue("price", e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">{t("priceHint")}</p>
             </div>
           ) : null}
 
@@ -671,6 +805,7 @@ export function ContentEditor({
                 value={String(values.subSpecialty ?? "")}
                 onChange={(e) => setValue("subSpecialty", e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">{t("subSpecialtyHint")}</p>
             </div>
           ) : null}
 
@@ -686,6 +821,7 @@ export function ContentEditor({
                 value={String(values.experienceYears ?? "")}
                 onChange={(e) => setValue("experienceYears", e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">{t("experienceHint")}</p>
             </div>
           ) : null}
 
@@ -701,6 +837,7 @@ export function ContentEditor({
                 value={String(values.pricePerVisit ?? "")}
                 onChange={(e) => setValue("pricePerVisit", e.target.value)}
               />
+              <p className="text-xs text-muted-foreground">{t("visitPriceHint")}</p>
             </div>
           ) : null}
 
@@ -727,6 +864,7 @@ export function ContentEditor({
                 value={String(values.order ?? 0)}
                 onChange={(e) => setValue("order", e.target.value || 0)}
               />
+              <p className="text-xs text-muted-foreground">{t("orderHint")}</p>
             </div>
           ) : null}
 
@@ -755,6 +893,25 @@ export function ContentEditor({
                   replaces the old path dropdown for news. */}
               <NewsMediaPicker value={newsImages} onChange={setNewsImages} />
               <p className="text-xs text-muted-foreground">{t("mediaHint")}</p>
+            </div>
+          ) : config.image && entity === "doctors" ? (
+            <div className="flex flex-col gap-2 sm:col-span-2">
+              <Label htmlFor="editor-image">{t("image")}</Label>
+              {/* Owner round 7 §6b — news-style media picker (upload +
+                  library) replaces the path-only dropdown. EXACTLY ONE image:
+                  a 1-slot picker; save stays blocked while it is empty. */}
+              <NewsMediaPicker
+                value={doctorImage}
+                onChange={setDoctorImage}
+                max={1}
+              />
+              {doctorImage.length === 0 ? (
+                <p role="alert" className="text-xs font-semibold text-destructive">
+                  {t("fieldRequired")}
+                </p>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t("imageHint")}</p>
+              )}
             </div>
           ) : config.image ? (
             <div className="flex flex-col gap-2 sm:col-span-2">
@@ -786,6 +943,72 @@ export function ContentEditor({
                 </div>
               </div>
               <p className="text-xs text-muted-foreground">{t("imageHint")}</p>
+            </div>
+          ) : null}
+
+          {/* Owner round 7 §7 — gallery sample media. Still mode (default):
+              TWO required image slots (before / after) through the news-style
+              picker. Video mode: one video upload; before/after not required
+              (the clinician explains them inside the video). */}
+          {entity === "gallery" ? (
+            <div className="flex flex-col gap-4 rounded-input border border-border bg-muted/40 p-4 sm:col-span-2">
+              <div className="flex items-center gap-3">
+                <IosSwitch
+                  checked={Boolean(values.isVideo)}
+                  onCheckedChange={(v) => setValue("isVideo", v)}
+                  ariaLabel={t("videoToggle")}
+                />
+                <div className="flex flex-col gap-0.5">
+                  <Label htmlFor="editor-isVideo">{t("videoToggle")}</Label>
+                  <p className="text-xs text-muted-foreground">{t("videoToggleHint")}</p>
+                </div>
+              </div>
+
+              {values.isVideo ? (
+                <div className="flex flex-col gap-2">
+                  <Label htmlFor="editor-video">{t("videoFile")}</Label>
+                  <NewsMediaPicker
+                    value={videoFiles}
+                    onChange={(urls) => setValue("videoUrl", urls[0] ?? "")}
+                    accept="video"
+                    max={1}
+                  />
+                  {videoFiles.length === 0 ? (
+                    <p role="alert" className="text-xs font-semibold text-destructive">
+                      {t("fieldRequired")}
+                    </p>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="editor-before">{t("beforeImage")}</Label>
+                    <NewsMediaPicker
+                      value={beforeImages}
+                      onChange={(urls) => setValue("beforeImage", urls[0] ?? "")}
+                      max={1}
+                    />
+                    {beforeImages.length === 0 ? (
+                      <p role="alert" className="text-xs font-semibold text-destructive">
+                        {t("fieldRequired")}
+                      </p>
+                    ) : null}
+                  </div>
+                  <div className="flex flex-col gap-2">
+                    <Label htmlFor="editor-after">{t("afterImage")}</Label>
+                    <NewsMediaPicker
+                      value={afterImages}
+                      onChange={(urls) => setValue("afterImage", urls[0] ?? "")}
+                      max={1}
+                    />
+                    {afterImages.length === 0 ? (
+                      <p role="alert" className="text-xs font-semibold text-destructive">
+                        {t("fieldRequired")}
+                      </p>
+                    ) : null}
+                  </div>
+                </div>
+              )}
             </div>
           ) : null}
 
@@ -835,10 +1058,12 @@ export function ContentEditor({
           <p className="text-sm leading-relaxed text-muted-foreground">
             {t("subtitle")}
           </p>
-          {entity === "news" && (
+          {entity !== "news" && (
             <div className="flex flex-wrap items-center gap-3">
-              {/* Owner §3 — auto-fill the other locale tabs from the active
-                  tab (server-side OpenRouter; user edits after). */}
+              {/* Owner round 7 §5c/§6c/§7 — «ترجمه خودکار» for EVERY
+                  multilingual block (services, doctors, gallery), same
+                  OpenRouter path as news; fail-soft toast when the key is
+                  missing (translateNoKey). */}
               <Button
                 type="button"
                 variant="outline"
@@ -895,7 +1120,7 @@ export function ContentEditor({
                           onChange={(e) => setLocalized(field.base, lang, e.target.value)}
                           onBlur={() => markTouched(key)}
                           aria-invalid={invalid || undefined}
-                          aria-describedby={invalid ? `${id}-error` : undefined}
+                          aria-describedby={invalid ? `${id}-error` : `${id}-hint`}
                         />
                       ) : (
                         <Textarea
@@ -906,9 +1131,14 @@ export function ContentEditor({
                           onChange={(e) => setLocalized(field.base, lang, e.target.value)}
                           onBlur={() => markTouched(key)}
                           aria-invalid={invalid || undefined}
-                          aria-describedby={invalid ? `${id}-error` : undefined}
+                          aria-describedby={invalid ? `${id}-error` : `${id}-hint`}
                         />
                       )}
+                      {/* Owner round 7 §5b/§6a/§7a — helper under EVERY
+                          localized field (news-editor density). */}
+                      <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+                        {t(`${field.label}Hint`)}
+                      </p>
                       {invalid ? (
                         <p
                           id={`${id}-error`}
@@ -927,16 +1157,16 @@ export function ContentEditor({
         </CardContent>
       </Card>
 
-      {/* Actions */}
+      {/* Actions — Owner round 7 §6: Save is a TWO-STEP flow (center confirm
+          modal); the leave links are guarded by the unsaved-changes modal. */}
       <div className="flex flex-wrap items-center gap-3">
         <Button
           variant="gold"
-          onClick={onSave}
-          // Owner round §1 — Save follows the shared dim-until-valid policy
-          // (newsletter/booking contract): dimmed (opacity ~0.5, no strong
-          // gold glow) while ANY required field is invalid/empty, vivid gold
-          // only when the form is valid. `missing` recomputes on every
-          // keystroke (values state), so validity updates live.
+          onClick={() => setSaveConfirmOpen(true)}
+          // Owner round §1 — Save follows the shared dim-until-valid policy:
+          // dimmed while ANY required field is invalid/empty, vivid gold only
+          // when the form is valid. The WRITE itself happens only after the
+          // confirm modal («آیا از ذخیره تغییرات مطمئن هستید؟») is accepted.
           disabled={saving || missing}
           aria-disabled={saving || missing}
           className={cn(
@@ -951,16 +1181,65 @@ export function ContentEditor({
           )}
           {saving ? t("saving") : t("save")}
         </Button>
-        <Button asChild variant="outline">
-          <Link href={`/admin/${entity}`}>{t("cancel")}</Link>
+        <Button
+          variant="outline"
+          onClick={() => requestLeave(() => router.push(`/${locale}/admin/${entity}`))}
+        >
+          {t("cancel")}
         </Button>
-        <Link
-          href={`/admin/${entity}`}
+        <button
+          type="button"
+          onClick={() => requestLeave(() => router.push(`/${locale}/admin/${entity}`))}
           className="ms-auto inline-flex items-center text-sm text-muted-foreground transition-colors hover:text-gold"
         >
           {t("backToList")}
-        </Link>
+        </button>
       </div>
+
+      {/* Two-step save confirmation (owner round 7 §6). */}
+      <AlertDialog open={saveConfirmOpen} onOpenChange={setSaveConfirmOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("confirmSaveTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("confirmSaveBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={saving}>{t("confirmNo")}</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={saving}
+              onClick={(event) => {
+                // Prevent the dialog's auto-close from killing the async save.
+                event.preventDefault();
+                void performSave().then(() => setSaveConfirmOpen(false));
+              }}
+            >
+              {saving ? (
+                <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />
+              ) : null}
+              {t("confirmYes")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Unsaved-changes guard (owner round 7 §6): leave = confirm,
+          cancel = stay on the editor. */}
+      <AlertDialog open={leaveGuardOpen} onOpenChange={setLeaveGuardOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("unsavedTitle")}</AlertDialogTitle>
+            <AlertDialogDescription>{t("unsavedBody")}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => (pendingLeaveRef.current = null)}>
+              {t("unsavedStay")}
+            </AlertDialogCancel>
+            <AlertDialogAction onClick={confirmLeave}>
+              {t("unsavedLeave")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

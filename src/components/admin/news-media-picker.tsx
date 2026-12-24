@@ -49,12 +49,21 @@ type MediaAssetView = {
 
 const MAX_IMAGES = 16;
 
+/** Owner round 7 §6/§7 — the picker also serves the doctor's single cover
+    image and the gallery's video slot: `accept` narrows the file filter and
+    the library listing, `max` caps the selection (1 for single slots). */
+export type MediaPickerAccept = "image" | "video";
+
 export function NewsMediaPicker({
   value,
   onChange,
+  accept = "image",
+  max,
 }: {
   value: string[];
   onChange: (urls: string[]) => void;
+  accept?: MediaPickerAccept;
+  max?: number;
 }) {
   const t = useTranslations("admin.editor.media");
   const [dragActive, setDragActive] = useState(false);
@@ -72,17 +81,26 @@ export function NewsMediaPicker({
     valueRef.current = value;
   }, [value]);
 
-  const full = value.length >= MAX_IMAGES;
+  const effectiveMax = max ?? MAX_IMAGES;
+  const matchesAccept = useCallback(
+    (file: File) =>
+      accept === "video"
+        ? file.type === "video/mp4" || file.type === "video/webm"
+        : file.type.startsWith("image/"),
+    [accept]
+  );
+
+  const full = value.length >= effectiveMax;
 
   const uploadFiles = useCallback(
     async (files: FileList | File[]) => {
-      const list = Array.from(files).filter((f) => f.type.startsWith("image/"));
+      const list = Array.from(files).filter(matchesAccept);
       if (!list.length) {
         toast.error(t("unsupportedType"));
         return;
       }
       if (full) {
-        toast.error(t("maxImages", { n: MAX_IMAGES }));
+        toast.error(t("maxImages", { n: effectiveMax }));
         return;
       }
       setUploading((n) => n + list.length);
@@ -111,7 +129,7 @@ export function NewsMediaPicker({
         }
       }
     },
-    [onChange, t, full]
+    [onChange, t, full, matchesAccept, effectiveMax]
   );
 
   const openLibrary = () => {
@@ -137,8 +155,8 @@ export function NewsMediaPicker({
 
   const addToGallery = (url: string) => {
     if (value.includes(url)) return;
-    if (value.length >= MAX_IMAGES) {
-      toast.error(t("maxImages", { n: MAX_IMAGES }));
+    if (value.length >= effectiveMax) {
+      toast.error(t("maxImages", { n: effectiveMax }));
       return;
     }
     onChange([...value, url]);
@@ -190,7 +208,7 @@ export function NewsMediaPicker({
         <input
           ref={inputRef}
           type="file"
-          accept="image/*"
+          accept={accept === "video" ? "video/mp4,video/webm" : "image/*"}
           multiple
           className="hidden"
           onChange={(e) => {
@@ -235,13 +253,23 @@ export function NewsMediaPicker({
               )}
             >
               <div className="relative aspect-[16/10]">
-                <Image
-                  src={url}
-                  alt={t("mediaAlt", { n: i + 1 })}
-                  fill
-                  sizes="(max-width: 640px) 50vw, 220px"
-                  className="object-cover"
-                />
+                {accept === "video" ? (
+                  <video
+                    src={url}
+                    className="size-full object-cover"
+                    muted
+                    playsInline
+                    preload="metadata"
+                  />
+                ) : (
+                  <Image
+                    src={url}
+                    alt={t("mediaAlt", { n: i + 1 })}
+                    fill
+                    sizes="(max-width: 640px) 50vw, 220px"
+                    className="object-cover"
+                  />
+                )}
                 <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-full bg-background/80 px-2.5 py-0.5 text-[11px] font-bold text-gold ring-1 ring-gold/40 backdrop-blur-sm">
                   <GripVertical className="size-3" aria-hidden="true" />
                   {i === 0 ? t("coverBadge") : `#${i + 1}`}
@@ -301,7 +329,13 @@ export function NewsMediaPicker({
               </p>
             ) : (
               <ul className="grid grid-cols-2 gap-3">
-                {library.map((asset) => {
+                {library
+                  .filter((asset) =>
+                    accept === "video"
+                      ? asset.mimeType.startsWith("video/")
+                      : asset.mimeType.startsWith("image/")
+                  )
+                  .map((asset) => {
                   const inGallery = value.includes(asset.url);
                   return (
                     <li key={asset.id}>
@@ -315,13 +349,23 @@ export function NewsMediaPicker({
                         )}
                       >
                         <div className="relative aspect-square">
-                          <Image
-                            src={asset.url}
-                            alt={asset.filename}
-                            fill
-                            sizes="160px"
-                            className="object-cover"
-                          />
+                          {accept === "video" ? (
+                            <video
+                              src={asset.url}
+                              className="size-full object-cover"
+                              muted
+                              playsInline
+                              preload="metadata"
+                            />
+                          ) : (
+                            <Image
+                              src={asset.url}
+                              alt={asset.filename}
+                              fill
+                              sizes="160px"
+                              className="object-cover"
+                            />
+                          )}
                           {inGallery && (
                             <span className="absolute inset-0 flex items-center justify-center bg-gold/25 text-xs font-black text-gold backdrop-blur-[2px]">
                               {t("inGallery")}
