@@ -333,10 +333,16 @@ export function HeroSlider({
       />
 
       {/* Slide content */}
-      <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center justify-center px-4 pb-16 text-center sm:px-6 sm:pb-6">
-        {/* §mobile-hero: extra bottom padding on small screens lifts the CTA
-            row clear of the bottom-corner platform badge zone — the primary
-            actions are never covered by overlay chrome. */}
+      <div className="relative z-10 mx-auto flex h-full max-w-6xl flex-col items-center justify-center px-4 pb-28 text-center sm:px-6 sm:pb-32">
+        {/* §mobile-hero: the content container reserves the control-bar zone
+            below the CTA row. Owner round 7 §3 — at mid heights (~1253×628)
+            the centered copy previously came within/over the frosted control
+            pill (its top edge sits ~108px from the bottom at sm): the bottom
+            padding now guarantees a ≥20px visible gap between the CTA row
+            and the control bar at EVERY breakpoint where both are visible
+            (mobile bar top ≈84px → pb-28 = 112px gives ~28px; sm → pb-32 =
+            128px gives ~20px). Tap targets, progress bar and countdown are
+            untouched — only the reserved zone below the CTAs grew. */}
         <div key={index} className="flex flex-col items-center gap-7 sm:gap-8">
           {/* Phase 20 §2: hero eyebrow badge removed — the copy stands alone */}
           <h1 className="animate-fade-up-delay-1 max-w-4xl text-balance text-[2.5rem] font-black leading-[1.18] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)] sm:text-6xl sm:leading-[1.15] lg:text-[4.75rem] lg:leading-[1.1]">
