@@ -5,6 +5,11 @@ import {
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { normalizePhone } from "@/lib/auth/phone";
+import { db } from "@/lib/db";
+import {
+  isValidIranianNationalId,
+  normalizeDigits,
+} from "@/lib/validations/national-id";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +28,16 @@ const registerSchema = z
       .string()
       .transform((value) => normalizePhone(value) ?? value)
       .refine((value) => /^09\d{9}$/.test(value)),
+    // Owner round 7 §9 — REQUIRED Iranian national ID (کد ملی): normalized
+    // (Persian/Arabic digits -> Latin) and checksum-validated through the
+    // shared helper, persisted on the clinic-side user store for insurance
+    // workflows (PanelPatient.nationalId — the panel profile already reads
+    // it; no Prisma migration needed, the column exists).
+    nationalId: z
+      .string()
+      .trim()
+      .transform(normalizeDigits)
+      .refine(isValidIranianNationalId),
     email: z
       .string()
       .trim()
@@ -54,7 +69,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { fullName, phone, email, password, locale } = parsed.data;
+  const { fullName, phone, email, password, locale, nationalId } = parsed.data;
 
   const { status, data } = await orchardFetch<OrchardRegisterResponseShape>(
     "/auth/register",
@@ -84,6 +99,32 @@ export async function POST(request: Request) {
     return NextResponse.json(
       { ok: false, error: mapOrchardStatusError(status, error) },
       { status: status === 0 ? 502 : status === 200 ? 400 : status }
+    );
+  }
+
+  // Owner round 7 §9 — best-effort persistence of the national ID on the
+  // clinic-side store (PanelPatient). Registration itself must never fail
+  // because the store is unavailable; the panel's phone-claim backfill
+  // attaches the row to the Orchard account on first authenticated visit.
+  try {
+    const existing = await db.panelPatient.findFirst({
+      where: { phone, orchardUserId: null },
+      select: { id: true },
+    });
+    if (existing) {
+      await db.panelPatient.update({
+        where: { id: existing.id },
+        data: { nationalId, fullName, ...(email ? { email } : {}) },
+      });
+    } else {
+      await db.panelPatient.create({
+        data: { fullName, phone, email: email ?? "", nationalId },
+      });
+    }
+  } catch (persistError) {
+    console.error(
+      "[auth/register] nationalId persist skipped",
+      persistError
     );
   }
 

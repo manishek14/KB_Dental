@@ -19,6 +19,9 @@ import { z } from "zod";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
+import {
+  isValidIranianNationalId,
+} from "@/lib/validations/national-id";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -108,6 +111,15 @@ export function RegisterForm() {
               (value) => IR_MOBILE_RE.test(value.replace(/[\s\-()-]/g, "")),
               { message: ve("AUTH_INVALID_PHONE") }
             ),
+          // Owner round 7 §9 — REQUIRED کد ملی: 10 digits (Persian/Arabic
+          // digits accepted and normalized), official checksum. The shared
+          // helper is the SAME module the register API validates with.
+          nationalId: z
+            .string()
+            .trim()
+            .refine((value) => isValidIranianNationalId(value), {
+              message: ve("AUTH_INVALID_NATIONAL_ID"),
+            }),
           email: z
             .string()
             .trim()
@@ -137,6 +149,7 @@ export function RegisterForm() {
   const form = useForm<{
     fullName: string;
     phone: string;
+    nationalId: string;
     email: string;
     password: string;
     confirmPassword: string;
@@ -145,6 +158,7 @@ export function RegisterForm() {
     defaultValues: {
       fullName: "",
       phone: "",
+      nationalId: "",
       email: "",
       password: "",
       confirmPassword: "",
@@ -198,10 +212,10 @@ export function RegisterForm() {
   const onInfo = form.handleSubmit(async (values) => {
     setSubmitting(true);
     setServerError(null);
-    const { fullName, phone: inputPhone, email, password } = values;
+    const { fullName, phone: inputPhone, nationalId, email, password } = values;
     const res = await postJson<{ devCode?: string; phone: string }>(
       "/api/auth/register",
-      { fullName, phone: inputPhone, email, password, locale }
+      { fullName, phone: inputPhone, nationalId, email, password, locale }
     );
     setSubmitting(false);
 
@@ -319,6 +333,44 @@ export function RegisterForm() {
                         />
                       </div>
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="nationalId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t("register.nationalId")}
+                      <span
+                        className="ms-1 text-destructive"
+                        aria-hidden="true"
+                      >
+                        *
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      {/* 10-digit code: LTR wrapper keeps the digits read
+                          left-to-right inside the RTL page (same treatment
+                          as the phone field). */}
+                      <div className="relative" dir="ltr">
+                        <FormInput
+                          {...field}
+                          dir="ltr"
+                          className="text-start"
+                          placeholder="0012345678"
+                          autoComplete="off"
+                          inputMode="numeric"
+                          maxLength={10}
+                        />
+                      </div>
+                    </FormControl>
+                    <FormDescription className="text-xs">
+                      {t("register.nationalIdHint")}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
