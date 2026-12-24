@@ -98,20 +98,36 @@ const LUNAR_WINDOW_END = "2027-12-31";
  * these after its merge). Remove entries only after verifying the official
  * Iranian calendar.
  *
- * owner-directed (owner screenshot cited ۲ دی و ۹ اسفند): the rows match the
- * official ۱۴۰۵ lunar closures — «ولادت امام علی (ع)» on ۲ دی ۱۴۰۵ and
- * «شهادت امام علی (ع)» on ۹ اسفند ۱۴۰۵. The Umm al-Qura walk below lands
- * ولادت امام علی one day EARLY (۳۰ آذر), so the engine alone would leave
- * ۲ دی bookable — exactly the drift this list exists for. The same Jalali
- * month/day converted for ۱۴۰۴ (per the owner request) is pinned too; both
- * ۱۴۰۴ dates are already in the past, so they cannot be selected and only
- * guard the owner's cite.
+ * owner-directed (owner screenshot cited ۲ دی و ۹ اسفند): the authoritative
+ * rows match the official ۱۴۰۵ lunar closures AND the maintained dataset
+ * (taghvim-data 1405.json) — «ولادت امام علی (ع)» on ۲ دی ۱۴۰۵ (2026-12-23)
+ * and «شهادت امام علی (ع)» on ۹ اسفند ۱۴۰۵ (2027-02-28). The ۱۴۰۴ rows below
+ * guard the owner's round-6 cite of the same Jalali month/day; both are in
+ * the past and cannot be selected.
  */
 export const EXTRA_HOLIDAY_ISO: { iso: string; name: string }[] = [
   { iso: "2026-12-23", name: "ولادت امام علی (ع)" }, // ۲ دی ۱۴۰۵
   { iso: "2027-02-28", name: "شهادت امام علی (ع)" }, // ۹ اسفند ۱۴۰۵
   { iso: "2025-12-23", name: "تعطیل رسمی — ۲ دی ۱۴۰۴" }, // owner-directed
   { iso: "2026-02-28", name: "تعطیل رسمی — ۹ اسفند ۱۴۰۴" }, // owner-directed
+];
+
+/**
+ * Owner round 7 §11 — Hijri (month, day) pairs whose OFFICIAL Iranian date
+ * is pinned by EXTRA_HOLIDAY_ISO / the maintained dataset and where the
+ * built-in Umm al-Qura walk provably lands on the WRONG cell. The walk must
+ * SKIP these pairs entirely — the authoritative ISO is re-applied from
+ * EXTRA_HOLIDAY_ISO below. Skipping (not shifting) keeps fragile manual
+ * day-shifts out of the engine (owner requirement).
+ *
+ * Proven case: ۱۳ رجب «ولادت امام علی (ع)» ۱۴۰۵ — the official day is
+ * ۲ دی ۱۴۰۵ = 2026-12-23 (taghvim-data 1405.json agrees), but the Umm al-Qura
+ * walk hits ۱۳ رجب on 2026-12-22 = ۱ دی ۱۴۰۵, styling BOTH cells — exactly
+ * the owner's «the ۲ دی holiday also appears on ۱ دی» screenshot. With the
+ * pair skipped, ۱ دی stays an ordinary day unless the dataset says otherwise.
+ */
+const OWNER_PINNED_LUNAR_PAIRS: { month: number; day: number }[] = [
+  { month: 7, day: 13 },
 ];
 
 /**
@@ -194,7 +210,20 @@ function buildHolidayMap(): Map<string, string> {
       const hit = LUNAR_HOLIDAYS.find(
         (h) => h.month === hijri.month && h.day === hijri.day
       );
-      if (hit) map.set(iso, hit.name);
+      if (!hit) continue;
+      // Owner round 7 §11 — a pinned pair's official date is the owner's /
+      // the maintained dataset's authority; this approximation's own hit is
+      // proven to land on the NEIGHBOUR cell (۱ دی for ۲ دی's closure), so it
+      // must never style anything. The true ISO is re-applied from
+      // EXTRA_HOLIDAY_ISO right below.
+      if (
+        OWNER_PINNED_LUNAR_PAIRS.some(
+          (p) => p.month === hijri.month && p.day === hijri.day
+        )
+      ) {
+        continue;
+      }
+      map.set(iso, hit.name);
     }
   }
 
