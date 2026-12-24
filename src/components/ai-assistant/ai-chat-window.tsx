@@ -86,6 +86,45 @@ export function AiChatWindow({
   const chatEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  /* Owner round 7 §4 — soft-keyboard coexistence. On iOS the keyboard
+     shrinks the VISUAL viewport while the layout viewport (where `fixed`
+     bottoms anchor) stays full-height, so a static `bottom-24` composer
+     ends up UNDER the keyboard. We track visualViewport resize/scroll and:
+       - lift the panel so its bottom edge sits just above the keyboard
+         (kbOffset = layout-viewport height not covered by the visual one),
+       - shrink the message scroll area to the visible viewport height so
+         the composer always stays fully visible.
+     Android (adjustResize) shrinks the layout viewport itself → kbOffset
+     stays ~0 and the dvh cap shrinks the window natively; adjustPan flows
+     report kbOffset > 0 and get the same lift. Safe-area is added to the
+     resting anchor; the keyboard-top pin does not need it (the keyboard
+     already sits above the home indicator). */
+  const [kbOffset, setKbOffset] = useState(0);
+  const [vvHeight, setVvHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const vv = window.visualViewport;
+    const update = () => {
+      const delta = Math.max(
+        0,
+        Math.round(window.innerHeight - (vv.offsetTop + vv.height))
+      );
+      setKbOffset(delta);
+      setVvHeight(Math.round(vv.height));
+    };
+    // First read goes through rAF: setState is never called synchronously
+    // inside the effect body (react-hooks/set-state-in-effect).
+    const raf = window.requestAnimationFrame(update);
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, [isOpen]);
+
   const scrollToBottom = useCallback(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, []);
@@ -176,7 +215,15 @@ export function AiChatWindow({
     <AnimatePresence>
       {isOpen && (
         <motion.div
-          className="fixed bottom-24 left-4 z-40 flex max-h-[min(600px,72dvh)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-gold/25 bg-card/85 shadow-[var(--glass-shadow)] backdrop-blur-xl sm:w-[380px]"
+          className="fixed bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] left-4 z-40 flex max-h-[min(600px,72dvh)] w-[calc(100vw-2rem)] flex-col overflow-hidden rounded-card border border-gold/25 bg-card/85 shadow-[var(--glass-shadow)] backdrop-blur-xl sm:w-[380px]"
+          style={
+            kbOffset > 0
+              ? {
+                  bottom: `${kbOffset + 8}px`,
+                  maxHeight: `${Math.max(220, (vvHeight ?? 480) - 16)}px`,
+                }
+              : undefined
+          }
           initial={{ opacity: 0, y: 24, scale: 0.95 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 24, scale: 0.95 }}
