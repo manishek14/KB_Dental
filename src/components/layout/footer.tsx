@@ -55,8 +55,12 @@ export function Footer() {
             {/* Owner round 7 §2 — the footer is an always-dark surface
                 (bg-primary-dark + on-dark-surface) in BOTH themes, so the
                 brand renders in the light tone: inverted mark + white
-                wordmark, matching the token-scoped light text around it. */}
-            <Logo tone="light" />
+                wordmark, matching the token-scoped light text around it.
+                New round §5 — optical column alignment: the two-line logo
+                block is lifted so its wordmark row sits level with the
+                sibling h3 titles' row (measured logo block center 145 vs
+                h3 center 135 at 1253px; -mt-2.5 evens them). */}
+            <Logo tone="light" className="-mt-2.5" />
             <p className="text-sm leading-relaxed text-muted-foreground">
               {t("aboutText")}
             </p>

@@ -96,10 +96,13 @@ export const clinicContact = {
   phoneE164: "+989154771175",
   phoneDisplay: "0915 477 1175",
   email: "bahar.sepehr98898@gmail.com",
-  /** Persian display address (the clinic is in Mashhad, not Tehran). */
-  addressFa: "مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
-  /** Google Maps search query — use the real Mashhad area, never "Tehran". */
-  mapsQuery: "Mashhad, Faramarz Abbasi, Banafsheh Dental Clinic",
+  /** Persian display address (the clinic is in Mashhad, not Tehran).
+   *  Owner new round §5/§6 — the OFFICIAL string with the province prefix,
+   *  matching the IRIMC work-address records of both doctors. */
+  addressFa: "خراسان رضوی، مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
+  /** Neshan/Balad search query — the official Persian address finds the
+   *  clinic reliably on Iranian map search; Latin guesses do not. */
+  mapsQuery: "خراسان رضوی، مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
   /**
    * Owner round 7 §13 — clinic coordinates, geocoded ONCE from the published
    * Persian address through the Neshan web-service geocoder (verified
