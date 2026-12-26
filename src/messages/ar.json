@@ -323,6 +323,7 @@
     "doctor": "الطبيب",
     "doctorPlaceholder": "اختر الطبيب",
     "date": "تاريخ الموعد",
+    "datePlaceholder": "اختر التاريخ",
     "closedDayHint": "مغلق — لا يمكن الحجز في هذا اليوم.",
     "loading": "جارٍ التحميل...",
     "slotsTitle": "الأوقات المقترحة",

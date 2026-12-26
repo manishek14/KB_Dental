@@ -879,58 +879,197 @@
   }
 }
 
-/* ── Jalali booking calendar (owner §1) ──────────────────────────────────
-   react-multi-date-picker renders its popover inside the form container.
-   Keep the surface in the Banafsheh glass language: frosted translucent
-   panel, hairline rim, top highlight, soft depth — never an opaque slab. */
-.booking-jalali .rmdp-wrapper {
-  border-radius: var(--bs-radius-input, 0.75rem);
+/* ── Jalali calendar (owner round: irani-calendar refactor) ───────────────
+   The booking form / admin publish date use the irani-calendar package via
+   the shared JalaliDateField wrapper. The package ships generic class names
+   and a light default theme — every rule here is scoped under .clinic-jalali
+   (the wrapper root) so nothing leaks, and re-skins the surface into the
+   Banafsheh glass language: frosted translucent panel, hairline rim, gold
+   selection — never an opaque slab. No fork of the package: overrides only. */
+.clinic-jalali {
+  font-family: inherit;
+}
+.clinic-jalali .date-input {
+  min-height: 2.75rem;
+  padding: 0.5rem 2.75rem 0.5rem 1rem;
   border: 1px solid var(--glass-border);
-  background: color-mix(in oklab, var(--popover) 90%, transparent);
+  border-radius: var(--bs-radius-input, 0.75rem);
+  background: color-mix(in oklab, var(--card) 60%, transparent);
+  color: var(--foreground);
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.clinic-jalali .date-input:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--gold) 20%, transparent);
+  background: color-mix(in oklab, var(--card) 75%, transparent);
+}
+.clinic-jalali .calendar-icon,
+.clinic-jalali .clear-icon {
+  color: var(--muted-foreground);
+}
+.clinic-jalali .clear-icon:hover {
+  color: var(--destructive);
+}
+/* Popup: glass panel, anchored to the field's LOGICAL start (right in RTL,
+   left in LTR). Declaring `left: auto` before the logical inset keeps the
+   package's mobile `left: -50%` shift from ever applying (higher
+   specificity + later logical mapping wins in both directions). */
+.clinic-jalali .calendar-popup {
+  left: auto;
+  inset-inline-start: 0;
+  width: min(20rem, calc(100vw - 2.5rem));
+  min-width: 0;
+  max-width: calc(100vw - 2.5rem);
+  border: 1px solid var(--glass-border);
+  border-radius: 1rem;
+  background: color-mix(in oklab, var(--popover) 92%, transparent);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
-  z-index: 100;
+  z-index: 1000;
 }
-.booking-jalali .rmdp-header-values {
-  color: var(--foreground);
-  font-weight: 800;
-}
-.booking-jalali .rmdp-week-day,
-.booking-jalali .rmdp-day span {
+.clinic-jalali .nav-button {
+  border: 1px solid var(--glass-border);
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--card) 70%, transparent);
   color: var(--foreground);
 }
-.booking-jalali .rmdp-day.rmdp-today span {
-  background: color-mix(in oklab, var(--gold) 28%, transparent);
+.clinic-jalali .nav-button:hover {
+  border-color: var(--gold);
+  background: color-mix(in oklab, var(--gold) 24%, transparent);
 }
-.booking-jalali .rmdp-day.rmdp-selected span:not(.highlight) {
+.clinic-jalali .year-selector,
+.clinic-jalali .month-selector {
+  border: 1px solid var(--glass-border);
+  background: color-mix(in oklab, var(--card) 70%, transparent);
+  color: var(--foreground);
+  font-weight: 700;
+}
+.clinic-jalali .year-selector:hover,
+.clinic-jalali .month-selector:hover {
+  background: color-mix(in oklab, var(--gold) 18%, transparent);
+}
+.clinic-jalali .year-selector.active,
+.clinic-jalali .month-selector.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: var(--gold-contrast);
+}
+.clinic-jalali .calendar-header-cell {
+  color: var(--muted-foreground);
+  background: transparent;
+}
+.clinic-jalali .calendar-empty-cell {
+  background: transparent;
+}
+.clinic-jalali .calendar-day-cell {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--foreground);
+}
+.clinic-jalali .calendar-day-cell.month-31 {
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+}
+.clinic-jalali .calendar-day-cell.month-30 {
+  background: transparent;
+}
+.clinic-jalali .calendar-day-cell:hover {
+  border-color: transparent;
+  transform: none;
+  background: color-mix(in oklab, var(--gold) 40%, transparent);
+  color: var(--gold-contrast);
+}
+.clinic-jalali .calendar-day-cell.today {
+  border: 1.5px solid var(--gold);
+  background: color-mix(in oklab, var(--gold) 14%, transparent);
+  color: var(--gold);
+}
+.clinic-jalali .calendar-day-cell.selected {
+  border-color: var(--gold);
   background: var(--gold);
   color: var(--gold-contrast);
   box-shadow: var(--shadow-gold);
 }
-.booking-jalali .rmdp-day:not(.rmdp-deactive):hover span {
-  background: color-mix(in oklab, var(--gold) 40%, transparent);
+.clinic-jalali .calendar-day-cell.selected:hover {
+  background: var(--gold);
+}
+.clinic-jalali .calendar-day-cell.disabled {
+  background: color-mix(in oklab, var(--foreground) 4%, transparent);
+  color: var(--muted-foreground);
+  cursor: not-allowed;
+}
+/* Closed days overlay — Fridays are the 7th column of the package's
+   auto-placed 7-column grid (headers «...ج» first, then cells), so
+   nth-child(7n) marks exactly the Friday column (the «ج» header letter goes
+   muted-red with it — a common Persian-calendar cue). pointer-events kills
+   hover + clicks; holidays have no per-cell hook and are intercepted in
+   JalaliDateField instead (never written into the form). */
+.clinic-jalali .calendar-grid > .calendar-cell:nth-child(7n) {
+  color: var(--destructive);
+}
+.clinic-jalali .calendar-grid > .calendar-day-cell:nth-child(7n) {
+  pointer-events: none;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--destructive) 10%, transparent);
+}
+.clinic-jalali .year-cell,
+.clinic-jalali .month-cell {
+  border: 2px solid transparent;
+  background: color-mix(in oklab, var(--card) 70%, transparent);
+  color: var(--foreground);
+}
+.clinic-jalali .year-cell:hover,
+.clinic-jalali .month-cell:hover {
+  background: color-mix(in oklab, var(--gold) 18%, transparent);
+  transform: none;
+}
+.clinic-jalali .year-cell.current-year,
+.clinic-jalali .month-cell.current-month {
+  border-color: var(--gold);
+  background: var(--gold);
   color: var(--gold-contrast);
 }
-.booking-jalali .rmdp-arrow {
-  border-color: var(--muted-foreground);
+.clinic-jalali .calendar-footer {
+  border-top-color: var(--glass-border);
 }
-.booking-jalali .rmdp-arrow:hover {
-  border-color: var(--gold);
+.clinic-jalali .today-button {
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--gold) 24%, transparent);
+  color: var(--gold);
 }
-.booking-jalali .rmdp-month-picker,
-.booking-jalali .rmdp-year-picker {
-  background: color-mix(in oklab, var(--popover) 94%, transparent);
+.clinic-jalali .today-button:hover {
+  background: color-mix(in oklab, var(--gold) 40%, transparent);
+}
+.clinic-jalali .confirm-button {
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--gold-contrast);
+}
+.clinic-jalali .confirm-button:hover {
+  background: color-mix(in oklab, var(--gold) 85%, var(--gold-contrast));
+}
+.clinic-jalali .back-button {
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--foreground) 10%, transparent);
+  color: var(--foreground);
+}
+.clinic-jalali .back-button:hover {
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
+}
+/* Blocked-pick warning (holiday chosen → registry name + hint). */
+.clinic-jalali-warning {
+  margin-top: 0.375rem;
+  color: var(--destructive);
+  font-size: 0.8rem;
+  line-height: 1.25rem;
 }
 
-/* Owner §2 — Fridays and official Iranian public holidays are muted red
-   and never selectable. The tone travels as an INLINE STYLE from mapDays
-   (the library strips custom classNames from disabled cells) — nothing to
-   style here for the grid itself. */
-
-/* Owner §2 — the Jalali popover's tiny native arrow buttons are excluded
-   from the mobile bare-button glass catch-all (mobile-glass-buttons.css
-   `:not([class*='rmdp'])`): the catch-all's 44px stretch grew the calendar
+/* Owner §2 — the Jalali popover's bare buttons are excluded from the mobile
+   bare-button glass catch-all (mobile-glass-buttons.css gains matching
+   :not(.nav-button)/:not(.today-button)/:not(.confirm-button)/
+   :not(.back-button) guards): the catch-all's 44px stretch grew the calendar
    header and pushed the month arrows into each other (dead clicks / wrong
    direction in RTL). The calendar surface keeps its own glass treatment. */
 

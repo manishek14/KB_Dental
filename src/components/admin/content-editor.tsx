@@ -6,13 +6,6 @@ import { useRouter } from "next/navigation";
 import { Languages, Loader2, Save } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import DatePicker from "react-multi-date-picker";
-import TimePicker from "react-multi-date-picker/plugins/time_picker";
-import DateObject from "react-date-object";
-import gregorian from "react-date-object/calendars/gregorian";
-import gregorian_en from "react-date-object/locales/gregorian_en";
-import persian from "react-date-object/calendars/persian";
-import persian_fa from "react-date-object/locales/persian_fa";
 import type { OrchardLinkableUser } from "@/lib/orchard";
 import { Button } from "@/components/ui/button";
 import {
@@ -51,7 +44,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { ServiceIcon } from "@/components/shared/service-icon";
 import { NewsMediaPicker } from "@/components/admin/news-media-picker";
-import { JALALI_WEEKDAY_LETTERS } from "@/lib/jalali-weekdays";
+import { JalaliDateField } from "@/components/forms/jalali-date-field";
 import {
   galleryCategoryKeys,
   mediaLibrary,
@@ -871,11 +864,11 @@ export function ContentEditor({
           {config.publishedAt ? (
             <div className="flex flex-col gap-2">
               <Label htmlFor="editor-publishedAt">{t("publishedAt")}</Label>
-              {/* Owner §1 — Jalali publish date: the SAME react-multi-date-picker
-                  Jalali approach as the booking form (Persian month/day grid,
-                  Persian digits, glass surface via .booking-jalali), with the
-                  24h time plugin. The stored value stays the datetime-local
-                  Gregorian contract — one conversion path. */}
+              {/* Owner §1 — Jalali publish date: the SAME irani-calendar
+                  wrapper as the booking form (Persian month/day grid, glass
+                  surface via .clinic-jalali), with a plain 24h time field.
+                  The stored value stays the datetime-local Gregorian
+                  contract — one conversion path. */}
               <JalaliDateTimeInput
                 id="editor-publishedAt"
                 value={String(values.publishedAt ?? "")}
@@ -1245,11 +1238,10 @@ export function ContentEditor({
 }
 
 /**
- * Owner §1 — Jalali datetime input for the admin publish date («اخبار /
- * مطلب» add/edit). The SAME react-multi-date-picker Jalali approach as the
- * booking form: Persian month/day grid, Persian digits, glass surface
- * (reuses the shared .booking-jalali styles), 24h time plugin — no
- * English-only Gregorian month grid anywhere.
+ * News publish datetime — Jalali (Persian) calendar from the irani-calendar
+ * package (owner round: full calendar refactor; the booking form's shared
+ * JalaliDateField wrapper) plus a plain 24h time field — the package has no
+ * time picker and no plugin system, so time lives in its own input.
  *
  * Stored contract stays the Gregorian datetime-local string
  * ("YYYY-MM-DDTHH:mm", admin's local wall clock) — one conversion path,
@@ -1266,57 +1258,36 @@ function JalaliDateTimeInput({
   id: string;
   placeholder?: string;
 }) {
-  const parsed = useMemo(
-    () =>
-      value
-        ? new DateObject({
-            date: value.replace("T", " "),
-            format: "YYYY-MM-DD HH:mm",
-          })
-        : null,
-    [value]
-  );
-
-  const display = useMemo(() => {
-    if (!parsed) return "";
-    if (!parsed.isValid) return value;
-    return parsed.convert(persian, persian_fa).format("YYYY/MM/DD HH:mm");
-  }, [parsed, value]);
+  const datePart = value ? value.slice(0, 10) : "";
+  const timePart = value && value.length >= 16 ? value.slice(11, 16) : "";
 
   return (
-    <DatePicker
-      containerClassName="booking-jalali"
-      className="rmdp-glass"
-      calendar={persian}
-      locale={persian_fa}
-      weekDays={JALALI_WEEKDAY_LETTERS}
-      format="YYYY/MM/DD HH:mm"
-      plugins={[<TimePicker key="time" position="bottom" />]}
-      value={parsed ?? ""}
-      onChange={(next) => {
-        if (!next || Array.isArray(next)) {
-          onChange("");
-          return;
+    <div id={id} className="flex flex-col gap-2 sm:flex-row sm:items-start">
+      <JalaliDateField
+        className="min-w-0 flex-1"
+        value={datePart}
+        onChange={(iso) =>
+          // Picking a date with no time yet defaults to a deterministic
+          // 09:00 editorial slot; clearing the date clears the datetime.
+          onChange(iso ? `${iso}T${timePart || "09:00"}` : "")
         }
-        const asGregorian = next.convert(gregorian, gregorian_en);
-        const pad = (n: number) => String(n).padStart(2, "0");
-        onChange(
-          `${asGregorian.year}-${pad(asGregorian.month.number)}-${pad(
-            asGregorian.day
-          )}T${pad(next.hour)}:${pad(next.minute)}`
-        );
-      }}
-      render={(_, openCalendar) => (
-        <Input
-          id={id}
-          readOnly
-          value={display}
-          placeholder={placeholder}
-          onClick={openCalendar}
-          aria-label={placeholder ?? id}
-        />
-      )}
-    />
+        placeholder={placeholder}
+        showTodayButton
+      />
+      <Input
+        type="time"
+        dir="ltr"
+        step={60}
+        value={timePart}
+        onChange={(e) => {
+          const next = e.target.value;
+          if (!next || !datePart) return; // date first, then time
+          onChange(`${datePart}T${next}`);
+        }}
+        aria-label={placeholder ?? id}
+        className="sm:w-36"
+      />
+    </div>
   );
 }
 

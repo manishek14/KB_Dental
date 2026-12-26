@@ -20,12 +20,6 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import DatePicker from "react-multi-date-picker";
-import DateObject from "react-date-object";
-import gregorian from "react-date-object/calendars/gregorian";
-import gregorian_en from "react-date-object/locales/gregorian_en";
-import persian from "react-date-object/calendars/persian";
-import persian_fa from "react-date-object/locales/persian_fa";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,7 +46,7 @@ import {
   isBlockedBookingDayIso,
   holidayNameIso,
 } from "@/lib/iran-holidays";
-import { JALALI_WEEKDAY_LETTERS } from "@/lib/jalali-weekdays";
+import { JalaliDateField } from "@/components/forms/jalali-date-field";
 import {
   createAppointmentSchema,
   type AppointmentFormValues,
@@ -112,16 +106,6 @@ function formatSlotTime(minutes: number): string {
   const h = Math.floor(minutes / 60);
   const m = minutes % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
-}
-
-/**
- * Jalali booking date (owner requirement): the visible picker is the
- * Iranian (Persian) calendar with Persian month/day names and digits, while
- * the form value stays the ISO Gregorian string the backend contract already
- * expects (slots API + zod schema are untouched — one conversion path).
- */
-function toGregorianIso(date: DateObject): string {
-  return date.convert(gregorian, gregorian_en).format("YYYY-MM-DD");
 }
 
 /** Today's date in the clinic's time zone (Asia/Tehran), as yyyy-MM-dd. */
@@ -226,13 +210,6 @@ export function AppointmentForm() {
     [tv, todayIso, isBlockedDay]
   );
 
-  // Jalali picker anchors: today as the earliest bookable day (Gregorian
-  // DateObject — the picker compares timestamps, display calendar is free).
-  const minimumDate = useMemo(
-    () => new DateObject({ date: todayIso, format: "YYYY-MM-DD" }),
-    [todayIso]
-  );
-
   const form = useForm<AppointmentFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -260,22 +237,6 @@ export function AppointmentForm() {
   const doctorUserId = form.watch("doctorUserId");
   const dateValue = form.watch("date");
 
-  // Display string for the Jalali picker trigger — computed from the FORM
-  // value so the input can never show a date the form doesn't actually hold
-  // (the library renders "today" for an empty value, which would lie about
-  // the form state and dim the submit while a date appears selected).
-  const jalaliDisplay = useMemo(
-    () =>
-      dateValue
-        ? new DateObject({
-            date: dateValue,
-            format: "YYYY-MM-DD",
-          })
-            .convert(persian, persian_fa)
-            .format("YYYY/MM/DD")
-        : "",
-    [dateValue]
-  );
 
   const selectedService = services.find((s) => s.contentItemId === serviceId);
 
@@ -443,7 +404,9 @@ export function AppointmentForm() {
                     <FormControl>
                       <Input placeholder={t("namePlaceholder")} {...field} />
                     </FormControl>
-                    <FormMessage />
+                    <div className="min-h-5">
+                      <FormMessage />
+                    </div>
                   </FormItem>
                 )}
               />
@@ -462,7 +425,9 @@ export function AppointmentForm() {
                         {...field}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <div className="min-h-5">
+                      <FormMessage />
+                    </div>
                   </FormItem>
                 )}
               />
@@ -502,7 +467,9 @@ export function AppointmentForm() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
+                    <div className="min-h-5">
+                      <FormMessage />
+                    </div>
                   </FormItem>
                 )}
               />
@@ -538,7 +505,9 @@ export function AppointmentForm() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <FormMessage />
+                    <div className="min-h-5">
+                      <FormMessage />
+                    </div>
                   </FormItem>
                 )}
               />
@@ -550,74 +519,32 @@ export function AppointmentForm() {
                   <FormItem>
                     <FormLabel>{t("date")}</FormLabel>
                     <FormControl>
-                      {/* Jalali (Persian) calendar picker — Persian months,
-                          Persian digits, RTL. The value written into the form
-                          is converted to the ISO Gregorian string the API
-                          already expects; past days are not selectable. The
-                          trigger reuses our own Input (glass token styles). */}
-                      <DatePicker
-                        containerClassName="booking-jalali"
-                        className="rmdp-glass"
-                        calendar={persian}
-                        locale={persian_fa}
-                        minDate={minimumDate}
-                        weekDays={JALALI_WEEKDAY_LETTERS}
-                        mapDays={({ date }) => {
-                          // Owner §2 — Fridays and official Iranian public
-                          // holidays are never bookable: muted red in the
-                          // grid, disabled so they cannot be selected (no
-                          // time slots can ever be requested for them).
-                          // Owner §5 — the day set is the MERGED registry:
-                          // the maintained dataset's entries over the static
-                          // engine, so a closure the engine doesn't know yet
-                          // greys out as soon as /api/holidays answers; the
-                          // tooltip prefers the dataset's Persian name.
-                          // NOTE: the library strips custom classNames from
-                          // disabled cells, so the muted-rose tone travels as
-                          // an inline style on the day span (lib passes
-                          // unknown props through); title = tooltip.
-                          const iso = toGregorianIso(date);
-                          if (!isBlockedDay(iso)) return;
+                      {/* Jalali (Persian) calendar — the irani-calendar
+                          package (owner round: full calendar refactor).
+                          Persian month/day names, RTL, popup overlays without
+                          shifting the dialog. The field wrapper keeps the
+                          form contract (ISO Gregorian on the wire): past days
+                          are blocked by minDate, Fridays are muted + dead via
+                          the scoped CSS overlay, and holiday picks are
+                          intercepted with the registry's own name. */}
+                      <JalaliDateField
+                        value={field.value}
+                        onChange={field.onChange}
+                        placeholder={t("datePlaceholder")}
+                        minDateIso={todayIso}
+                        aria-label={t("date")}
+                        isBlockedIso={isBlockedDay}
+                        getBlockedMessage={(iso) => {
                           const holiday = closedDayName(iso);
-                          return {
-                            disabled: true,
-                            title: holiday
-                              ? `${holiday} — ${t("closedDayHint")}`
-                              : t("closedDayHint"),
-                            style: {
-                              color: "var(--destructive)",
-                              background:
-                                "color-mix(in oklab, var(--destructive) 10%, transparent)",
-                              borderRadius: "999px",
-                            },
-                          };
+                          return holiday
+                            ? `${holiday} — ${t("closedDayHint")}`
+                            : t("closedDayHint");
                         }}
-                        value={
-                          field.value
-                            ? new DateObject({
-                                date: field.value,
-                                format: "YYYY-MM-DD",
-                              }).convert(persian, persian_fa)
-                            : ""
-                        }
-                        onChange={(value) => {
-                          if (!value || Array.isArray(value)) {
-                            field.onChange("");
-                            return;
-                          }
-                          field.onChange(toGregorianIso(value));
-                        }}
-                        render={(_, openCalendar) => (
-                          <Input
-                            readOnly
-                            value={jalaliDisplay}
-                            onClick={openCalendar}
-                            aria-label={t("date")}
-                          />
-                        )}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <div className="min-h-5">
+                      <FormMessage />
+                    </div>
                   </FormItem>
                 )}
               />
@@ -636,7 +563,9 @@ export function AppointmentForm() {
                         value={field.value ?? ""}
                       />
                     </FormControl>
-                    <FormMessage />
+                    <div className="min-h-5">
+                      <FormMessage />
+                    </div>
                   </FormItem>
                 )}
               />

@@ -5,6 +5,21 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // irani-calendar v1.0.2 ships its stylesheet as
+  // `src/JalaliDatePicker.js.css` while the component internally imports
+  // `./JalaliDatePicker.css` (the docs' path). Alias the broken internal
+  // request onto the real published file instead of forking the package.
+  // irani-calendar ships raw JSX in its .js source — it must be transpiled
+  // (otherwise the JSX silently degrades and the icons collapse into bare
+  // function children) — hence transpilePackages alongside the alias.
+  transpilePackages: ["irani-calendar"],
+  turbopack: {
+    resolveAlias: {
+      // Key = the literal relative specifier the package imports.
+      "./JalaliDatePicker.css":
+        "./node_modules/irani-calendar/src/JalaliDatePicker.js.css",
+    },
+  },
   // Image optimizer: the production container exposes a tiny ephemeral disk,
   // and Next derives the image cache budget from free disk space when
   // maximumDiskCacheSize is unset — the budget collapses until every

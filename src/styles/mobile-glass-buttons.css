@@ -569,7 +569,7 @@
      (rim, top reflection, sheen) + standard touch target. Bare controls
      (no bg utility at all) also receive a base translucent tint so they
      can never render as a flat chip. */
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not([class*='rmdp']),
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button),
   [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
     isolation: isolate;
     -webkit-backdrop-filter: blur(12px) saturate(140%);
@@ -580,18 +580,18 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   /* Bare unmarked buttons: base translucent glass surface. */
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not([class*='rmdp']):not([class*='bg-']),
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button):not([class*='bg-']),
   [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([class*='bg-']) {
     background-color: color-mix(in oklab, var(--background) 46%, transparent);
   }
   @layer components {
-    button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not([class*='rmdp']),
+    button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button),
     [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
       position: relative;
     }
   }
   /* Gloss on top — works over opaque backgrounds too. */
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not([class*='rmdp'])::after,
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button)::after,
   [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot])::after {
     content: "";
     position: absolute;
@@ -608,7 +608,7 @@
       inset 0 1px 0 0 rgb(255 255 255 / 0.14),
       inset 0 0 0 1px rgb(255 255 255 / 0.07);
   }
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not([class*='rmdp']):active::after,
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button):active::after,
   [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):active::after {
     box-shadow:
       inset 0 1px 0 0 rgb(255 255 255 / 0.06),
