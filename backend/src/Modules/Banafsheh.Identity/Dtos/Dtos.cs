@@ -21,6 +21,9 @@ public record LogoutRequest(string? RefreshToken);
 
 public record UpdateProfileRequest(string? FullName, string? Email, string? PhoneNumber);
 
+/// <summary>Owner round §2C — change-password for authenticated accounts (panel settings).</summary>
+public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
+
 // ----- Responses -----
 
 public record AuthTokens(

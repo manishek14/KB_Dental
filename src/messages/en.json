@@ -1168,7 +1168,17 @@
     }
   },
   "doctors": {
-    "unavailable": "The doctors list is temporarily unavailable — the clinic backend could not be reached, or no doctor has been published yet. Please check back later."
+    "unavailable": "The doctors list is temporarily unavailable — the clinic backend could not be reached, or no doctor has been published yet. Please check back later.",
+    "experienceYears": "years of experience",
+    "instagram": "Instagram",
+    "authenticity": "Authenticity page (Medical Council)",
+    "irimcNo": "Medical Council no.",
+    "viewProfile": "View profile",
+    "backToDoctors": "Back to all doctors",
+    "visitProfile": "Doctor profile",
+    "clinicAddress": "Clinic address",
+    "phoneLabel": "Clinic phone",
+    "detailNote": "To book an appointment with this doctor, use the online booking form."
   },
   "aiAssistant": {
     "open": "Chat with the AI assistant",

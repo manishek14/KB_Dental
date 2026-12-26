@@ -1113,6 +1113,25 @@
    header and pushed the month arrows into each other (dead clicks / wrong
    direction in RTL). The calendar surface keeps its own glass treatment. */
 
+/* ── Doctor detail portrait float (owner round §2B) ────────────────────────
+   Very soft, continuous up-down drift on the vertical portrait — low
+   amplitude, slow period, pure transform (no layout cost). Suppressed
+   entirely under prefers-reduced-motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .doctor-portrait-float {
+    animation: doctor-portrait-drift 7s ease-in-out infinite;
+  }
+  @keyframes doctor-portrait-drift {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-9px);
+    }
+  }
+}
+
 /* ── iOS switch (settings panel, fix 5) ───────────────────────────────────
    UIKit dimensions: 51×31 track, 27 thumb, 20px travel. Gold ON / neutral
    grey OFF (Banafsheh palette overrides iOS green). The thumb anchors at the

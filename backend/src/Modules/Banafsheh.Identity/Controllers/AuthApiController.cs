@@ -221,4 +221,20 @@ public class AuthApiController : ControllerBase
         var (ok, error, response) = await _authService.UpdateProfileAsync(User, request);
         return ok ? Ok(response) : BadRequest(new { error });
     }
+
+    /// <summary>
+    /// Owner round §2C — change the signed-in account's password (panel
+    /// settings). The current password is re-verified server-side; ASP.NET
+    /// Identity policy validates the new one; all refresh tokens of the
+    /// account are revoked on success (other sessions sign out).
+    /// </summary>
+    [HttpPost("change-password")]
+    [Microsoft.AspNetCore.Authorization.Authorize(AuthenticationSchemes = BanafshehAuthConstants.JwtScheme)]
+    [ProducesResponseType(200)]
+    [ProducesResponseType(400)]
+    public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequest request)
+    {
+        var (ok, error) = await _authService.ChangePasswordAsync(User, request);
+        return ok ? Ok(new { ok = true }) : BadRequest(new { error });
+    }
 }

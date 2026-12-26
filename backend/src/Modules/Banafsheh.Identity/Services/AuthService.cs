@@ -39,6 +39,13 @@ public interface IAuthService
     Task<(bool Ok, string? Error, MeResponse? Response)> UpdateProfileAsync(
         System.Security.Claims.ClaimsPrincipal principal, UpdateProfileRequest request);
 
+    /// <summary>Owner round §2C — change the signed-in account's password
+    /// (panel settings flow). Verifies the current password, then applies the
+    /// ASP.NET Identity password policy on the new one. Server-side password
+    /// changes are real, so accounts never stay on a static seeded password.</summary>
+    Task<(bool Ok, string? Error)> ChangePasswordAsync(
+        System.Security.Claims.ClaimsPrincipal principal, ChangePasswordRequest request);
+
 }
 
 public class AuthService : IAuthService
@@ -264,12 +271,19 @@ public class AuthService : IAuthService
         }
         else
         {
+            // Owner round §2C — staff accounts log in with their USERNAME
+            // (bahareh_yalood / banafsheh_yalood): when the identifier is not
+            // a valid mobile number, resolve by Orchard username instead of
+            // forcing the phone path.
             var phone = PhoneNormalizer.Normalize(request.Identifier);
-            profile = await _session.Query<PatientProfileRecord, PatientProfileIndex>()
-                .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync();
+            var isPhone = PhoneNormalizer.IsValidMobile(phone);
+            profile = isPhone
+                ? await _session.Query<PatientProfileRecord, PatientProfileIndex>()
+                    .Where(x => x.NormalizedPhoneNumber == phone).FirstOrDefaultAsync()
+                : null;
             user = profile is not null
                 ? await _userManager.FindByIdAsync(profile.UserId)
-                : await _userManager.FindByNameAsync(phone);
+                : await _userManager.FindByNameAsync(isPhone ? phone : request.Identifier.Trim());
         }
 
         if (user is null)
@@ -600,6 +614,49 @@ public class AuthService : IAuthService
         return (true, null, MeResponseFactory.FromProfile(user, roles, profile));
     }
 
+    public async Task<(bool Ok, string? Error)> ChangePasswordAsync(
+        System.Security.Claims.ClaimsPrincipal principal, ChangePasswordRequest request)
+    {
+        if (string.IsNullOrWhiteSpace(request?.CurrentPassword) ||
+            string.IsNullOrWhiteSpace(request?.NewPassword))
+        {
+            return (false, "invalid_input");
+        }
+
+        var user = await _userManager.GetUserAsync(principal);
+        if (user is null)
+        {
+            return (false, "unauthorized");
+        }
+
+        var currentOk = await _userManager.CheckPasswordAsync(user, request.CurrentPassword);
+        if (!currentOk)
+        {
+            return (false, "wrong_current_password");
+        }
+
+        var result = await _userManager.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!result.Succeeded)
+        {
+            if (result.Errors.Any(e => PasswordErrorCodes.Contains(e.Code)))
+            {
+                return (false, "weak_password");
+            }
+
+            _logger.LogWarning(
+                "ChangePassword failed for {User}: {Errors}",
+                user.UserName, string.Join("; ", result.Errors.Select(e => e.Description)));
+            return (false, "password_change_failed");
+        }
+
+        // Invalidate every outstanding refresh token of this account — a
+        // password change must end all other sessions everywhere.
+        await RevokeAllRefreshTokensAsync(user);
+
+        _logger.LogInformation("Password changed for {User} (other sessions revoked)", user.UserName);
+        return (true, null);
+    }
+
     // ----- helpers -----
 
     private async Task<PatientProfileRecord?> FindProfileAsync(string userId) =>
@@ -632,5 +689,30 @@ public class AuthService : IAuthService
     {
         var section = _configuration.GetSection(BanafshehAuthConstants.JwtConfigSection);
         return section.GetValue("RefreshTokenDays", 14);
+    }
+
+    /// <summary>Revokes every outstanding refresh token of an account — used
+    /// after a password change so other devices/sessions are signed out.</summary>
+    private async Task RevokeAllRefreshTokensAsync(IUser user)
+    {
+        var userId = (user as OrchardCore.Users.Models.User)?.UserId ?? user.UserName;
+        var records = await _session.Query<RefreshTokenRecord, RefreshTokenIndex>()
+            .Where(x => x.UserId == userId).ListAsync();
+
+        var changed = false;
+        foreach (var record in records)
+        {
+            if (record.RevokedAtUtc is null)
+            {
+                record.RevokedAtUtc = DateTime.UtcNow;
+                await _session.SaveAsync(record);
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await _session.SaveChangesAsync();
+        }
     }
 }

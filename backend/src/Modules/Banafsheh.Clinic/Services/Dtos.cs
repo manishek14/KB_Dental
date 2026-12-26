@@ -48,7 +48,15 @@ public record DoctorDto(
     string? BioAr,
     int? Order,
     bool Published,
-    string? LegacySourceId = null);
+    string? LegacySourceId = null,
+    // Owner round §2B — public doctor-detail page metadata. Plain-JSON keys
+    // like the trilingual block (no content-definition change needed).
+    string? Slug = null,
+    string? InstagramUrl = null,
+    string? IrimcUrl = null,
+    string? IrimcNo = null,
+    string? IrimcAddress = null,
+    string? Phone = null);
 
 public record WorkingHourDto(int DayOfWeek, int StartMinutes, int EndMinutes, bool IsEnabled = true);
 
@@ -85,7 +93,15 @@ public record DoctorInput(
     string? BioAr,
     int Order,
     bool Published,
-    string? LegacySourceId = null)
+    string? LegacySourceId = null,
+    // Owner round §2B — nullable so admin edits that omit them PRESERVE the
+    // seeded values (UpdateDoctorAsync coalesces nulls with the stored JSON).
+    string? Slug = null,
+    string? InstagramUrl = null,
+    string? IrimcUrl = null,
+    string? IrimcNo = null,
+    string? IrimcAddress = null,
+    string? Phone = null)
 {
 }
 

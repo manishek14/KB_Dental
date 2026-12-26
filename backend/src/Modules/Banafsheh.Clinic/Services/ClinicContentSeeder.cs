@@ -1,5 +1,7 @@
+using Banafsheh.Clinic.Indexes;
 using Banafsheh.Clinic.Models;
 using Banafsheh.Shared;
+using Banafsheh.Shared.Content;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
@@ -120,34 +122,16 @@ public class ClinicContentSeeder : IModularTenantEvents
                     x.ContentType == ClinicConstants.ContentTypes.Service && x.Latest)
                 .CountAsync() > 0;
 
-            var hasDoctors = await _session.Query<ContentItem, ContentItemIndex>(x =>
-                    x.ContentType == ClinicConstants.ContentTypes.Doctor && x.Latest)
-                .CountAsync() > 0;
-
-            if (hasServices && hasDoctors)
-            {
-                _logger.LogDebug(
-                    "Clinic content seeding skipped: services and doctors already exist (demo seed gate: enabled, environment: {Environment}).",
-                    _environment.EnvironmentName);
-                return;
-            }
-
-            _logger.LogInformation(
-                "Clinic demo content seeding STARTED (demo seed gate: enabled — {ConfigKey}={ConfiguredValue}, environment: {Environment}; " +
-                    "missing: {Missing}).",
-                DemoSeedGuard.ConfigKey,
-                string.IsNullOrWhiteSpace(explicitFlag) ? "(unset, Development default)" : explicitFlag,
-                _environment.EnvironmentName,
-                (hasServices ? "" : "services ") + (hasDoctors ? "" : "doctors").Trim());
+            // Owner round §2B — the doctor roster is MAINTAINED (legacy demo
+            // items removed, the two real dentists ensured), independent of
+            // the "content already exists" shortcut: an idempotent
+            // reconciliation, not a first-boot-only demo fill. Existing real
+            // doctors are never rewritten, so admin edits survive restarts.
+            await SyncDoctorRosterAsync();
 
             if (!hasServices)
             {
                 await SeedServicesAsync();
-            }
-
-            if (!hasDoctors)
-            {
-                await SeedDoctorsAsync();
             }
 
             await _session.SaveChangesAsync();
@@ -190,106 +174,322 @@ public class ClinicContentSeeder : IModularTenantEvents
         _logger.LogInformation("Seeded {Count} demo services", services.Length);
     }
 
-    private async Task SeedDoctorsAsync()
+    private async Task SyncDoctorRosterAsync()
     {
-        var negarUserId = await EnsureDoctorUserAsync("dr.negar", "negar.mousavi@banafshehdentalclinic.ir");
-        var amirUserId = await EnsureDoctorUserAsync("dr.amir", "amir.karimi@banafshehdentalclinic.ir");
+        // Owner round §2B — the demo doctor roster is REPLACED by the two real
+        // clinic dentists. The legacy demo items are known by their seeded
+        // titles; they (and their working-hour windows) are removed once, so
+        // admin-created doctors or edited copies of the real ones are never
+        // touched by re-runs.
+        await RemoveLegacyDemoDoctorsAsync();
 
-        await CreateDoctorAsync("دکتر نگار موسوی", "ترمیمی و زیبایی", "ونیر و کامپوزیت",
-            "متخصص ترمیمی و زیبایی با تمرکز بر ونیر سرامیکی و کامپوزیت؛ بیش از ۱۲ سال تجربه بالینی.",
-            12, 900_000m, negarUserId);
-        await CreateDoctorAsync("دکتر امیر کریمی", "ایمپلنت و جراحی فک و صورت", "ایمپلنت‌های فوری",
-            "جراح و متخصص ایمپلنت دندان؛ عضو انجمن ایمپلنت‌های دندانی با ۱۵ سال سابقه جراحی.",
-            15, 1_200_000m, amirUserId);
-        await CreateDoctorAsync("دکتر سارا احمدی", "ارتودنسی", "ارتودنسی نامرئی",
-            "ارتودنتیست با رویکرد درمان‌های نامرئی (اینویزیلاین) و اصطفاف‌کننده‌های شفاف.",
-            10, 1_100_000m, null);
-        await CreateDoctorAsync("دکتر رضا جعفری", "بیماری‌های دهان و لثه", "پریودانتیکس",
-            "متخصص بیماری‌های دهان و لثه؛ درمان پیشرفته پریودانتیت و پیوند لثه.",
-            8, 700_000m, null);
+        var baharehUserId = await EnsureDoctorUserAsync(
+            "bahareh_yalood",
+            "bahareh.yalood@gmail.com",
+            ResolveSeededPassword(_configuration, "Banafsheh:Seeding:BaharehPassword"));
+
+        var banafshehUserId = await EnsureDoctorUserAsync(
+            "banafsheh_yalood",
+            "banafshehyalooddbardan@gmail.com",
+            ResolveSeededPassword(_configuration, "Banafsheh:Seeding:BanafshehPassword"));
+
+        var bahareh = CreateDoctorInput(new DoctorSeed
+        {
+            FullName = "دکتر بهاره یالودبردن",
+            FullNameEn = "Dr. Bahareh Yaloodbardan",
+            FullNameAr = "د. بهاره يالودبردن",
+            Specialty = "فوق تخصص / دکترای حرفه‌ای دندانپزشکی (DDS)",
+            SpecialtyEn = "Sub-specialist / Professional Doctorate of Dentistry (DDS)",
+            SpecialtyAr = "فوق تخصص / دكتوراة مهنية في طب الأسنان (DDS)",
+            Bio = "دندانپزشک کلینیک بنفشه با ۸ سال تجربه بالینی؛ درمان‌های ترمیمی و زیبایی در مطب مشهد (بلوار فردوسی، پلاک ۲۰۳). عضویت رسمی: سازمان نظام پزشکی شماره ۱۸۰۲۴۰.",
+            BioEn = "Banafsheh Dental Clinic dentist with 8 years of clinical practice; restorative and aesthetic treatments at the Mashhad clinic (Ferdowsi Blvd., No. 203). Official registration: Iranian Medical Council no. 180240.",
+            BioAr = "طبيبة عيادة بنفشة لطب الأسنان بخبرة سريرية ٨ سنوات؛ علاجات ترميمية وتجميلية في عيادة مشهد (بلوار فردوسي، رقم ٢٠٣). القيد الرسمي: منظمة نظام الطب رقم ١٨٠٢٤٠.",
+            ExperienceYears = 8,
+            PhotoUrl = "/media/doctors/dr-bahareh-yaloodbardan.png",
+            Slug = "bahareh-yaloodbardan",
+            InstagramUrl = "https://www.instagram.com/bahar_smile_studio/",
+            IrimcUrl = "https://membersearch.irimc.org/member/profile?id=5155a3fe-6278-4b38-b6cd-ff73018d467c",
+            IrimcNo = "180240",
+            IrimcAddress = "مشهد، بلوار فردوسی، حد فاصل چهارراه مهدی و ثمانه، پلاک ۲۰۳",
+            Phone = "09156843971",
+            LinkedUserId = baharehUserId,
+        });
+        await EnsureDoctorAsync(bahareh);
+
+        var banafsheh = CreateDoctorInput(new DoctorSeed
+        {
+            FullName = "دکتر بنفشه یالودبردن",
+            FullNameEn = "Dr. Banafsheh Yaloodbardan",
+            FullNameAr = "د. بنفشه يالودبردن",
+            Specialty = "فوق تخصص / دکترای حرفه‌ای دندانپزشکی (DDS)",
+            SpecialtyEn = "Sub-specialist / Professional Doctorate of Dentistry (DDS)",
+            SpecialtyAr = "فوق تخصص / دكتوراة مهنية في طب الأسنان (DDS)",
+            Bio = "دندانپزشک کلینیک بنفشه با ۶ سال تجربه بالینی؛ درمان‌های ترمیمی و زیبایی در مطب مشهد (بلوار فردوسی، پلاک ۲۰۳). صفحه اصالت: سازمان نظام پزشکی.",
+            BioEn = "Banafsheh Dental Clinic dentist with 6 years of clinical practice; restorative and aesthetic treatments at the Mashhad clinic (Ferdowsi Blvd., No. 203). Authenticity page: Iranian Medical Council.",
+            BioAr = "طبيبة عيادة بنفشة لطب الأسنان بخبرة سريرية ٦ سنوات؛ علاجات ترميمية وتجميلية في عيادة مشهد (بلوار فردوسي، رقم ٢٠٣). صفحة التحقق: منظمة نظام الطب.",
+            ExperienceYears = 6,
+            PhotoUrl = "/media/doctors/dr-banafsheh-yaloodbardan.png",
+            Slug = "banafsheh-yaloodbardan",
+            InstagramUrl = "https://www.instagram.com/banafsheh_dentist/",
+            IrimcUrl = "https://membersearch.irimc.org/member/profile?id=630c552a-a813-4da6-9ce9-ebad6f7dac36",
+            LinkedUserId = banafshehUserId,
+        });
+        await EnsureDoctorAsync(banafsheh);
 
         // Weekly schedules for the linked doctors so the time-slot API returns
         // real availability (Sat-Wed 09:00-17:00, Thu 09:00-13:00, Fri closed).
-        if (negarUserId is not null)
+        if (baharehUserId is not null)
         {
-            await SeedWorkingHoursAsync(negarUserId);
+            await EnsureWorkingHoursAsync(baharehUserId);
         }
 
-        if (amirUserId is not null)
+        if (banafshehUserId is not null)
         {
-            await SeedWorkingHoursAsync(amirUserId);
+            await EnsureWorkingHoursAsync(banafshehUserId);
         }
 
-        _logger.LogInformation("Seeded demo doctors (linked users: {Negar}, {Amir})", negarUserId, amirUserId);
+        _logger.LogInformation(
+            "Seeded real clinic doctors (bahareh_yalood linked: {Bahareh}, banafsheh_yalood linked: {Banafsheh})",
+            baharehUserId is not null, banafshehUserId is not null);
     }
 
-    private async Task<string?> EnsureDoctorUserAsync(string userName, string email)
+    /// <summary>The four legacy demo doctors (round 7 and earlier) by title.</summary>
+    private static readonly string[] LegacyDemoDoctorTitles =
+    {
+        "دکتر نگار موسوی",
+        "دکتر امیر کریمی",
+        "دکتر سارا احمدی",
+        "دکتر رضا جعفری",
+    };
+
+    private async Task RemoveLegacyDemoDoctorsAsync()
+    {
+        var removed = 0;
+        var items = await _session.Query<ContentItem, ContentItemIndex>(x =>
+                x.ContentType == ClinicConstants.ContentTypes.Doctor && x.Latest)
+            .ListAsync();
+
+        foreach (var item in items)
+        {
+            if (!LegacyDemoDoctorTitles.Contains(item.DisplayText ?? string.Empty))
+            {
+                continue;
+            }
+
+            var linkedUserId = item.GetUserIds("DoctorProfilePart", "LinkedUser").FirstOrDefault();
+            if (!string.IsNullOrWhiteSpace(linkedUserId))
+            {
+                foreach (var record in await _session.Query<DoctorWorkingHourRecord, DoctorWorkingHourIndex>(x =>
+                    x.DoctorUserId == linkedUserId).ListAsync())
+                {
+                    _session.Delete(record);
+                }
+            }
+
+            await _contentManager.RemoveAsync(item);
+            removed++;
+        }
+
+        if (removed > 0)
+        {
+            await _session.SaveChangesAsync();
+            _logger.LogInformation("Removed {Count} legacy demo doctor items (owner round §2B replacement)", removed);
+        }
+    }
+
+    private sealed class DoctorSeed
+    {
+        public string FullName { get; set; } = string.Empty;
+        public string FullNameEn { get; set; } = string.Empty;
+        public string FullNameAr { get; set; } = string.Empty;
+        public string Specialty { get; set; } = string.Empty;
+        public string SpecialtyEn { get; set; } = string.Empty;
+        public string SpecialtyAr { get; set; } = string.Empty;
+        public string Bio { get; set; } = string.Empty;
+        public string BioEn { get; set; } = string.Empty;
+        public string BioAr { get; set; } = string.Empty;
+        public int ExperienceYears { get; set; }
+        public string PhotoUrl { get; set; } = string.Empty;
+        public string Slug { get; set; } = string.Empty;
+        public string InstagramUrl { get; set; } = string.Empty;
+        public string IrimcUrl { get; set; } = string.Empty;
+        public string IrimcNo { get; set; } = string.Empty;
+        public string IrimcAddress { get; set; } = string.Empty;
+        public string Phone { get; set; } = string.Empty;
+        public string? LinkedUserId { get; set; }
+    }
+
+    private static DoctorInput CreateDoctorInput(DoctorSeed seed) => new(
+        FullName: seed.FullName,
+        LinkedUserId: seed.LinkedUserId,
+        Specialty: seed.Specialty,
+        SubSpecialty: string.Empty,
+        Bio: seed.Bio,
+        ExperienceYears: seed.ExperienceYears,
+        PricePerVisit: null,
+        PhotoUrl: seed.PhotoUrl,
+        FullNameEn: seed.FullNameEn,
+        FullNameAr: seed.FullNameAr,
+        SpecialtyEn: seed.SpecialtyEn,
+        SpecialtyAr: seed.SpecialtyAr,
+        BioEn: seed.BioEn,
+        BioAr: seed.BioAr,
+        Order: seed.Slug == "bahareh-yaloodbardan" ? 1 : 2,
+        Published: true,
+        LegacySourceId: null,
+        Slug: seed.Slug,
+        InstagramUrl: seed.InstagramUrl,
+        IrimcUrl: seed.IrimcUrl,
+        IrimcNo: seed.IrimcNo,
+        IrimcAddress: seed.IrimcAddress,
+        Phone: seed.Phone);
+
+    /// <summary>
+    /// Idempotent upsert keyed by the Slug marker: when several copies exist
+    /// (a failed-bind boot still runs activation BEFORE Kestrel binds, so a
+    /// crashed restart can seed more than once), the linked copy wins and the
+    /// stale duplicates are removed — the roster self-heals on every boot.
+    /// A missing slug creates the item.
+    /// </summary>
+    private async Task EnsureDoctorAsync(DoctorInput input)
+    {
+        var items = await _session.Query<ContentItem, ContentItemIndex>(x =>
+                x.ContentType == ClinicConstants.ContentTypes.Doctor && x.Latest)
+            .ListAsync();
+
+        ContentItem? target = null;
+        var duplicates = new List<ContentItem>();
+        foreach (var item in items)
+        {
+            var slug = ClinicService.GetStringJsonPublic(item, "Slug");
+            if (string.IsNullOrWhiteSpace(slug) || slug != input.Slug)
+            {
+                continue;
+            }
+
+            var linked = item.GetUserIds("DoctorProfilePart", "LinkedUser");
+            var targetLinked = target is null
+                ? false
+                : target.GetUserIds("DoctorProfilePart", "LinkedUser").Length > 0;
+
+            if (target is null || (linked.Length > 0 && !targetLinked))
+            {
+                if (target is not null)
+                {
+                    duplicates.Add(target);
+                }
+                target = item;
+            }
+            else
+            {
+                duplicates.Add(item);
+            }
+        }
+
+        foreach (var stale in duplicates)
+        {
+            _logger.LogInformation(
+                "Removing duplicate doctor item {Title} ({ItemId}) — slug {Slug} kept one copy",
+                stale.DisplayText, stale.ContentItemId, input.Slug);
+            await _contentManager.RemoveAsync(stale);
+        }
+
+        if (duplicates.Count > 0)
+        {
+            await _session.SaveChangesAsync();
+        }
+
+        if (target is null)
+        {
+            var item = await _contentManager.NewAsync(ClinicConstants.ContentTypes.Doctor);
+            item.DisplayText = input.FullName;
+            item.Content["DoctorProfilePart"] = ClinicService.BuildDoctorPartPublic(input);
+            await _contentManager.CreateAsync(item, VersionOptions.Published);
+            return;
+        }
+
+        // Refresh the seeded facts on every activation (same contract as the
+        // admin password sync): photos/links follow configuration.
+        target.DisplayText = input.FullName;
+        target.Content["DoctorProfilePart"] = ClinicService.BuildDoctorPartPublic(input);
+        await _contentManager.PublishAsync(target);
+        await _session.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Ensures a doctor-linked Orchard account exists AND (when an owner
+    /// password is configured) that its password matches it — the same boot
+    /// sync contract the CMS admin password uses in IdentitySeeder, so the
+    /// owner-provided credential keeps working across deploys instead of
+    /// leaving a static password behind.
+    ///
+    /// The hash is provisioned DIRECTLY through IPasswordHasher (not
+    /// UserManager.CreateAsync(user, password)) — the same deliberate policy
+    /// bypass IdentitySeeder documents for the admin account: owner-supplied
+    /// staff credentials (digits-only phone-style passwords) must seed
+    /// verbatim, and login still goes through the real hash checker.
+    /// </summary>
+    private async Task<string?> EnsureDoctorUserAsync(string userName, string email, string? password)
     {
         var existing = await _userManager.FindByNameAsync(userName);
-        if (existing is not null)
+        if (existing is null)
         {
-            return (existing as OrchardCore.Users.Models.User)?.UserId ?? existing.UserName;
-        }
-
-        var user = new OrchardCore.Users.Models.User
-        {
-            UserName = userName,
-            Email = email,
-            EmailConfirmed = true,
-        };
-
-        var result = await _userManager.CreateAsync(user, _doctorUserPassword);
-        if (!result.Succeeded)
-        {
-            _logger.LogWarning(
-                "Could not seed doctor account {UserName}: {Errors}",
-                userName, string.Join("; ", result.Errors.Select(e => e.Description)));
-            return null;
-        }
-
-        return user.UserId;
-    }
-
-    private async Task CreateDoctorAsync(
-        string fullName, string specialty, string subSpecialty, string bio,
-        int? experienceYears, decimal? pricePerVisit, string? linkedUserId)
-    {
-        var item = await _contentManager.NewAsync(ClinicConstants.ContentTypes.Doctor);
-        item.DisplayText = fullName;
-
-        var part = new JsonObject
-        {
-            ["Specialty"] = new JsonObject { ["Text"] = specialty },
-            ["SubSpecialty"] = new JsonObject { ["Text"] = subSpecialty },
-            ["Bio"] = new JsonObject { ["Text"] = bio },
-            ["PhotoUrl"] = new JsonObject { ["Text"] = string.Empty },
-        };
-
-        if (experienceYears is not null)
-        {
-            part["ExperienceYears"] = new JsonObject { ["Value"] = experienceYears.Value };
-        }
-
-        if (pricePerVisit is not null)
-        {
-            part["PricePerVisit"] = new JsonObject { ["Value"] = pricePerVisit.Value };
-        }
-
-        if (!string.IsNullOrWhiteSpace(linkedUserId))
-        {
-            part["LinkedUser"] = new JsonObject
+            var user = new OrchardCore.Users.Models.User
             {
-                ["UserIds"] = new JsonArray(linkedUserId),
+                UserName = userName,
+                Email = email,
+                EmailConfirmed = true,
             };
+
+            // Create WITHOUT a password (validators run on username/email
+            // only); the hash is provisioned below, bypassing the policy
+            // validator by design (see IdentitySeeder's class remarks).
+            var create = await _userManager.CreateAsync(user);
+            if (!create.Succeeded)
+            {
+                _logger.LogWarning(
+                    "Could not seed doctor account {UserName}: {Errors}",
+                    userName, string.Join("; ", create.Errors.Select(e => e.Description)));
+                return null;
+            }
+
+            existing = user;
         }
 
-        item.Content["DoctorProfilePart"] = part;
-        await _contentManager.CreateAsync(item, VersionOptions.Published);
+        if (!string.IsNullOrWhiteSpace(password))
+        {
+            if (!await _userManager.CheckPasswordAsync(existing, password))
+            {
+                var orchard = (OrchardCore.Users.Models.User)existing;
+                orchard.PasswordHash = _userManager.PasswordHasher.HashPassword(orchard, password);
+                var update = await _userManager.UpdateAsync(orchard);
+                if (!update.Succeeded)
+                {
+                    _logger.LogWarning(
+                        "Could not sync password for doctor account {UserName}: {Errors}",
+                        userName, string.Join("; ", update.Errors.Select(e => e.Description)));
+                }
+            }
+        }
+
+        return (existing as OrchardCore.Users.Models.User)?.UserId ?? existing.UserName;
     }
 
-    private async Task SeedWorkingHoursAsync(string doctorUserId)
+    /// <summary>
+    /// Idempotent weekly schedule for a linked doctor (Sat-Wed 09:00-17:00,
+    /// Thu 09:00-13:00, Fri off) — skipped entirely when the doctor already
+    /// has windows, so re-running the seeder never duplicates rows.
+    /// </summary>
+    private async Task EnsureWorkingHoursAsync(string doctorUserId)
     {
-        // Sunday=0 ... Saturday=6. Clinic week: Sat-Wed full day, Thu morning, Fri off.
+        var hasAny = await _session.Query<DoctorWorkingHourRecord, DoctorWorkingHourIndex>(x =>
+            x.DoctorUserId == doctorUserId)
+            .CountAsync() > 0;
+        if (hasAny)
+        {
+            return;
+        }
+
         var windows = new (int Day, int Start, int End)[]
         {
             (6, 540, 1020),

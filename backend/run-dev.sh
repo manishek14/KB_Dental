@@ -54,10 +54,12 @@ for _sms_key in Banafsheh__Sms__Provider \
                 Banafsheh__Sms__CodeParameterName \
                 Banafsheh__Sms__Sender \
                 Banafsheh__Seeding__AdminPassword \
+                Banafsheh__Seeding__BaharehPassword \
+                Banafsheh__Seeding__BanafshehPassword \
                 Banafsheh__Seeding__TestAccounts \
                 OPENROUTER_API_KEY; do
   if [ -z "${!_sms_key:-}" ]; then
-    _sms_val="$(sed -n "s/^${_sms_key}=//p" ../.env .env 2>/dev/null | head -1 || true)"
+    _sms_val="$(sed -n "s/^${_sms_key}=//p" ../.env .env ../sms.env 2>/dev/null | head -1 || true)"
     _sms_val="${_sms_val%\"}"; _sms_val="${_sms_val#\"}"; _sms_val="${_sms_val%\'}"; _sms_val="${_sms_val#\'}"
     if [ -n "$_sms_val" ]; then export "$_sms_key=$_sms_val"; fi
   fi

@@ -198,6 +198,19 @@ public class ClinicService : IClinicService
             return null;
         }
 
+        // Owner round §2B — the admin editor does not send the doctor-detail
+        // metadata yet; null inputs coalesce with the stored values so an
+        // edit never wipes the seeded Instagram/IRIMC/slug/phone data.
+        input = input with
+        {
+            Slug = Coalesce(item, "Slug", input.Slug),
+            InstagramUrl = Coalesce(item, "InstagramUrl", input.InstagramUrl),
+            IrimcUrl = Coalesce(item, "IrimcUrl", input.IrimcUrl),
+            IrimcNo = Coalesce(item, "IrimcNo", input.IrimcNo),
+            IrimcAddress = Coalesce(item, "IrimcAddress", input.IrimcAddress),
+            Phone = Coalesce(item, "Phone", input.Phone),
+        };
+
         item.DisplayText = input.FullName;
         item.Content["DoctorProfilePart"] = BuildDoctorPart(input);
 
@@ -206,6 +219,19 @@ public class ClinicService : IClinicService
 
         return MapDoctor(item);
     }
+
+    /// <summary>Returns the stored plain-JSON value when the incoming one is null/blank.</summary>
+    private static string? Coalesce(ContentItem item, string key, string? incoming)
+    {
+        return string.IsNullOrWhiteSpace(incoming) ? GetStringJson(item, "DoctorProfilePart", key) : incoming;
+    }
+
+    /// <summary>Public access for the ClinicContentSeeder's doctor upsert (same assembly).</summary>
+    public static JsonObject BuildDoctorPartPublic(DoctorInput input) => BuildDoctorPart(input);
+
+    /// <summary>Reads a DoctorProfilePart plain-JSON key for the seeder's slug match.</summary>
+    public static string? GetStringJsonPublic(ContentItem item, string key)
+        => GetStringJson(item, "DoctorProfilePart", key);
 
     public async Task<bool> DeleteDoctorAsync(string contentItemId)
     {
@@ -394,13 +420,22 @@ public class ClinicService : IClinicService
         // see BuildServicePart; makes the migration idempotent.
         part["LegacySourceId"] = input.LegacySourceId ?? string.Empty;
 
+        // Owner round §2B — public doctor-detail metadata (plain JSON keys).
+        part["Slug"] = input.Slug ?? string.Empty;
+        part["InstagramUrl"] = input.InstagramUrl ?? string.Empty;
+        part["IrimcUrl"] = input.IrimcUrl ?? string.Empty;
+        part["IrimcNo"] = input.IrimcNo ?? string.Empty;
+        part["IrimcAddress"] = input.IrimcAddress ?? string.Empty;
+        part["Phone"] = input.Phone ?? string.Empty;
+
         return part;
     }
 
     /// <summary>Reads a plain-JSON integer (e.g. Order) written without a field wrapper.</summary>
     private static int? GetIntJson(ContentItem item, string part, string key)
     {
-        if (item.Content[part] is JsonObject obj &&
+        var obj = GetPartJsonObject(item, part);
+        if (obj is not null &&
             obj.TryGetPropertyValue(key, out var node) &&
             node is JsonValue value &&
             value.TryGetValue<int>(out var parsed))
@@ -414,7 +449,8 @@ public class ClinicService : IClinicService
     /// <summary>Reads a plain-JSON string (e.g. LegacySourceId) written without a field wrapper.</summary>
     private static string? GetStringJson(ContentItem item, string part, string key)
     {
-        if (item.Content[part] is JsonObject obj &&
+        var obj = GetPartJsonObject(item, part);
+        if (obj is not null &&
             obj.TryGetPropertyValue(key, out var node) &&
             node is JsonValue value &&
             value.TryGetValue<string>(out var parsed) &&
@@ -424,6 +460,30 @@ public class ClinicService : IClinicService
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// The part JSON as a real JsonObject. ContentItem.Content is Orchard's
+    /// DYNAMIC facade — indexing it directly yields JsonDynamic* wrappers that
+    /// fail `is JsonObject` patterns (the bug that silently nulled every
+    /// plain-JSON read); the explicit cast below is what Orchard's own
+    /// helpers and BanafshehContentExtensions use.
+    /// </summary>
+    private static JsonObject? GetPartJsonObject(ContentItem item, string part)
+    {
+        JsonObject? data;
+        try
+        {
+            data = (JsonObject?)item.Content;
+        }
+        catch
+        {
+            return null;
+        }
+
+        return data is not null && data.TryGetPropertyValue(part, out var partNode)
+            ? partNode as JsonObject
+            : null;
     }
 
     private static ServiceDto MapService(ContentItem item) => new(
@@ -464,5 +524,11 @@ public class ClinicService : IClinicService
         BioAr: item.GetTextField("DoctorProfilePart", "BioAr"),
         Order: GetIntJson(item, "DoctorProfilePart", "Order"),
         Published: item.Published,
-        LegacySourceId: GetStringJson(item, "DoctorProfilePart", "LegacySourceId"));
+        LegacySourceId: GetStringJson(item, "DoctorProfilePart", "LegacySourceId"),
+        Slug: GetStringJson(item, "DoctorProfilePart", "Slug"),
+        InstagramUrl: GetStringJson(item, "DoctorProfilePart", "InstagramUrl"),
+        IrimcUrl: GetStringJson(item, "DoctorProfilePart", "IrimcUrl"),
+        IrimcNo: GetStringJson(item, "DoctorProfilePart", "IrimcNo"),
+        IrimcAddress: GetStringJson(item, "DoctorProfilePart", "IrimcAddress"),
+        Phone: GetStringJson(item, "DoctorProfilePart", "Phone"));
 }

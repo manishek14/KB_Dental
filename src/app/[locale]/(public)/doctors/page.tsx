@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { CalendarPlus, Stethoscope } from "lucide-react";
+import { Stethoscope } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/utils/site-url";
@@ -9,7 +9,6 @@ import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
 import { Reveal } from "@/components/home/reveal";
-import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -63,13 +62,21 @@ export default async function DoctorsPage({
               {doctorsUnavailable ? t("unavailable") : t("empty")}
             </p>
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+            <div className="grid gap-6 sm:grid-cols-2 lg:gap-8">
               {doctors.map((doctor, i) => {
                 const name = pickLocalized(doctor, "name", locale);
                 const specialty = pickLocalized(doctor, "specialty", locale);
                 const bio = pickLocalized(doctor, "bio", locale);
+                const detailHref = `/doctors/${doctor.slug || doctor.contentItemId}`;
                 return (
                   <Reveal key={doctor.contentItemId} delay={(i % 4) * 120}>
+                    {/* Owner round §2B — the whole card links to the detail
+                        page (logical-END portrait layout there). */}
+                    <Link
+                      href={detailHref}
+                      className="group block h-full"
+                      aria-label={name}
+                    >
                     <article className="group flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-2 hover:border-gold/40 hover:shadow-gold">
                       <div className="relative aspect-[3/4] overflow-hidden">
                         <Image
@@ -99,21 +106,11 @@ export default async function DoctorsPage({
                         <p className="text-xs leading-relaxed text-muted-foreground">
                           {bio}
                         </p>
-                        <Button
-                          asChild
-                          variant="outline"
-                          className="mt-4 w-full border-gold/40 font-bold text-gold hover:bg-gold hover:text-gold-contrast"
-                        >
-                          <Link href="/#appointment">
-                            <CalendarPlus
-                              className="me-2 size-4"
-                              aria-hidden="true"
-                            />
-                            {t("book")}
-                          </Link>
-                        </Button>
+                        {/* Whole card → detail page (owner §2B flow); the
+                            booking CTA lives on the detail page itself. */}
                       </div>
                     </article>
+                    </Link>
                   </Reveal>
                 );
               })}

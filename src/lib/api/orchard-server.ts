@@ -301,6 +301,13 @@ export interface OrchardDoctor {
   bioAr?: string | null;
   order?: number | null;
   published?: boolean;
+  /** Owner round §2B — doctor-detail page metadata (plain-JSON keys). */
+  slug?: string | null;
+  instagramUrl?: string | null;
+  irimcUrl?: string | null;
+  irimcNo?: string | null;
+  irimcAddress?: string | null;
+  phone?: string | null;
 }
 
 export async function getOrchardServices(): Promise<OrchardService[]> {

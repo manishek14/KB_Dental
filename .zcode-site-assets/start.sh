@@ -105,6 +105,8 @@ if [ -f "$PWD/sms.env" ]; then
   for _sms_var in Banafsheh__Sms__Provider Banafsheh__Sms__ApiKey \
                   Banafsheh__Sms__TemplateId Banafsheh__Sms__CodeParameterName \
                   Banafsheh__Seeding__AdminPassword \
+                  Banafsheh__Seeding__BaharehPassword \
+                  Banafsheh__Seeding__BanafshehPassword \
                   Banafsheh__Seeding__TestAccounts \
                   OPENROUTER_API_KEY \
                   NESHAN_API_KEY \

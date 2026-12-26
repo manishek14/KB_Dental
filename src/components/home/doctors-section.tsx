@@ -1,11 +1,11 @@
 import Image from "next/image";
-import { Phone, Stethoscope } from "lucide-react";
+import { Stethoscope } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { pickLocalized } from "@/lib/utils/localize";
 import { getClinicDoctors } from "@/lib/clinic-directory";
-import { clinicContact } from "@/lib/utils/constants";
+import { Link } from "@/i18n/navigation";
 
 const doctorImages = [
   "/images/doctor-1.png",
@@ -39,10 +39,11 @@ export async function DoctorsSection() {
         specialty: pickLocalized(doctor, "specialty", locale),
         bio: pickLocalized(doctor, "bio", locale),
         image: doctor.photoUrl || doctorImages[i % doctorImages.length],
+        href: `/doctors/${doctor.slug || doctor.contentItemId}`,
       }))
     : !isProduction
       ? ((t.raw("items") ?? []) as { name: string; specialty: string; bio: string }[])
-          .map((doctor, i) => ({ ...doctor, image: doctorImages[i] }))
+          .map((doctor, i) => ({ ...doctor, image: doctorImages[i], href: "/doctors" }))
       : [];
 
   return (
@@ -56,14 +57,21 @@ export async function DoctorsSection() {
           />
         </Reveal>
 
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-6 sm:grid-cols-2 lg:gap-8">
           {items.map(
             (
-              doctor: { name: string; specialty: string; bio: string; image: string },
+              doctor: { name: string; specialty: string; bio: string; image: string; href: string },
               i: number
             ) => (
               <Reveal key={doctor.name} delay={(i % 4) * 120}>
-                <article className="group relative overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold">
+                {/* Owner round §2B — the card IS the link to the doctor's
+                    detail page (logical END portrait layout there). */}
+                <Link
+                  href={doctor.href}
+                  className="group block h-full"
+                  aria-label={doctor.name}
+                >
+                <article className="group relative flex h-full flex-col overflow-hidden rounded-card border border-border/70 bg-card shadow-card transition-[transform,border-color,box-shadow] duration-300 ease-smooth hover:-translate-y-1 hover:border-gold/40 hover:shadow-gold">
                   {/* Photo */}
                   <div className="relative aspect-[3/4] overflow-hidden">
                     <Image
@@ -82,19 +90,9 @@ export async function DoctorsSection() {
                       <Stethoscope className="size-3.5" aria-hidden="true" />
                       {doctor.specialty}
                     </span>
-                    {/* Phone action revealed on hover (no fake social links) */}
-                    <div className="absolute bottom-3 end-3 flex translate-y-3 items-center gap-2 opacity-0 transition-[transform,opacity] duration-300 ease-out group-hover:translate-y-0 group-hover:opacity-100">
-                      <a
-                        href={`tel:${clinicContact.phoneE164}`}
-                        aria-label={doctor.name}
-                        className="flex size-9 items-center justify-center rounded-full border border-gold/50 bg-black/40 text-gold backdrop-blur-sm transition-colors duration-200 hover:bg-gold hover:text-gold-contrast"
-                      >
-                        <Phone className="size-4" aria-hidden="true" />
-                      </a>
-                    </div>
                   </div>
                   {/* Info */}
-                  <div className="relative -mt-9 flex flex-col gap-1.5 px-5 pb-5">
+                  <div className="relative -mt-9 flex flex-1 flex-col gap-1.5 px-5 pb-5">
                     <h3 className="text-lg font-extrabold text-white drop-shadow-sm">
                       {doctor.name}
                     </h3>
@@ -106,6 +104,7 @@ export async function DoctorsSection() {
                     </p>
                   </div>
                 </article>
+                </Link>
               </Reveal>
             )
           )}
