@@ -790,6 +790,36 @@
       transparent 100%
     );
   }
+
+  /* Owner round §2A — gallery showcase strip: the SAME edge-fade mask the
+     testimonials viewport uses («حاشیه های باکس های راست و چپ سایه سیاه
+     باشه دقیقا مانند کامنت ها»). The partially visible side cards travel
+     through the faded edge zones over the dark page surface, so their edges
+     read as a black vignette exactly like the comments section. Symmetric
+     stops keep it RTL-safe; the fade stays inside the slide padding so the
+     center card and its caption stay fully readable. */
+  .gallery-viewport [data-slot='carousel-content'] {
+    --gal-fade: 5%;
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--gal-fade),
+      #000 calc(100% - var(--gal-fade)),
+      transparent 100%
+    );
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      #000 var(--gal-fade),
+      #000 calc(100% - var(--gal-fade)),
+      transparent 100%
+    );
+  }
+  @media (min-width: 40em) {
+    .gallery-viewport [data-slot='carousel-content'] {
+      --gal-fade: 7%;
+    }
+  }
 }
 
 /* ── Header locale menu on small phones (§2/§6 collision audit) ──────────
