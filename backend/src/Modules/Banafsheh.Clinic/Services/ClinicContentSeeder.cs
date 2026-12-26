@@ -431,6 +431,7 @@ public class ClinicContentSeeder : IModularTenantEvents
     /// </summary>
     private async Task<string?> EnsureDoctorUserAsync(string userName, string email, string? password)
     {
+        var created = false;
         var existing = await _userManager.FindByNameAsync(userName);
         if (existing is null)
         {
@@ -454,21 +455,26 @@ public class ClinicContentSeeder : IModularTenantEvents
             }
 
             existing = user;
+            created = true;
         }
 
-        if (!string.IsNullOrWhiteSpace(password))
+        // Owner round §2C: the seeded password is the INITIAL credential of a
+        // freshly created account only. Rewriting the hash on EVERY boot used
+        // to silently revert any panel change-password (settings card) on the
+        // next deploy — the requirement is the opposite: a staff rotation must
+        // stick and the credential must never be static. Recovery path when a
+        // password is lost: rotate the sms.env seeding key AND recreate the
+        // account (or clear the hash), not a passive boot.
+        if (created && !string.IsNullOrWhiteSpace(password))
         {
-            if (!await _userManager.CheckPasswordAsync(existing, password))
+            var orchard = (OrchardCore.Users.Models.User)existing;
+            orchard.PasswordHash = _userManager.PasswordHasher.HashPassword(orchard, password);
+            var update = await _userManager.UpdateAsync(orchard);
+            if (!update.Succeeded)
             {
-                var orchard = (OrchardCore.Users.Models.User)existing;
-                orchard.PasswordHash = _userManager.PasswordHasher.HashPassword(orchard, password);
-                var update = await _userManager.UpdateAsync(orchard);
-                if (!update.Succeeded)
-                {
-                    _logger.LogWarning(
-                        "Could not sync password for doctor account {UserName}: {Errors}",
-                        userName, string.Join("; ", update.Errors.Select(e => e.Description)));
-                }
+                _logger.LogWarning(
+                    "Could not sync password for doctor account {UserName}: {Errors}",
+                    userName, string.Join("; ", update.Errors.Select(e => e.Description)));
             }
         }
 
