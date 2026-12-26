@@ -59,6 +59,10 @@ function DialogContent({
       <DialogOverlay />
       <DialogPrimitive.Content
         data-slot="dialog-content"
+        /* Owner round §4 — the built-in close X moved to the logical START
+           (right in RTL / left in LTR). Consumers get a data flag so the
+           header can pad itself clear of the circle (globals.css). */
+        data-has-close={showCloseButton ? "true" : undefined}
         /* Radix warns when no DialogDescription is rendered; opting out explicitly
            (the documented escape hatch) keeps the console clean for consumers
            that don't need a description, while callers may still pass their own. */
@@ -73,11 +77,11 @@ function DialogContent({
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            /* Owner §2C — the close control is a proper circle with the X
-               optically centered in BOTH axes (flex centering, equal
-               padding) and a ≥44px tap target. Logical `end-4` mirrors
-               correctly in RTL; the shared glass system rims the circle. */
-            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 end-4 flex size-11 items-center justify-center rounded-full bg-background/40 opacity-90 transition-[opacity,background-color,box-shadow] hover:opacity-100 hover:bg-accent/70 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5"
+            /* Owner round §4 — language-aware close side: the X sits on the
+               LOGICAL START of the header (inset-inline-start via `start-4`)
+               — visually RIGHT in fa/ar (RTL), visually LEFT in en (LTR
+               standard). One rule covers every locale; ≥44px tap target. */
+            className="ring-offset-background focus:ring-ring data-[state=open]:bg-accent data-[state=open]:text-muted-foreground absolute top-4 start-4 flex size-11 items-center justify-center rounded-full bg-background/40 opacity-90 transition-[opacity,background-color,box-shadow] hover:opacity-100 hover:bg-accent/70 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4.5"
           >
             <XIcon />
             <span className="sr-only">Close</span>

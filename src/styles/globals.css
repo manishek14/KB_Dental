@@ -879,6 +879,16 @@
   }
 }
 
+/* ── Dialog close-X clearance (owner round §4) ────────────────────────────
+   The built-in close X sits at the LOGICAL START of DialogContent
+   (visually right in fa/ar, visually left in en). Dialog headers with a
+   start-aligned title would collide with the circle in LTR, so headers
+   inside close-button dialogs pad their start edge clear of it — one
+   logical rule for every locale. */
+[data-slot="dialog-content"][data-has-close="true"] [data-slot="dialog-header"] {
+  padding-inline-start: 3rem;
+}
+
 /* ── Jalali calendar (owner round: irani-calendar refactor) ───────────────
    The booking form / admin publish date use the irani-calendar package via
    the shared JalaliDateField wrapper. The package ships generic class names

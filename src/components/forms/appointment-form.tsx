@@ -404,7 +404,7 @@ export function AppointmentForm() {
                     <FormControl>
                       <Input placeholder={t("namePlaceholder")} {...field} />
                     </FormControl>
-                    <div className="min-h-5">
+                    <div className="min-h-10">
                       <FormMessage />
                     </div>
                   </FormItem>
@@ -425,7 +425,7 @@ export function AppointmentForm() {
                         {...field}
                       />
                     </FormControl>
-                    <div className="min-h-5">
+                    <div className="min-h-10">
                       <FormMessage />
                     </div>
                   </FormItem>
@@ -467,7 +467,7 @@ export function AppointmentForm() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <div className="min-h-5">
+                    <div className="min-h-10">
                       <FormMessage />
                     </div>
                   </FormItem>
@@ -505,7 +505,7 @@ export function AppointmentForm() {
                         ))}
                       </SelectContent>
                     </Select>
-                    <div className="min-h-5">
+                    <div className="min-h-10">
                       <FormMessage />
                     </div>
                   </FormItem>
@@ -542,7 +542,7 @@ export function AppointmentForm() {
                         }}
                       />
                     </FormControl>
-                    <div className="min-h-5">
+                    <div className="min-h-10">
                       <FormMessage />
                     </div>
                   </FormItem>
@@ -563,7 +563,7 @@ export function AppointmentForm() {
                         value={field.value ?? ""}
                       />
                     </FormControl>
-                    <div className="min-h-5">
+                    <div className="min-h-10">
                       <FormMessage />
                     </div>
                   </FormItem>
