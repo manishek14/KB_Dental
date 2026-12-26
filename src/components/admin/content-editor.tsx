@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Languages, Loader2, Save } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -47,7 +46,6 @@ import { NewsMediaPicker } from "@/components/admin/news-media-picker";
 import { JalaliDateField } from "@/components/forms/jalali-date-field";
 import {
   galleryCategoryKeys,
-  mediaLibrary,
   newsCategoryKeys,
   serviceIconOptions,
 } from "@/lib/utils/constants";
@@ -906,38 +904,11 @@ export function ContentEditor({
                 <p className="text-xs text-muted-foreground">{t("imageHint")}</p>
               )}
             </div>
-          ) : config.image ? (
-            <div className="flex flex-col gap-2 sm:col-span-2">
-              <Label htmlFor="editor-image">{t("image")}</Label>
-              <div className="flex items-center gap-4">
-                <Select
-                  value={String(values.image ?? mediaLibrary[0])}
-                  onValueChange={(v) => setValue("image", v)}
-                >
-                  <SelectTrigger id="editor-image" className="w-full sm:w-80">
-                    {String(values.image)}
-                  </SelectTrigger>
-                  <SelectContent>
-                    {mediaLibrary.map((path) => (
-                      <SelectItem key={path} value={path}>
-                        {path}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="relative size-16 shrink-0 overflow-hidden rounded-input border border-border">
-                  <Image
-                    src={String(values.image ?? mediaLibrary[0])}
-                    alt=""
-                    fill
-                    sizes="64px"
-                    className="object-cover"
-                  />
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">{t("imageHint")}</p>
-            </div>
           ) : null}
+          {/* Owner round §3 — the legacy single «تصویر» path dropdown is gone
+              for gallery: it competed with the before/after dropzones below.
+              ContentGallery.image survives ONLY as the hidden after-image
+              mirror written at save time (cover data for older consumers). */}
 
           {/* Owner round 7 §7 — gallery sample media. Still mode (default):
               TWO required image slots (before / after) through the news-style
