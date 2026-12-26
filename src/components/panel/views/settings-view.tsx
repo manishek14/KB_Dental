@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { IosSwitch } from "@/components/ui/ios-switch";
 import { PanelPageHeader } from "@/components/panel/panel-ui";
+import { ChangePasswordCard } from "@/components/panel/change-password-form";
 import { usePanelAction } from "@/lib/panel-api";
 import type { PanelOverview } from "@/lib/panel-types";
 
@@ -160,6 +161,10 @@ export function SettingsView({ data }: { data: PanelOverview }) {
           />
         </CardContent>
       </Card>
+
+      {/* Owner round §2C — every panel account can rotate its own
+          credential (admin + both doctors + patients); nothing static. */}
+      <ChangePasswordCard />
     </div>
   );
 }

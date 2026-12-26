@@ -1046,7 +1046,23 @@
       "emailHint": "Invoices and doctor replies are sent to your email.",
       "savedToast": "Settings saved.",
       "dark": "Dark appearance",
-      "darkHint": "Switch the site and panel between dark and light mode."
+      "darkHint": "Switch the site and panel between dark and light mode.",
+      "password": {
+        "title": "Change password",
+        "subtitle": "Rotate this account password anytime; changing it signs out every active session.",
+        "current": "Current password",
+        "new": "New password",
+        "confirm": "Repeat new password",
+        "submit": "Change password",
+        "submitting": "Changing…",
+        "hint": "At least 8 characters with upper and lower case letters, a digit and a symbol.",
+        "mismatch": "The repeated password does not match the new one.",
+        "successToast": "Password changed. Please sign in again.",
+        "errors": {
+          "wrongCurrent": "The current password is not correct.",
+          "fallback": "The password could not be changed. Please try again."
+        }
+      }
     },
     "support": {
       "title": "Support & contact",
@@ -1164,7 +1180,8 @@
       "SMS_SEND_FAILED": "SMS delivery failed. Please try again.",
       "SMS_NOT_CONFIGURED": "SMS is not configured. Please contact support.",
       "AUTH_BACKEND_UNAVAILABLE": "Service unavailable. Please try again shortly.",
-      "AUTH_INVALID_NATIONAL_ID": "The national ID must be a valid 10-digit number."
+      "AUTH_INVALID_NATIONAL_ID": "The national ID must be a valid 10-digit number.",
+      "AUTH_WRONG_CURRENT_PASSWORD": "The current password is not correct."
     }
   },
   "doctors": {
