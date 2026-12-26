@@ -94,18 +94,40 @@ export function AiChatWindow({
          (kbOffset = layout-viewport height not covered by the visual one),
        - shrink the message scroll area to the visible viewport height so
          the composer always stays fully visible.
-     Android (adjustResize) shrinks the layout viewport itself → kbOffset
-     stays ~0 and the dvh cap shrinks the window natively; adjustPan flows
-     report kbOffset > 0 and get the same lift. Safe-area is added to the
-     resting anchor; the keyboard-top pin does not need it (the keyboard
-     already sits above the home indicator). */
+     Android (adjustResize / interactive-widget=resizes-content) shrinks the
+     layout viewport itself → kbOffset stays ~0 and the dvh cap shrinks the
+     window natively; adjustPan flows report kbOffset > 0 and get the same
+     lift. Safe-area is added to the resting anchor; the keyboard-top pin
+     does not need it (the keyboard already sits above the home indicator).
+
+     Owner round §7 — two hardening pieces the first pass lacked:
+       1. iOS Safari keeps its bottom URL pill floating OVER the bottom edge
+          of the visual viewport while the keyboard is open (it overlays
+          page content, the pill is not part of it) — the composer gets
+          extra clearance above the raw keyboard top on touch-iOS devices.
+       2. The document body is scroll-locked while the keyboard is open, so
+          the page behind can never pan/fight the keyboard ("double-scroll
+          trap"). The lock releases the moment the keyboard or the chat
+          closes. The messages scroller also auto-pins to its bottom when
+          the keyboard first opens, so the newest bubble stays visible. */
   const [kbOffset, setKbOffset] = useState(0);
   const [vvHeight, setVvHeight] = useState<number | null>(null);
+  const [kbPillExtra, setKbPillExtra] = useState(0);
+  const scrollerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     const vv = window.visualViewport;
     if (!vv) return; // ancient runtime — no visual viewport API
+    const ua = navigator.userAgent;
+    // Touch-iOS: Safari/Chrome iOS float the browser chrome (URL pill / bottom
+    // toolbar) over the visual viewport's bottom edge while the keyboard is
+    // open — pad the pin so the composer clears it. iPad-as-Mac detection
+    // covers iPadOS 13+ desktop-UA mode.
+    const isTouchIos =
+      /iPhone|iPad|iPod/i.test(ua) ||
+      (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    const pillExtra = isTouchIos ? 44 : 0;
     const update = () => {
       const delta = Math.max(
         0,
@@ -113,6 +135,8 @@ export function AiChatWindow({
       );
       setKbOffset(delta);
       setVvHeight(Math.round(vv.height));
+      // setState inside rAF (never synchronously in the effect body).
+      window.requestAnimationFrame(() => setKbPillExtra(pillExtra));
     };
     // First read goes through rAF: setState is never called synchronously
     // inside the effect body (react-hooks/set-state-in-effect).
@@ -125,6 +149,20 @@ export function AiChatWindow({
       vv.removeEventListener("scroll", update);
     };
   }, [isOpen]);
+
+  /* Keyboard open → freeze the page behind (no pan-fight) + keep the newest
+     message visible inside the shrunk scroller. Restores the previous body
+     overflow when the keyboard closes or the chat unmounts. */
+  useEffect(() => {
+    if (!isOpen || kbOffset <= 0) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const scroller = scrollerRef.current;
+    if (scroller) scroller.scrollTop = scroller.scrollHeight;
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [isOpen, kbOffset]);
 
   const scrollToBottom = useCallback(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -220,8 +258,15 @@ export function AiChatWindow({
           style={
             kbOffset > 0
               ? {
-                  bottom: `${kbOffset + 8}px`,
-                  maxHeight: `${Math.max(220, (vvHeight ?? 480) - 16)}px`,
+                  /* Pin: keyboard top + browser-chrome clearance (iOS URL
+                     pill) + a hairline gap. The whole panel is capped to
+                     the remaining visible height so nothing can overflow
+                     the visual viewport or hide behind browser chrome. */
+                  bottom: `${kbOffset + kbPillExtra + 8}px`,
+                  maxHeight: `${Math.max(
+                    220,
+                    (vvHeight ?? 480) - 16 - kbPillExtra
+                  )}px`,
                 }
               : undefined
           }
@@ -286,6 +331,7 @@ export function AiChatWindow({
 
           {/* Chat area */}
           <div
+            ref={scrollerRef}
             data-mgb-scroll=""
             className="flex-1 overflow-y-auto px-4 py-2 [scrollbar-width:thin]"
           >

@@ -19,9 +19,14 @@ export function generateStaticParams() {
 /**
  * Mobile platform layer: per-scheme status-bar color + edge-to-edge viewport
  * so env(safe-area-inset-*) is meaningful on notch devices (see Header).
+ * interactive-widget=resizes-content: Android Chrome resizes the LAYOUT
+ * viewport with the soft keyboard, so fixed-bottom surfaces (chat composer)
+ * anchor above the keyboard natively; iOS is handled by the chat window's
+ * visualViewport pin.
  */
 export const viewport: Viewport = {
   viewportFit: "cover",
+  interactiveWidget: "resizes-content",
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#071e17" },
     { media: "(prefers-color-scheme: light)", color: "#f6f7f2" },
