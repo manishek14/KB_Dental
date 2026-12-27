@@ -708,6 +708,8 @@
       "category": "Category",
       "publishedAt": "Publish date",
       "publishedAtPlaceholder": "Pick publish date & time (Jalali calendar)",
+      "timeHour": "Hour",
+      "timeMinute": "Minute",
       "title": "Title",
       "specialty": "Specialty",
       "description": "Short description",

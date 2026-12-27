@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Languages, Loader2, Save } from "lucide-react";
+import { Clock, Languages, Loader2, Save } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import type { OrchardLinkableUser } from "@/lib/orchard";
@@ -40,6 +40,8 @@ import {
   TabsTrigger,
 } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { ServiceIcon } from "@/components/shared/service-icon";
 import { NewsMediaPicker } from "@/components/admin/news-media-picker";
@@ -1022,32 +1024,33 @@ export function ContentEditor({
           <p className="text-sm leading-relaxed text-muted-foreground">
             {t("subtitle")}
           </p>
-          {entity !== "news" && (
-            <div className="flex flex-wrap items-center gap-3">
-              {/* Owner round 7 §5c/§6c/§7 — «ترجمه خودکار» for EVERY
-                  multilingual block (services, doctors, gallery), same
-                  OpenRouter path as news; fail-soft toast when the key is
-                  missing (translateNoKey). */}
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={autoTranslate}
-                disabled={translating}
-                className="text-gold"
-              >
-                {translating ? (
-                  <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Languages className="me-2 size-4" aria-hidden="true" />
-                )}
-                {translating ? t("translating") : t("autoTranslate")}
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                {t("autoTranslateHint")}
-              </p>
-            </div>
-          )}
+          {/* Owner round §3 — «ترجمه خودکار» on EVERY multilingual block,
+              news INCLUDED: the button used to render only for non-news
+              entities (the owner's screenshot showed the news fa/en/ar panel
+              with NO translate control). The handler is entity-agnostic
+              (config.localized); the OpenRouter key stays server-side and a
+              missing key fails soft (translateNoKey) — never a fake
+              translation. */}
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={autoTranslate}
+              disabled={translating}
+              className="text-gold"
+            >
+              {translating ? (
+                <Loader2 className="me-2 size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Languages className="me-2 size-4" aria-hidden="true" />
+              )}
+              {translating ? t("translating") : t("autoTranslate")}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t("autoTranslateHint")}
+            </p>
+          </div>
         </CardHeader>
         <CardContent>
           <Tabs
@@ -1209,6 +1212,124 @@ export function ContentEditor({
 }
 
 /**
+ * Owner round §2 — the publish TIME picker, redesigned for the admin theme.
+ * The old plain <Input type="time"> opened the browser's NATIVE picker
+ * (triple column hour/minute/AM-PM with default blue selected cells — foreign
+ * to the glass green/gold admin). This control is a glass popover with two
+ * 40px touch-friendly scroll columns — ساعت 00–23 and دقیقه in 5-minute
+ * steps — a gold selected state, 24h display (no AM/PM), and scroll-to-
+ * selected on open. Stored contract unchanged: the "HH:mm" slice of the
+ * datetime-local string.
+ */
+function PublishTimePicker({
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  ariaLabel?: string;
+}) {
+  const t = useTranslations("admin.editor");
+  const [open, setOpen] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const hours = Array.from({ length: 24 }, (_, i) => String(i).padStart(2, "0"));
+  const minutes = Array.from({ length: 12 }, (_, i) =>
+    String(i * 5).padStart(2, "0"),
+  );
+
+  const hour = /^([01]\d|2[0-3]):/.test(value) ? value.slice(0, 2) : "";
+  const minute =
+    hour && /^\d\d:([0-5]\d)$/.test(value) ? value.slice(3, 5) : "";
+
+  /* Open with both columns scrolled to the current selection. */
+  useEffect(() => {
+    if (!open) return;
+    const id = window.setTimeout(() => {
+      listRef.current
+        ?.querySelectorAll("[data-selected=true]")
+        .forEach((el) => el.scrollIntoView({ block: "center" }));
+    }, 30);
+    return () => window.clearTimeout(id);
+  }, [open]);
+
+  const pickHour = (h: string) => onChange(`${h}:${minute || "00"}`);
+  const pickMinute = (m: string) => onChange(`${hour || "09"}:${m}`);
+
+  const renderColumn = (
+    label: string,
+    items: string[],
+    selected: string,
+    onPick: (v: string) => void,
+  ) => (
+    <div className="min-w-0 flex-1" dir="ltr">
+      <p
+        className={cn(
+          "mb-1.5 rounded-input bg-muted/60 py-1 text-center",
+          "text-[11px] font-bold uppercase tracking-wider text-muted-foreground",
+        )}
+      >
+        {label}
+      </p>
+      <ScrollArea className="h-52 rounded-input border border-border/60 bg-background/60">
+        <div role="listbox" aria-label={label} className="p-1">
+          {items.map((item) => {
+            const isSelected = item === selected;
+            return (
+              <button
+                key={item}
+                type="button"
+                role="option"
+                aria-selected={isSelected}
+                data-selected={isSelected || undefined}
+                onClick={() => onPick(item)}
+                className={cn(
+                  "flex h-10 w-full items-center justify-center rounded-input text-sm font-bold tabular-nums transition-colors duration-150",
+                  isSelected
+                    ? "bg-gold text-gold-contrast shadow-gold"
+                    : "text-foreground/80 hover:bg-gold/15 hover:text-gold",
+                )}
+              >
+                {item}
+              </button>
+            );
+          })}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          dir="ltr"
+          aria-label={ariaLabel}
+          className={cn(
+            "inline-flex h-9 min-w-[7.5rem] items-center justify-center gap-2 rounded-input",
+            "border border-input bg-transparent px-3 text-sm font-bold tabular-nums text-foreground",
+            "shadow-xs transition-[border-color,box-shadow] duration-200",
+            "hover:border-gold/50 hover:shadow-gold focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
+            !value && "text-muted-foreground",
+          )}
+        >
+          <Clock className="size-4 text-gold" aria-hidden="true" />
+          {value || "--:--"}
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="w-64 p-3" align="start">
+        <div ref={listRef} className="flex gap-2">
+          {renderColumn(t("timeHour"), hours, hour, pickHour)}
+          {renderColumn(t("timeMinute"), minutes, minute, pickMinute)}
+        </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
  * News publish datetime — Jalali (Persian) calendar from the irani-calendar
  * package (owner round: full calendar refactor; the booking form's shared
  * JalaliDateField wrapper) plus a plain 24h time field — the package has no
@@ -1246,18 +1367,16 @@ function JalaliDateTimeInput({
         placeholder={placeholder}
         showTodayButton
       />
-      <Input
-        type="time"
-        dir="ltr"
-        step={60}
+      {/* Owner round §2 — the native <Input type="time"> (blue triple-column
+          browser picker) is replaced by the glass PublishTimePicker above
+          (24h, gold selected cells, ≥40px rows). */}
+      <PublishTimePicker
         value={timePart}
-        onChange={(e) => {
-          const next = e.target.value;
+        onChange={(next) => {
           if (!next || !datePart) return; // date first, then time
           onChange(`${datePart}T${next}`);
         }}
-        aria-label={placeholder ?? id}
-        className="sm:w-36"
+        ariaLabel={placeholder ?? id}
       />
     </div>
   );

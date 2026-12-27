@@ -708,6 +708,8 @@
       "category": "التصنيف",
       "publishedAt": "تاريخ النشر",
       "publishedAtPlaceholder": "اختر تاريخ و وقت النشر (التقويم الهجري)",
+      "timeHour": "ساعة",
+      "timeMinute": "دقيقة",
       "title": "العنوان",
       "specialty": "التخصص",
       "description": "وصف مختصر",

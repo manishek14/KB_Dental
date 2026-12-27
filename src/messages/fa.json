@@ -714,6 +714,8 @@
       "category": "دسته‌بندی",
       "publishedAt": "تاریخ انتشار",
       "publishedAtPlaceholder": "انتخاب تاریخ و ساعت انتشار (تقویم شمسی)",
+      "timeHour": "ساعت",
+      "timeMinute": "دقیقه",
       "title": "عنوان",
       "specialty": "تخصص",
       "description": "توضیح کوتاه",
