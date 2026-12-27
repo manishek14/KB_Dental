@@ -44,6 +44,7 @@ import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import {
   isBlockedBookingDayIso,
+  isFridayIso,
   holidayNameIso,
 } from "@/lib/iran-holidays";
 import { JalaliDateField } from "@/components/forms/jalali-date-field";
@@ -192,12 +193,22 @@ export function AppointmentForm() {
   // owner overrides win last; the client only consumes the flat record.
   // Fridays are never part of the holiday record, so the static check stays
   // responsible for them.
+  //
+  // Owner round §8 (holiday single-day): when the merged registry has
+  // answered it ALREADY contains every engine entry (the merge is
+  // engine ∪ dataset with drift ghosts removed) — re-OR-ing the raw engine
+  // map here would resurrect the ±1 ghost cells the merge just dropped
+  // (Dey 1405 مبعث on ۱۵+۱۶ دی). The engine check remains the FALLBACK for
+  // the unreachable-API case only.
   const holidayOverrideMap = useMemo(
     () => new Map(Object.entries(holidaysQuery.data?.holidays ?? {})),
     [holidaysQuery.data]
   );
   const isBlockedDay = useCallback(
-    (iso: string) => holidayOverrideMap.has(iso) || isBlockedBookingDayIso(iso),
+    (iso: string) =>
+      holidayOverrideMap.size > 0
+        ? holidayOverrideMap.has(iso) || isFridayIso(iso)
+        : isBlockedBookingDayIso(iso),
     [holidayOverrideMap]
   );
   const closedDayName = useCallback(

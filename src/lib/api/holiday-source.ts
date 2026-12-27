@@ -66,6 +66,8 @@ import {
   EXTRA_HOLIDAY_ISO,
   IRAN_HOLIDAYS,
   JALALI_YEARS,
+  LUNAR_APPROX_HOLIDAYS,
+  addDaysIso,
   jalaliToGregorianIso,
 } from "@/lib/iran-holidays";
 
@@ -291,9 +293,32 @@ async function readCacheFile(): Promise<{
  * Engine first, dataset merged over it (dataset wins on conflicts), and the
  * owner-directed EXTRA_HOLIDAY_ISO overrides re-applied LAST so the owner's
  * pinned dates survive even a dataset that disagrees with them.
+ *
+ * Owner round §8 (holiday single-day bug): the engine's Umm al-Qura lunar
+ * walk drifts ±1 day from the OFFICIAL Iranian Hijri calendar, and when the
+ * authoritative dataset disagreed, BOTH cells stayed red — the owner's Dey
+ * 1405 screenshot: مبعث painted ۱۵ دی (walk) AND ۱۶ دی (dataset), نیمه شعبان
+ * painted ۲۳+۲۴ دی. Fix: every LUNAR-APPROXIMATION cell adjacent to a day
+ * the authoritative sources (dataset ∪ owner EXTRA) already close is the
+ * drift ghost and is DROPPED before the merge. A day the authoritative
+ * sources themselves also mark (e.g. عید فطر ۱+۲ شوال) always survives:
+ * only approximation-provenance cells can be ghosts, and never authoritative
+ * ones. Fridays are untouched (they never ride the holiday record).
  */
 function mergeWithEngine(dataset: Map<string, string>): Map<string, string> {
   const merged = new Map(IRAN_HOLIDAYS);
+
+  const authoritative = new Set<string>(dataset.keys());
+  for (const extra of EXTRA_HOLIDAY_ISO) authoritative.add(extra.iso);
+
+  for (const iso of authoritative) {
+    for (const ghost of [addDaysIso(iso, -1), addDaysIso(iso, 1)]) {
+      if (LUNAR_APPROX_HOLIDAYS.has(ghost) && !authoritative.has(ghost)) {
+        merged.delete(ghost);
+      }
+    }
+  }
+
   for (const [iso, name] of dataset) {
     merged.set(iso, name);
   }

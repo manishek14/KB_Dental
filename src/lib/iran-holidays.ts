@@ -184,6 +184,45 @@ function addDaysIso(iso: string, days: number): string {
 }
 
 /**
+ * Owner round §8 (holiday single-day bug) — ISO dates the LUNAR walk alone
+ * produced. These are the only approximation-made entries in the registry:
+ * solar-fixed dates convert exactly, and EXTRA_HOLIDAY_ISO rows are
+ * owner/dataset-verified. The merge layer (holiday-source.ts) drops a lunar
+ * cell when it sits ADJACENT to a day the authoritative dataset/owner list
+ * already closes — the Umm al-Qura walk lands ±1 day from the official
+ * Iranian Hijri calendar (e.g. ۱۴۰۵ مبعث: walk hits ۱۵ دی, official is ۱۶ دی),
+ * and keeping both painted TWO red cells for ONE holiday.
+ */
+export const LUNAR_APPROX_HOLIDAYS: Map<string, string> = (() => {
+  const approx = new Map<string, string>();
+  if (!hijriFormatter) return approx;
+  for (
+    let iso = LUNAR_WINDOW_START;
+    iso <= LUNAR_WINDOW_END;
+    iso = addDaysIso(iso, 1)
+  ) {
+    const hijri = hijriOf(iso);
+    if (!hijri) continue;
+    const hit = LUNAR_HOLIDAYS.find(
+      (h) => h.month === hijri.month && h.day === hijri.day
+    );
+    if (!hit) continue;
+    if (
+      OWNER_PINNED_LUNAR_PAIRS.some(
+        (p) => p.month === hijri.month && p.day === hijri.day
+      )
+    ) {
+      continue;
+    }
+    approx.set(iso, hit.name);
+  }
+  return approx;
+})();
+
+/** Exported for the merge layer / verify script (day-shift on ISO dates). */
+export { addDaysIso };
+
+/**
  * The built holiday set: ISO date -> Persian holiday name (used by the
  * picker tooltip / booking guard messages).
  */
@@ -200,30 +239,8 @@ function buildHolidayMap(): Map<string, string> {
   // Lunar: walk the Gregorian window day by day (UTC, tz-safe) and match
   // Hijri month/day against the list.
   if (hijriFormatter) {
-    for (
-      let iso = LUNAR_WINDOW_START;
-      iso <= LUNAR_WINDOW_END;
-      iso = addDaysIso(iso, 1)
-    ) {
-      const hijri = hijriOf(iso);
-      if (!hijri) continue;
-      const hit = LUNAR_HOLIDAYS.find(
-        (h) => h.month === hijri.month && h.day === hijri.day
-      );
-      if (!hit) continue;
-      // Owner round 7 §11 — a pinned pair's official date is the owner's /
-      // the maintained dataset's authority; this approximation's own hit is
-      // proven to land on the NEIGHBOUR cell (۱ دی for ۲ دی's closure), so it
-      // must never style anything. The true ISO is re-applied from
-      // EXTRA_HOLIDAY_ISO right below.
-      if (
-        OWNER_PINNED_LUNAR_PAIRS.some(
-          (p) => p.month === hijri.month && p.day === hijri.day
-        )
-      ) {
-        continue;
-      }
-      map.set(iso, hit.name);
+    for (const [iso, name] of LUNAR_APPROX_HOLIDAYS) {
+      map.set(iso, name);
     }
   }
 
