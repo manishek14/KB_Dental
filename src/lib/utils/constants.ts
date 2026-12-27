@@ -104,13 +104,13 @@ export const clinicContact = {
    *  clinic reliably on Iranian map search; Latin guesses do not. */
   mapsQuery: "خراسان رضوی، مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
   /**
-   * Owner round 7 §13 — clinic coordinates, geocoded ONCE from the published
-   * Persian address through the Neshan web-service geocoder (verified
-   * 2026-12-24 → 36.332379, 59.549777) and hardcoded per the owner's map
-   * instruction; the footer map proxy serves from these constants.
+   * Hotfix round §1 — clinic coordinates, owner-supplied EXACT values
+   * (lat 36.325040705039186, lng 59.55613415823595); the footer map proxy
+   * serves from these constants and the pin must sit on this point. Deep
+   * links keep searching the official Persian address (mapsQuery above).
    */
-  lat: 36.332379,
-  lng: 59.549777,
+  lat: 36.325040705039186,
+  lng: 59.55613415823595,
   /** Opening hours (display string, fa). */
   hoursFa: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 } as const;
