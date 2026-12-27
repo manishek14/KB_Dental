@@ -1,6 +1,9 @@
 "use client";
 
+import { useCallback, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "@/i18n/navigation";
+import { usePanelStore } from "@/lib/panel-store";
 import type {
   PanelAction,
   PanelOverview,
@@ -61,3 +64,48 @@ export type PanelSettingsPatch = Pick<
   PanelSettingsData,
   "smsReminder" | "emailNotices"
 >;
+
+/**
+ * Shared logout (owner round §8 «خروج از حساب» must actually KILL the session).
+ *
+ * Root cause of the live bug: the three duplicated handlers only POSTed the
+ * server revoke + relied on the httpOnly cookie clear, then navigated home —
+ * but the TanStack Query cache still held the fetched `panel-overview`, so
+ * reopening «پنل کاربری» instantly re-served the logged-in panel and, inside
+ * the 30s staleTime, react-query did not even refetch. Order here matters:
+ *  1) await the server revoke (the route clears the auth cookies even when
+ *     the backend call itself fails),
+ *  2) CLEAR the whole client query cache — this IS the client auth store,
+ *     no personal data may survive the click,
+ *  3) close the overlay panel,
+ *  4) navigate to the locale home and refresh the RSC tree so server-rendered
+ *     session UI re-renders logged-out.
+ * After this, /{locale}/dashboard and /{locale}/admin answer 401/redirect to
+ * login because the cookies are gone — nothing client-side resurrects them.
+ */
+export function useLogout() {
+  const queryClient = useQueryClient();
+  const closePanel = usePanelStore((s) => s.closePanel);
+  const router = useRouter();
+  const [loggingOut, setLoggingOut] = useState(false);
+
+  const logout = useCallback(async () => {
+    if (loggingOut) return;
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" }).catch(
+        () => undefined,
+      );
+    } finally {
+      // Client auth store invalidation — see docblock: without this the
+      // panel reopens with the pre-logout session.
+      queryClient.clear();
+      setLoggingOut(false);
+      closePanel();
+      router.push("/");
+      router.refresh();
+    }
+  }, [loggingOut, queryClient, closePanel, router]);
+
+  return { logout, loggingOut };
+}

@@ -27,10 +27,10 @@ import {
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { useRouter } from "@/i18n/navigation";
+import type { PanelView } from "@/lib/panel-store";
+import { useLogout } from "@/lib/panel-api";
 import { cn } from "@/lib/utils";
 import { panelCode } from "@/lib/utils/panel-format";
-import { usePanelStore, type PanelView } from "@/lib/panel-store";
 
 /**
  * Glisse Liquid-Glass chrome for the patient panel on mobile (< lg).
@@ -78,29 +78,11 @@ export function MobileGlassChrome({
 }) {
   const t = useTranslations("panel");
   const locale = useLocale();
-  const router = useRouter();
-  /* Fix 9 — logout must land on the PUBLIC HOME: when the panel is the
-     overlay over the homepage, `router.push("/")` alone is a same-route
-     no-op and the overlay stayed open (the reported broken redirect).
-     Closing the overlay first, then navigating to the locale-aware home,
-     makes the exit deterministic from both panel modes. */
-  const closePanel = usePanelStore((s) => s.closePanel);
+  /* Owner round §8 — shared logout (panel-sidebar has the full history):
+     besides the server revoke, the client query cache must die with the
+     session or «پنل کاربری» reopens with the pre-logout panel data. */
+  const { logout: handleLogout, loggingOut } = useLogout();
   const [moreOpen, setMoreOpen] = useState(false);
-  const [loggingOut, setLoggingOut] = useState(false);
-
-  async function handleLogout() {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    try {
-      // Revokes the Orchard refresh token and clears the auth cookies.
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      setLoggingOut(false);
-      closePanel();
-      router.push("/");
-      router.refresh();
-    }
-  }
 
   const handleSelect = (view: PanelView) => {
     setMoreOpen(false);

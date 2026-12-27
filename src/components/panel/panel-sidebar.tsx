@@ -13,15 +13,14 @@ import {
   Wallet,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { useRouter } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Logo } from "@/components/shared/logo";
 import { cn } from "@/lib/utils";
-import { usePanelStore, type PanelView } from "@/lib/panel-store";
+import { type PanelView } from "@/lib/panel-store";
+import { useLogout } from "@/lib/panel-api";
 import type { PanelOverview } from "@/lib/panel-types";
 import { panelCode, panelPhone } from "@/lib/utils/panel-format";
 
@@ -49,25 +48,12 @@ export function PanelSidebarContent({
 }) {
   const t = useTranslations("panel");
   const locale = useLocale();
-  const router = useRouter();
-  const [loggingOut, setLoggingOut] = useState(false);
-  /* Fix 9 — close the overlay panel before navigating home, so logout from
-     the homepage overlay actually lands on the public home. */
-  const closePanel = usePanelStore((s) => s.closePanel);
-
-  async function handleLogout() {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    try {
-      // Revokes the Orchard refresh token and clears the auth cookies.
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      setLoggingOut(false);
-      closePanel();
-      router.push("/");
-      router.refresh();
-    }
-  }
+  /* Owner round §8 — shared logout: the old local copy left the TanStack
+     panel cache alive, so after «خروج از حساب» reopening «پنل کاربری»
+     re-served the logged-in session straight from cache (staleTime 30s
+     meant no refetch at all). The hook awaits the server revoke, clears
+     the client query cache, closes the overlay, then goes home + refresh. */
+  const { logout: handleLogout, loggingOut } = useLogout();
 
   const unread = data?.messages.filter((m) => !m.isRead).length ?? 0;
   const initial = data ? data.profile.fullName.trim()[0] : "ب";

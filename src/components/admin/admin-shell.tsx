@@ -7,6 +7,7 @@ import {
   Images,
   Inbox,
   LayoutDashboard,
+  LogOut,
   Menu,
   Newspaper,
   ShieldCheck,
@@ -30,6 +31,7 @@ import {
 } from "@/components/ui/sheet";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useLogout } from "@/lib/panel-api";
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
@@ -40,6 +42,10 @@ type NavItem = { href: string; label: string; icon: LucideIcon };
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const t = useTranslations("admin");
   const tf = useTranslations("footer");
+  /* Owner round §8 — the admin shell previously had NO sign-out at all:
+     shared hook (server revoke + client cache clear + home redirect). */
+  const tp = useTranslations("panel");
+  const { logout, loggingOut } = useLogout();
   const pathname = usePathname();
   const locale = useLocale();
   const dir = getDirection(locale);
@@ -123,6 +129,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
           <ExternalLink className="me-2 size-4" aria-hidden="true" />
           {t("viewSite")}
         </Link>
+      </Button>
+      <Button
+        variant="ghost"
+        className="mt-1 w-full justify-start font-bold text-destructive hover:bg-destructive/10 hover:text-destructive"
+        onClick={() => void logout()}
+        disabled={loggingOut}
+        aria-label={tp("logout")}
+      >
+        <LogOut className="me-2 size-4" aria-hidden="true" />
+        {tp("logout")}
       </Button>
       <p className="mt-3 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
         <Database className="size-3 text-gold" aria-hidden="true" />

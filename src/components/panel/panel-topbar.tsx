@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Bell, LogOut } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Menu as GlassMenu } from "glisse";
@@ -15,8 +14,8 @@ import {
 } from "@/components/ui/breadcrumb";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { useRouter } from "@/i18n/navigation";
-import { usePanelStore, type PanelView } from "@/lib/panel-store";
+import type { PanelView } from "@/lib/panel-store";
+import { useLogout } from "@/lib/panel-api";
 import { panelNumber } from "@/lib/utils/panel-format";
 
 /**
@@ -41,24 +40,11 @@ export function PanelTopbar({
 }) {
   const t = useTranslations("panel");
   const locale = useLocale();
-  const router = useRouter();
-  const closePanel = usePanelStore((s) => s.closePanel);
-  const [loggingOut, setLoggingOut] = useState(false);
+  /* Owner round §8 — shared logout (panel-sidebar has the full history):
+     the local copy never cleared the TanStack panel cache, so «پنل کاربری»
+     reopened with the pre-logout session after «خروج از حساب». */
+  const { logout: handleLogout, loggingOut } = useLogout();
   const initial = userName ? userName.trim()[0] : "ب";
-
-  async function handleLogout() {
-    if (loggingOut) return;
-    setLoggingOut(true);
-    try {
-      // Revokes the Orchard refresh token and clears the auth cookies.
-      await fetch("/api/auth/logout", { method: "POST" });
-    } finally {
-      setLoggingOut(false);
-      closePanel();
-      router.push("/");
-      router.refresh();
-    }
-  }
 
   return (
     <header className="sticky top-0 z-20 hidden h-16 shrink-0 items-center justify-between gap-3 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl sm:px-6 lg:flex">
