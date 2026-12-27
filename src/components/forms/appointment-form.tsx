@@ -279,6 +279,32 @@ export function AppointmentForm() {
     return () => window.removeEventListener("booking:preset-doctor", onPreset);
   }, [doctorsQuery.data, form]);
 
+  // Owner round §7 — service preselect («رزرو این خدمت» on the services
+  // grid), same one-shot relay as the doctor preset above. The preset IS the
+  // Orchard contentItemId the service Select is keyed on, so it applies the
+  // moment the services list resolves (servicesQuery, not doctorsQuery).
+  const presetServiceRef = useRef<string | null>(null);
+  useEffect(() => {
+    const applyPreset = () => {
+      const id = presetServiceRef.current;
+      if (!id) return;
+      if (services.some((s) => s.contentItemId === id)) {
+        form.setValue("serviceId", id, { shouldValidate: true });
+        presetServiceRef.current = null;
+      }
+    };
+    const onPreset = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id === "string" && id) {
+        presetServiceRef.current = id;
+        applyPreset();
+      }
+    };
+    window.addEventListener("booking:preset-service", onPreset);
+    applyPreset();
+    return () => window.removeEventListener("booking:preset-service", onPreset);
+  }, [services, form]);
+
 
   const selectedService = services.find((s) => s.contentItemId === serviceId);
 

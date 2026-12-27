@@ -2,12 +2,12 @@ import { ArrowLeft, ArrowRight, Clock } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/utils/site-url";
-import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { getClinicServices } from "@/lib/clinic-directory";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
+import { ServiceBookCta } from "@/components/pages/service-book-cta";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { ServiceIcon } from "@/components/shared/service-icon";
@@ -109,8 +109,14 @@ export default async function ServicesPage({
                           ) : (
                             <span />
                           )}
-                          <Link
-                            href="/#appointment"
+                          {/* Owner round §7 — «رزرو این خدمت» pre-selects THIS
+                              service in the booking form: the client island
+                              stashes the Orchard contentItemId in
+                              sessionStorage; the home anchor controller
+                              relays it to the booking form (same pattern as
+                              the doctor CTA), then scrolls to #appointment. */}
+                          <ServiceBookCta
+                            serviceId={service.contentItemId}
                             className="inline-flex items-center gap-1.5 text-sm font-semibold text-gold transition-[gap,color] duration-300 ease-smooth hover:gap-2.5 hover:text-gold-soft"
                           >
                             {t("book")}
@@ -118,7 +124,7 @@ export default async function ServicesPage({
                               className="size-4"
                               aria-hidden="true"
                             />
-                          </Link>
+                          </ServiceBookCta>
                         </div>
                       </CardContent>
                     </Card>
