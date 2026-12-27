@@ -954,13 +954,21 @@
 /* Popup: glass panel, anchored to the field's LOGICAL start (right in RTL,
    left in LTR). Declaring `left: auto` before the logical inset keeps the
    package's mobile `left: -50%` shift from ever applying (higher
-   specificity + later logical mapping wins in both directions). */
+   specificity + later logical mapping wins in both directions).
+   Hotfix §3A/§7 — the surface can never outgrow its context: global
+   max-height + internal scroll, plus overscroll containment so wheel/
+   touch scrolling never chains into the dialog behind it. The vertical
+   flip and the horizontal shift are applied at runtime by the wrapper
+   (measured, direction-agnostic). */
 .clinic-jalali .calendar-popup {
   left: auto;
   inset-inline-start: 0;
   width: min(20rem, calc(100vw - 2.5rem));
   min-width: 0;
   max-width: calc(100vw - 2.5rem);
+  max-height: min(26rem, calc(100dvh - 2rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border: 1px solid var(--glass-border);
   border-radius: 1rem;
   background: color-mix(in oklab, var(--popover) 92%, transparent);
@@ -968,6 +976,15 @@
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
   z-index: 1000;
+}
+/* Hotfix §3A/§7 — flip the popup ABOVE the field when the wrapper measured
+   more room above than below (booking dialog, panel dialog bottom rows).
+   Pure inset swap: no layout reflow of the form, the popup stays absolute. */
+.clinic-jalali.clinic-jalali-flip .calendar-popup {
+  top: auto;
+  bottom: 100%;
+  margin-top: 0;
+  margin-bottom: 8px;
 }
 .clinic-jalali .nav-button {
   border: 1px solid var(--glass-border);
@@ -1040,12 +1057,13 @@
   color: var(--muted-foreground);
   cursor: not-allowed;
 }
-/* Closed days overlay — Fridays are the 7th column of the package's
-   auto-placed 7-column grid (headers «...ج» first, then cells), so
-   nth-child(7n) marks exactly the Friday column (the «ج» header letter goes
-   muted-red with it — a common Persian-calendar cue). pointer-events kills
-   hover + clicks; holidays have no per-cell hook and are intercepted in
-   JalaliDateField instead (never written into the form). */
+/* Closed days — hotfix §3B: dead BEFORE any click, no click-then-toast.
+   Fridays are the 7th column of the package's auto-placed 7-column grid
+   (headers «...ج» first, then cells), so nth-child(7n) marks exactly the
+   Friday column at FIRST PAINT; holidays (no per-cell hook in the package)
+   get the same treatment from the wrapper's observer pass via
+   .clinic-jalali-blocked. Both: red tint, no hover, no click, and a
+   holiday-name tooltip for the holiday-marked cells. */
 .clinic-jalali .calendar-grid > .calendar-cell:nth-child(7n) {
   color: var(--destructive);
 }
@@ -1053,6 +1071,26 @@
   pointer-events: none;
   border-radius: 999px;
   background: color-mix(in oklab, var(--destructive) 10%, transparent);
+}
+.clinic-jalali .calendar-day-cell.clinic-jalali-blocked {
+  pointer-events: none;
+  border-radius: 999px;
+  color: var(--destructive);
+  font-weight: 600;
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
+  cursor: not-allowed;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in oklab, var(--destructive) 55%, transparent);
+}
+/* Blocked wins over today/selected paint (specificity ties → source order).
+   A selected cell can only collide with .clinic-jalali-blocked when a date
+   turns blocked while selected (override refresh) — red must win. */
+.clinic-jalali .calendar-day-cell.clinic-jalali-blocked.today,
+.clinic-jalali .calendar-day-cell.clinic-jalali-blocked.selected {
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--destructive);
+  background: color-mix(in oklab, var(--destructive) 12%, transparent);
 }
 .clinic-jalali .year-cell,
 .clinic-jalali .month-cell {
@@ -1071,6 +1109,9 @@
   background: var(--gold);
   color: var(--gold-contrast);
 }
+/* Footer buttons must stay clickable when the popup body scrolls
+   (max-height + overflow-y on the popup) — the footer is part of the same
+   scroll surface, so no separate rule is needed beyond spacing. */
 .clinic-jalali .calendar-footer {
   border-top-color: var(--glass-border);
 }

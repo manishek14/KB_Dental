@@ -10,26 +10,40 @@
  *   value    — ISO Gregorian "YYYY-MM-DD" (or "" when empty)
  *   onChange — ISO Gregorian "YYYY-MM-DD" (or "" when the user clears)
  *
- * Jalali→Gregorian conversion happens in EXACTLY ONE place: the package's
- * own outputFormat="gregorian" output (no date math of ours anywhere).
- * Gregorian→Jalali (display + min/max anchors) uses react-date-object, the
- * conversion utility the site already ships.
+ * Jalali→Gregorian conversion happens in EXACTLY ONE place: react-date-object
+ * (the conversion utility the site already ships; the package's own
+ * outputFormat="gregorian" output feeds the same wire format). No date math
+ * of ours anywhere.
  *
- * Closed days (Fridays + official holidays from /api/holidays) are handled
- * without reintroducing any per-day hacks on the picker itself:
- *   - Fridays are the 7th column of the package's 7-column auto-placed grid,
- *     muted and unclickable via a scoped CSS overlay (nth-child(7n));
- *   - holidays (the package has no per-cell hook) are intercepted in
- *     onChange: a blocked pick shows the registry's name and is never
- *     written into the form. The slots API + zod schema still reject closed
- *     days server-side — this field is UX, not the security boundary.
+ * Closed days (Fridays + official holidays from /api/holidays) are DEAD IN
+ * THE GRID — owner hotfix §3B: red + unclickable BEFORE any click, no
+ * click-then-toast flow. The package has no per-cell hook, so a
+ * MutationObserver pass (scoped to this wrapper's own DOM, no fork) marks
+ * every rendered day cell whose ISO date is blocked with
+ * .clinic-jalali-blocked (red tint + pointer-events:none + aria-disabled +
+ * holiday-name tooltip). Fridays keep the instant nth-child(7n) red overlay
+ * for first paint. The onChange interception below stays purely as
+ * belt-and-suspenders for the two paths the DOM pass cannot reach (the
+ * package's «امروز» shortcut; a date turning blocked while selected) — it is
+ * NOT the primary UX anymore. The slots API + zod schema still reject closed
+ * days server-side — this field is UX, not the security boundary.
+ *
+ * Overflow (owner hotfix §3A/§7): the popup opens DOWN by default and FLIPS
+ * UP when the field sits near the bottom of its scroll container (booking
+ * dialog, panel dialog) — measured against the nearest overflow ancestor,
+ * viewport as fallback. Horizontally it is clamped back inside the viewport
+ * with a computed shift (RTL/LTR agnostic). A global max-height + internal
+ * scroll keeps the surface inside dialogs even when neither direction fits.
+ * No layout jump: the popup is absolutely positioned and never reflows the
+ * form.
  */
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import IraniCalendar from "irani-calendar";
 import "irani-calendar/src/JalaliDatePicker.js.css";
 import DateObject from "react-date-object";
 import gregorianEn from "react-date-object/locales/gregorian_en";
+import gregorian from "react-date-object/calendars/gregorian";
 import persian from "react-date-object/calendars/persian";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +53,29 @@ function isoToJalali(iso: string): string {
     .convert(persian, gregorianEn)
     .format("YYYY/MM/DD");
 }
+
+/** Jalali (y, m, d) → ISO "YYYY-MM-DD" — the same react-date-object path. */
+function jalaliToIso(jy: number, jm: number, jd: number): string {
+  return new DateObject({ calendar: persian, year: jy, month: jm, day: jd })
+    .convert(gregorian, gregorianEn)
+    .format("YYYY-MM-DD");
+}
+
+/** The package's fixed month-name row — name → month number. */
+const JALALI_MONTH_NAMES = [
+  "فروردین",
+  "اردیبهشت",
+  "خرداد",
+  "تیر",
+  "مرداد",
+  "شهریور",
+  "مهر",
+  "آبان",
+  "آذر",
+  "دی",
+  "بهمن",
+  "اسفند",
+];
 
 export interface JalaliDateFieldProps {
   /** ISO Gregorian "YYYY-MM-DD" or empty. */
@@ -76,6 +113,7 @@ export function JalaliDateField({
   showTodayButton = false,
   showClearButton = true,
 }: JalaliDateFieldProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
   const [blockedAttempt, setBlockedAttempt] = useState(0);
   const [prevValue, setPrevValue] = useState(value);
@@ -88,17 +126,28 @@ export function JalaliDateField({
     setBlockedMessage(null);
   }
 
+  // Latest-callback refs: the parents pass fresh inline closures every
+  // render; keeping them in refs lets the observer effect subscribe ONCE.
+  // (React docs: refs are written in effects, never during render.)
+  const isBlockedRef = useRef(isBlockedIso);
+  const blockedMessageRef = useRef(getBlockedMessage);
+  useEffect(() => {
+    isBlockedRef.current = isBlockedIso;
+    blockedMessageRef.current = getBlockedMessage;
+  }, [isBlockedIso, getBlockedMessage]);
+
   const handlePick = (iso: string) => {
     if (!iso) {
       setBlockedMessage(null);
       onChange("");
       return;
     }
-    if (isBlockedIso?.(iso)) {
-      setBlockedMessage(getBlockedMessage?.(iso) ?? null);
-      // The package writes the pick into its own display state before
-      // calling onChange — bumping the remount key re-seeds its display
-      // from the (unchanged) form value, so the rejected day never sticks.
+    if (isBlockedRef.current?.(iso)) {
+      // Belt-and-suspenders only (the grid cells are already dead): covers
+      // the package's «امروز» shortcut and a date turning blocked while
+      // selected. The remount key re-seeds the package display from the
+      // (unchanged) form value, so the rejected day never sticks.
+      setBlockedMessage(blockedMessageRef.current?.(iso) ?? null);
       setBlockedAttempt((n) => n + 1);
       return; // never written into the form
     }
@@ -106,8 +155,152 @@ export function JalaliDateField({
     onChange(iso);
   };
 
+  /**
+   * DOM pass 1 — dead-in-the-grid closed days. Reads the visible Jalali
+   * year/month from the popup header, walks every rendered day cell, and
+   * marks the blocked ones (holidays + Fridays via the shared predicate)
+   * red + unclickable BEFORE any interaction.
+   */
+  const applyBlockedCells = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const grid = root.querySelector<HTMLElement>(".calendar-grid");
+    if (!grid) return; // popup closed — nothing to mark
+    const popup = root.querySelector<HTMLElement>(".calendar-popup");
+    const jy = parseInt(
+      popup?.querySelector<HTMLElement>(".year-selector")?.textContent ?? "",
+      10
+    );
+    const jm =
+      JALALI_MONTH_NAMES.indexOf(
+        (popup?.querySelector<HTMLElement>(".month-selector")?.textContent ?? "").trim()
+      ) + 1;
+    if (!jy || !jm) return;
+
+    const cells = grid.querySelectorAll<HTMLElement>(".calendar-day-cell");
+    cells.forEach((cell) => {
+      // Reset first: React reuses nodes across month navigation, so a class
+      // left from the previous month must not leak onto the new cells.
+      cell.classList.remove("clinic-jalali-blocked");
+      cell.removeAttribute("aria-disabled");
+      cell.removeAttribute("title");
+      const day = parseInt(cell.textContent ?? "", 10);
+      if (!day) return;
+      const iso = jalaliToIso(jy, jm, day);
+      if (!isBlockedRef.current?.(iso)) return;
+      cell.classList.add("clinic-jalali-blocked");
+      cell.setAttribute("aria-disabled", "true");
+      const message = blockedMessageRef.current?.(iso);
+      if (message) cell.setAttribute("title", message);
+    });
+  }, []);
+
+  /**
+   * DOM pass 2 — keep the popup inside its scroll container / the viewport.
+   * Chooses the side with room (flips ABOVE the field when below is tight,
+   * measured against the nearest overflow ancestor so it also works inside
+   * the booking/panel dialogs) and HARD-CLAMPS the popup height to the
+   * chosen side's available space — when neither side fits the full popup,
+   * the larger side wins and the popup scrolls internally (max-height +
+   * overflow-y on .calendar-popup). Horizontally it is shifted back inside
+   * the viewport when the anchor would push it out (RTL/LTR agnostic).
+   */
+  const applyPlacement = useCallback(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const popup = root.querySelector<HTMLElement>(".calendar-popup");
+    if (!popup) {
+      root.classList.remove("clinic-jalali-flip");
+      return;
+    }
+    // Nearest scrollable ancestor (the booking/panel dialog), viewport fallback.
+    let container: HTMLElement | null = root.parentElement;
+    while (container) {
+      const style = window.getComputedStyle(container);
+      if (/(auto|scroll)/.test(style.overflowY)) break;
+      container = container.parentElement;
+    }
+    const fieldRect = root.getBoundingClientRect();
+    const containerRect = container?.getBoundingClientRect();
+    const containerTop = containerRect ? containerRect.top : 0;
+    const containerBottom = containerRect
+      ? containerRect.bottom
+      : window.innerHeight;
+    const GAP = 8;
+    const spaceBelow = containerBottom - fieldRect.bottom - GAP;
+    const spaceAbove = fieldRect.top - containerTop - GAP;
+    // NATURAL content height (scrollHeight), not the currently clamped
+    // offsetHeight — measuring the clamped height feeds back into the next
+    // pass and oscillates the flip decision. scrollHeight stays constant,
+    // so the decision (and the clamp) settles deterministically.
+    const popupH = popup.scrollHeight;
+    const fitsBelow = popupH <= spaceBelow;
+    const fitsAbove = popupH <= spaceAbove;
+    // Flip when below is tight AND above is at least as good — equality
+    // resolves upward because the field's caption column sits below it.
+    const shouldFlip =
+      !fitsBelow && (fitsAbove || spaceAbove > spaceBelow);
+    root.classList.toggle("clinic-jalali-flip", shouldFlip);
+    // Hard clamp: the open surface never exceeds the side it opened on.
+    const clamp = Math.max(
+      200,
+      Math.floor(shouldFlip ? spaceAbove : Math.max(spaceBelow, 200))
+    );
+    if (popup.style.maxHeight !== `${clamp}px`) {
+      popup.style.maxHeight = `${clamp}px`;
+    }
+
+    // Horizontal clamp — computed from the REAL rects, direction-agnostic.
+    popup.style.transform = "";
+    const popupRect = popup.getBoundingClientRect();
+    const pad = 8;
+    const vw = window.innerWidth;
+    let dx = 0;
+    if (popupRect.left < pad) dx = pad - popupRect.left;
+    else if (popupRect.right > vw - pad) dx = vw - pad - popupRect.right;
+    if (dx) popup.style.transform = `translateX(${Math.round(dx)}px)`;
+  }, []);
+
+  // The package owns its open/close/month-nav state; the observer is the
+  // only fork-free hook into "the grid just changed". Debounced to one pass
+  // per frame. Scroll (capture: also fires for dialog/panel scroll
+  // containers) and resize re-run the same pass so a popup that opened over
+  // moving content re-clamps to wherever the field actually ended up.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    let raf = 0;
+    const schedule = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        applyBlockedCells();
+        applyPlacement();
+      });
+    };
+    const observer = new MutationObserver(schedule);
+    observer.observe(root, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+    });
+    window.addEventListener("scroll", schedule, true);
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule, true);
+      window.removeEventListener("resize", schedule);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [applyBlockedCells, applyPlacement]);
+
   return (
-    <div aria-label={ariaLabel} className={cn("clinic-jalali", className)}>
+    <div
+      ref={rootRef}
+      aria-label={ariaLabel}
+      className={cn("clinic-jalali", className)}
+    >
       {/* key={value}: the package seeds its internal display state once from
           the value prop (no prop→state sync), so a parent-driven value change
           remounts it with the fresh value. User picks already close the
