@@ -24,6 +24,17 @@ public record UpdateProfileRequest(string? FullName, string? Email, string? Phon
 /// <summary>Owner round §2C — change-password for authenticated accounts (panel settings).</summary>
 public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
+// ----- Captcha (owner round §11 — Diamond.Captcha image captcha) -----
+
+/// <summary>A freshly minted challenge: one-time ref id + inline base64 PNG.</summary>
+public record CaptchaChallengeResponse(string RefId, string Image);
+
+/// <summary>The register submit's retyped answer, validated server-side.</summary>
+public record CaptchaValidateRequest(string RefId, string Answer);
+
+/// <summary>Validation verdict (consumed on success — one challenge, one attempt).</summary>
+public record CaptchaValidateResponse(bool Ok);
+
 // ----- Responses -----
 
 public record AuthTokens(

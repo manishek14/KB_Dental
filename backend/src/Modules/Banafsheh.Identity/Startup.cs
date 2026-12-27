@@ -41,6 +41,13 @@ public class Startup : StartupBase
         // OTP send rate limiter: process-wide (single documented deployment).
         services.AddSingleton<OtpSendRateLimiter>();
 
+        // Owner round §11 — Diamond.Captcha (NuGet, zero-dependency image
+        // captcha): in-memory (IMemoryCache) ref-id -> answer store. The
+        // register flow mints + renders through CaptchaApiController and
+        // validates the retyped answer server-side BEFORE any account is
+        // created; the Next.js proxy is the only public surface.
+        services.AddCachedCaptcha();
+
         // Idempotent demo-patient seeding on shell activation.
         services.AddScoped<OrchardCore.Modules.IModularTenantEvents, IdentitySeeder>();
 

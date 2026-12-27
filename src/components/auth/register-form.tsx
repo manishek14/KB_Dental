@@ -78,16 +78,18 @@ async function postJson<T>(
 
 const IR_MOBILE_RE = /^(?:\+98|0098|9|0)?9\d{9}$/;
 
-/** Hotfix §6C — mint one challenge pair from the captcha route (null on any failure). */
+/** Owner round §11 — mint one Diamond.Captcha challenge from the captcha
+ *  proxy (ref id + inline base64 PNG rendered by the library in Orchard;
+ *  null on any failure). */
 async function fetchCaptchaPair(): Promise<{
-  challenge: string;
-  token: string;
+  refId: string;
+  image: string;
 } | null> {
   try {
     const res = await fetch("/api/auth/captcha", { cache: "no-store" });
     const data = (await res.json()) as {
       ok: boolean;
-      data?: { challenge: string; token: string };
+      data?: { refId: string; image: string };
     };
     return data.ok && data.data ? data.data : null;
   } catch {
@@ -163,7 +165,14 @@ export function RegisterForm() {
           // REAL validation is server-side (HMAC over the answer + expiry).
           // Here only the shape is checked so the submit is never obviously
           // incomplete.
-          captchaAnswer: z.string().trim().length(4, ve("AUTH_CAPTCHA_FAILED")),
+          captchaAnswer: z
+            .string()
+            .trim()
+            // Owner round §11 — Diamond.Captcha renders its own code length;
+            // keep the gate loose here — the library's own Validate enforces
+            // the exact expected characters.
+            .min(3)
+            .max(8, ve("AUTH_CAPTCHA_FAILED")),
         })
         .refine((values) => values.password === values.confirmPassword, {
           message: ve("AUTH_PASSWORD_MISMATCH"),
@@ -197,12 +206,14 @@ export function RegisterForm() {
   // Owner round §1/§2 — dim-until-valid primary action.
   const formIsValid = form.formState.isValid;
 
-  // Hotfix §6C — CAPTCHA challenge (mint → display → refresh). Stateless:
-  // the server pairs the 4-char challenge with an HMAC-signed token; the
-  // register route verifies the SUBMITTED answer against that token.
+  // Owner round §11 — Diamond.Captcha challenge (mint → display → refresh).
+  // The image is rendered IN-MEMORY by the Diamond.Captcha library in the
+  // Orchard backend; the answer is stored server-side (IMemoryCache) bound
+  // to the ref id, so NOTHING about the code travels to the browser — the
+  // register proxy validates the retyped answer against the ref id.
   const [captcha, setCaptcha] = useState<{
-    challenge: string;
-    token: string;
+    refId: string;
+    image: string;
   } | null>(null);
   const [captchaLoading, setCaptchaLoading] = useState(false);
 
@@ -294,8 +305,10 @@ export function RegisterForm() {
         email,
         password,
         locale,
-        // Hotfix §6C — signed challenge pair, verified server-side.
-        captchaToken: captcha?.token ?? "",
+        // Owner round §11 — the answer travels with the Diamond.Captcha
+        // ref id; the register proxy validates it against the backend
+        // (server-side, consumed-on-success) before any account is created.
+        captchaRefId: captcha?.refId ?? "",
         captchaAnswer,
       }
     );
@@ -654,9 +667,10 @@ export function RegisterForm() {
                 />
               </div>
 
-              {/* Hotfix §6C — 4-character CAPTCHA: styled challenge (glyph
-                  jitter, no third-party dep), refresh control, server-side
-                  verification on submit. */}
+              {/* Owner round §11 — Diamond.Captcha: the challenge is a real
+                  rendered IMAGE (library-generated, in-memory, no third-party
+                  SaaS), refresh control re-mints, verification is
+                  server-side on submit against the ref id. */}
               <FormField
                 control={form.control}
                 name="captchaAnswer"
@@ -665,14 +679,12 @@ export function RegisterForm() {
                     <FormLabel>{t("register.captchaLabel")}</FormLabel>
                     <FormControl>
                       <div className="flex items-stretch gap-2">
-                        {/* Challenge surface — per-glyph jitter (rotation /
-                            weight / baseline) reads as a bot gate while
-                            staying perfectly legible; aria-label hides the
-                            decorative jitter from screen readers. */}
+                        {/* Challenge surface — the library-rendered PNG on the
+                            same gold-bordered chip; alt text hides the code
+                            from screen readers (it must be retyped, not
+                            read aloud). */}
                         <div
-                          role="img"
-                          aria-label={t("register.captchaChallengeAria")}
-                          className="flex h-11 min-w-28 select-none items-center justify-center gap-1 rounded-input border border-gold/40 bg-gold/10 px-3 tracking-widest"
+                          className="flex h-11 min-w-28 select-none items-center justify-center overflow-hidden rounded-input border border-gold/40 bg-gold/10 px-2"
                         >
                           {captchaLoading ? (
                             <Loader2
@@ -680,22 +692,12 @@ export function RegisterForm() {
                               aria-hidden="true"
                             />
                           ) : captcha ? (
-                            captcha.challenge.split("").map((ch, i) => (
-                              <span
-                                key={`${captcha.token}-${i}`}
-                                dir="ltr"
-                                className={cn(
-                                  "text-lg font-black text-foreground",
-                                  i % 2 === 0
-                                    ? "-rotate-6 text-gold"
-                                    : "rotate-3",
-                                  i === 1 && "translate-y-0.5",
-                                  i === 2 && "-translate-y-0.5"
-                                )}
-                              >
-                                {ch}
-                              </span>
-                            ))
+                            <img
+                              src={captcha.image}
+                              alt={t("register.captchaChallengeAria")}
+                              draggable={false}
+                              className="max-h-9 select-none object-contain"
+                            />
                           ) : (
                             <span className="text-sm text-muted-foreground">
                               —
@@ -717,7 +719,7 @@ export function RegisterForm() {
                             autoComplete="off"
                             autoCapitalize="characters"
                             spellCheck={false}
-                            maxLength={4}
+                            maxLength={8}
                           />
                         </div>
                         <button

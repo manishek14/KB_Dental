@@ -5,7 +5,6 @@ import {
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { normalizePhone } from "@/lib/auth/phone";
-import { verifyCaptcha } from "@/lib/auth/captcha";
 import { db } from "@/lib/db";
 import {
   isValidIranianNationalId,
@@ -47,10 +46,13 @@ const registerSchema = z
       .optional()
       .or(z.literal("").transform(() => undefined)),
     password: z.string().min(8).max(72),
-    // Hotfix §6C — stateless CAPTCHA: signed token from /api/auth/captcha
-    // plus the user's retyped answer, verified BEFORE any Orchard call.
-    captchaToken: z.string().min(10).max(512),
-    captchaAnswer: z.string().trim().min(4).max(8),
+    // Owner round §11 — Diamond.Captcha: the one-time ref id minted by
+    // /api/auth/captcha plus the user's retyped answer, both verified
+    // server-side by the library (IMemoryCache) BEFORE any account is
+    // created. The answer is consumed on success — one challenge, one
+    // registration attempt.
+    captchaRefId: z.string().min(5).max(256),
+    captchaAnswer: z.string().trim().min(3).max(8),
     locale: z.enum(["fa", "en", "ar"]).default("fa"),
   })
   .strict();
@@ -74,12 +76,21 @@ export async function POST(request: Request) {
     );
   }
 
-  const { fullName, phone, email, password, locale, nationalId, captchaToken, captchaAnswer } = parsed.data;
+  const { fullName, phone, email, password, locale, nationalId, captchaRefId, captchaAnswer } = parsed.data;
 
-  // Hotfix §6C — fail FAST on a wrong/expired/tampered CAPTCHA (inline error
-  // on the form; the client refreshes the challenge). Rejected before the
-  // Orchard call so a bot never reaches the OTP sender.
-  if (!verifyCaptcha(captchaToken, captchaAnswer)) {
+  // Owner round §11 — fail FAST on a wrong/expired CAPTCHA: the answer is
+  // validated BY the Diamond.Captcha library inside the Orchard backend
+  // (POST /auth/captcha/validate), consumed on success. Rejected before the
+  // register call so a bot never reaches the OTP sender; an unreachable
+  // backend is never a pass (never simulated).
+  const captchaCheck = await orchardFetch<{ ok?: boolean }>(
+    "/auth/captcha/validate",
+    {
+      method: "POST",
+      body: JSON.stringify({ refId: captchaRefId, answer: captchaAnswer }),
+    }
+  );
+  if (captchaCheck.status !== 200) {
     return NextResponse.json(
       { ok: false, error: "AUTH_CAPTCHA_FAILED" },
       { status: 400 }

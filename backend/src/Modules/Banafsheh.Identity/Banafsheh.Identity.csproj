@@ -18,6 +18,13 @@
     <PackageReference Include="OrchardCore.Security" Version="$(OrchardCoreVersion)" />
     <PackageReference Include="OrchardCore.Users.Core" Version="$(OrchardCoreVersion)" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.11" />
+    <!-- Owner round §11 — Diamond.Captcha (H.Hajisharifi, zero-dependency
+         in-memory ASP.NET Core captcha). The register flow switched from the
+         previous in-repo HMAC text challenge to this library's image captcha:
+         mint -> render (base64 data URI) -> Validate(refId, input) here in
+         the backend, exposed to the Next register form through the
+         /api/auth/captcha proxy routes. -->
+    <PackageReference Include="Diamond.Captcha" Version="2026.0.0" />
   </ItemGroup>
 
   <ItemGroup>
