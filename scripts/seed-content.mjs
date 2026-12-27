@@ -384,7 +384,7 @@ const articles = [
 ];
 
 /* ------------------------------------------------------------------ */
-/* ContentGallery (6 items)                                            */
+/* ContentGallery (3 real clinical cases — stock/lobby items retired §10) */
 /* ------------------------------------------------------------------ */
 
 const gallery = [
@@ -400,17 +400,6 @@ const gallery = [
     order: 1,
   },
   {
-    titleFa: "بلیچینگ و طراحی مجدد لبخند",
-    titleEn: "Whitening & Smile Redesign",
-    titleAr: "التبييض وإعادة تصميم الابتسامة",
-    descFa: "بلیچینگ حرفه‌ای مطبی همراه با ترمیم کامپوزیت لبه دندان‌ها؛ نتیجه نهایی چند درجه روشن‌تر و کاملاً طبیعی.",
-    descEn: "Professional in-office whitening combined with composite edge bonding; the final result is several shades brighter yet completely natural.",
-    descAr: "تبييض احترافي داخل العيادة مع ترميم حواف الأسنان بالمركّب؛ النتيجة النهائية أكثر إشراقًا بدرجات عديدة وطبيعية تمامًا.",
-    categoryKey: "cosmetic",
-    image: "/images/hero-2.png",
-    order: 2,
-  },
-  {
     titleFa: "اصلاح شلوغی دندان‌های جلو با براکت سرامیکی",
     titleEn: "Anterior Crowding Corrected with Ceramic Braces",
     titleAr: "تصحيح ازدحام الأسنان الأمامية بالتقويم السيراميكي",
@@ -419,29 +408,7 @@ const gallery = [
     descAr: "تصحيح ازدحام دوران الأسنان الأمامية باستخدام التقويم السيراميكي خلال ١٤ شهرًا؛ وطُوبِق لون الجهاز مع لون أسنان المريض.",
     categoryKey: "orthodontics",
     image: "/images/case-after-2.png",
-    order: 3,
-  },
-  {
-    titleFa: "ایمپلنت تک‌دندان در ناحیه قدامی",
-    titleEn: "Single-Tooth Implant in the Anterior Zone",
-    titleAr: "زراعة سنّ واحد في المنطقة الأمامية",
-    descFa: "جایگزینی دندان مرکزی جلو با ایمپلنت و روکش زیرکونیا؛ تطابق رنگ و فرم با دندان‌های مجاور نقطه قوت این مورد است.",
-    descEn: "Replacement of a front central tooth with an implant and zirconia crown; colour and shape matched to the adjacent teeth.",
-    descAr: "استبدال سنّ أمامي مركزي بزراعة وتاج زركونيا؛ مع مطابقة اللون والشكل للأسنان المجاورة.",
-    categoryKey: "implant",
-    image: "/images/news-1.png",
-    order: 4,
-  },
-  {
-    titleFa: "بازسازی کامل فک با ایمپلنت",
-    titleEn: "Full-Arch Implant Reconstruction",
-    titleAr: "إعادة بناء الفك بالكامل بالزراعة",
-    descFa: "بازسازی کامل قوس فک پایین با شش ایمپلنت و پروتز ثابت؛ بیمار پس از سال‌ها توانایی جویدن کامل را بازیافت.",
-    descEn: "Full lower-arch reconstruction with six implants and a fixed prosthesis; the patient regained full chewing ability after years.",
-    descAr: "إعادة بناء قوس الفك السفلي بالكامل بست زرعات وتركيبة ثابتة؛ واستعاد المريض القدرة الكاملة على المضغ بعد سنوات.",
-    categoryKey: "implant",
-    image: "/images/news-2.png",
-    order: 5,
+    order: 2,
   },
   {
     titleFa: "روکش زیرکونیا و پروتز ثابت",
@@ -452,9 +419,36 @@ const gallery = [
     descAr: "تاج زركونيا على سنّ خضع لعلاج الجذر وجسر ثابت من ثلاث وحدات؛ صُنع الترميم في مختبر العيادة الداخلي.",
     categoryKey: "restorative",
     image: "/images/news-3.png",
-    order: 6,
+    order: 3,
   },
 ];
+
+/**
+ * Owner round §10 — the portfolio strip must show REAL clinical work, never
+ * lobby/ambience stock. Three former seed items (studio smile portrait on
+ * hero-2.png, clinic-reception lobby on news-1.png, equipment ambience on
+ * news-2.png) were rejected by the owner; they are removed from the seed
+ * list AND retired from any store that still carries the UNEDITED stock row
+ * (the image guard below means an admin-edited row always survives).
+ */
+const retiredStockGallerySamples = [
+  { titleEn: "Whitening & Smile Redesign", image: "/images/hero-2.png" },
+  { titleEn: "Single-Tooth Implant in the Anterior Zone", image: "/images/news-1.png" },
+  { titleEn: "Full-Arch Implant Reconstruction", image: "/images/news-2.png" },
+];
+
+async function retireStockGallerySamples() {
+  let removed = 0;
+  for (const retired of retiredStockGallerySamples) {
+    const existing = await db.contentGallery.findFirst({
+      where: { titleEn: retired.titleEn, image: retired.image },
+    });
+    if (!existing) continue;
+    await db.contentGallery.delete({ where: { id: existing.id } });
+    removed++;
+  }
+  return removed;
+}
 
 /* ------------------------------------------------------------------ */
 /* Seed runner                                                         */
@@ -545,6 +539,9 @@ async function main() {
     else skipped.gallery++;
   }
 
+  // Owner round §10 — retire the rejected lobby/stock portfolio rows.
+  const retiredGallery = await retireStockGallerySamples();
+
   console.log("Demo content seed complete (ensure-exists, nothing overwritten):");
   console.log(
     `  ContentService: ${created.service} created, ${skipped.service} already present`
@@ -558,6 +555,11 @@ async function main() {
   console.log(
     `  ContentGallery: ${created.gallery} created, ${skipped.gallery} already present`
   );
+  if (retiredGallery > 0) {
+    console.log(
+      `  ContentGallery: ${retiredGallery} rejected stock/lobby sample(s) retired (owner round §10)`
+    );
+  }
   console.log(
     `  ContactMessage: untouched (${contactInboxBefore} existing rows preserved)`
   );
