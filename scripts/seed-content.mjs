@@ -418,7 +418,10 @@ const gallery = [
     descEn: "A zirconia crown on a root-treated tooth and a three-unit fixed bridge; fabricated in the clinic's in-house laboratory.",
     descAr: "تاج زركونيا على سنّ خضع لعلاج الجذر وجسر ثابت من ثلاث وحدات؛ صُنع الترميم في مختبر العيادة الداخلي.",
     categoryKey: "restorative",
-    image: "/images/news-3.png",
+    // §10 audit follow-up — the previous cover (news-3.png) was a rejected
+    // pediatric stock scene with foreign text, not a clinical close-up. The
+    // corrected cover is the generated clinical crown close-up below.
+    image: "/images/case-after-3.png",
     order: 3,
   },
 ];
@@ -435,6 +438,10 @@ const retiredStockGallerySamples = [
   { titleEn: "Whitening & Smile Redesign", image: "/images/hero-2.png" },
   { titleEn: "Single-Tooth Implant in the Anterior Zone", image: "/images/news-1.png" },
   { titleEn: "Full-Arch Implant Reconstruction", image: "/images/news-2.png" },
+  // §10 audit follow-up — the zirconia row shipped with a rejected
+  // pediatric stock cover (news-3.png); retire the unedited pair so the
+  // corrected clinical cover (case-after-3.png) replaces it on re-seed.
+  { titleEn: "Zirconia Crown & Fixed Prosthesis", image: "/images/news-3.png" },
 ];
 
 async function retireStockGallerySamples() {
