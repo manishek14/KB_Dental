@@ -63,13 +63,15 @@ export function GalleryShowcase({
   const NextIcon = dir === "rtl" ? ArrowLeft : ArrowRight;
   const PrevIcon = dir === "rtl" ? ArrowRight : ArrowLeft;
 
-  // Fail-soft fallback: the original static cases when the store is empty.
+  // Fail-soft fallback: the original static cases when the store has fewer
+  // than THREE published samples (hotfix §2 — the strip must ALWAYS rotate
+  // ≥3 slides: store rows first, static cases top up the remainder).
   const slides = useMemo<GalleryShowcaseItem[]>(() => {
-    if (items.length > 0) return items;
+    if (items.length >= 3) return items;
     const staticItems = t.raw("items") as
       | { title: string; description: string }[]
       | undefined;
-    return [
+    const staticPool: GalleryShowcaseItem[] = [
       {
         id: "static-1",
         title: staticItems?.[0]?.title ?? "",
@@ -84,7 +86,21 @@ export function GalleryShowcase({
         before: "/images/case-before-2.png",
         after: "/images/case-after-2.png",
       },
+      {
+        id: "static-3",
+        title: staticItems?.[2]?.title ?? "",
+        description: staticItems?.[2]?.description ?? "",
+        // Single-image sample (implant case photo) — rendered by the
+        // image-only branch below, same as store rows without a pair.
+        after: "/images/news-1.png",
+      },
     ].filter((slide) => slide.title);
+    const merged = [...items];
+    for (const fallback of staticPool) {
+      if (merged.length >= 3) break;
+      merged.push(fallback);
+    }
+    return merged;
   }, [items, t]);
 
   const [api, setApi] = useState<CarouselApi | null>(null);
@@ -181,7 +197,12 @@ export function GalleryShowcase({
                     "transition-[opacity,transform,box-shadow,filter] duration-[400ms] ease-smooth",
                     isActive
                       ? "scale-100 opacity-100 shadow-card"
-                      : "pointer-events-none scale-[0.97] opacity-40 brightness-[0.55] shadow-[0_0_44px_12px_rgba(0,0,0,0.6)]"
+                      // Hotfix §2 — side cards read as clearly SECONDARY:
+                      // scaled to ~0.85 (0.88 on phones), dimmed, black edge
+                      // vignette. The Embla viewport clips their paint, so
+                      // the peeks can never spill into horizontal page
+                      // scroll; the edge-fade mask keeps the vignette.
+                      : "pointer-events-none scale-[0.88] opacity-40 brightness-[0.55] shadow-[0_0_44px_12px_rgba(0,0,0,0.6)] sm:scale-[0.85]"
                   )}
                 >
                   {isActive ? (
@@ -211,6 +232,17 @@ export function GalleryShowcase({
                           />
                         </div>
                       </div>
+                    ) : slide.after || slide.before ? (
+                      // Image-only sample (store rows with a single photo;
+                      // no before/after pair) — still a fully readable card.
+                      <Image
+                        src={slide.after || slide.before || ""}
+                        alt={slide.title}
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 55vw"
+                        className="object-cover"
+                        draggable={false}
+                      />
                     ) : null
                   ) : (
                     // Side neighbours: static preview only — no live player,

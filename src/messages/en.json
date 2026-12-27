@@ -150,6 +150,10 @@
         {
           "title": "Fixed orthodontics & alignment",
           "description": "Crowding and spacing corrected within 18 months using tooth-colored ceramic brackets."
+        },
+        {
+          "title": "Single-tooth implant, anterior zone",
+          "description": "A front central tooth replaced with an implant and zirconia crown; colour and shape matched to the adjacent teeth."
         }
       ],
       "videoBadge": "Video",
@@ -1146,7 +1150,16 @@
       "haveAccount": "Already registered?",
       "goToLogin": "Sign in",
       "nationalId": "National ID",
-      "nationalIdHint": "10 digits, no dashes; Persian digits are accepted."
+      "nationalIdHint": "10 digits, no dashes; Persian digits are accepted.",
+      "ruleLength": "At least 8 characters",
+      "ruleUpper": "An uppercase letter",
+      "ruleLower": "A lowercase letter",
+      "ruleSymbol": "One symbol (like ! or #)",
+      "passwordRulesAria": "Password requirements",
+      "captchaLabel": "Security code",
+      "captchaChallengeAria": "Four-character security code challenge",
+      "captchaPlaceholder": "4 characters",
+      "captchaRefresh": "New code"
     },
     "errors": {
       "AUTH_IDENTIFIER_REQUIRED": "Email or mobile number is required.",
@@ -1181,8 +1194,10 @@
       "SMS_NOT_CONFIGURED": "SMS is not configured. Please contact support.",
       "AUTH_BACKEND_UNAVAILABLE": "Service unavailable. Please try again shortly.",
       "AUTH_INVALID_NATIONAL_ID": "The national ID must be a valid 10-digit number.",
-      "AUTH_WRONG_CURRENT_PASSWORD": "The current password is not correct."
-    }
+      "AUTH_WRONG_CURRENT_PASSWORD": "The current password is not correct.",
+      "AUTH_CAPTCHA_FAILED": "The security code is incorrect."
+    },
+    "backToHome": "Back to home"
   },
   "doctors": {
     "unavailable": "The doctors list is temporarily unavailable — the clinic backend could not be reached, or no doctor has been published yet. Please check back later.",
