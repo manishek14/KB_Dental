@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BadgeCheck, Instagram, MapPin, Phone, ArrowLeft, ArrowRight } from "lucide-react";
+import { BadgeCheck, Instagram, Mail, MapPin, Phone, ArrowLeft, ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -8,6 +8,7 @@ import { Link } from "@/i18n/navigation";
 import { getClinicDoctors } from "@/lib/clinic-directory";
 import { pickLocalized } from "@/lib/utils/localize";
 import { getDirection } from "@/i18n/routing";
+import { clinicContact } from "@/lib/utils/constants";
 import { CtaBand } from "@/components/pages/cta-band";
 import { DoctorBookCta } from "@/components/pages/doctor-book-cta";
 import { Button } from "@/components/ui/button";
@@ -156,6 +157,32 @@ export default async function DoctorDetailPage({ params }: DoctorDetailProps) {
                   </a>
                 </p>
               ) : null}
+
+              {/* Owner round §15 — doctor contact e-mail (owner-supplied,
+                  per-slug map): mailto link + readable text, same row anatomy
+                  as the phone above. Doctors without an entry render no row —
+                  no e-mail is ever invented. */}
+              {(() => {
+                const email = doctor.slug
+                  ? clinicContact.doctorEmails[doctor.slug]
+                  : undefined;
+                if (!email) return null;
+                return (
+                  <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Mail className="size-4 shrink-0 text-gold" aria-hidden="true" />
+                    <span className="font-semibold text-foreground/80">
+                      {t("emailLabel")}:
+                    </span>
+                    <a
+                      href={`mailto:${email}`}
+                      dir="ltr"
+                      className="font-bold text-gold transition-colors hover:text-gold-soft"
+                    >
+                      {email}
+                    </a>
+                  </p>
+                );
+              })()}
 
               {/* Instagram + IRIMC authenticity chips */}
               <div className="flex flex-wrap gap-3">

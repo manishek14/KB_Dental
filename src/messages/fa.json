@@ -1212,6 +1212,7 @@
     "visitProfile": "پروفایل پزشک",
     "clinicAddress": "نشانی مطب",
     "phoneLabel": "تلفن مطب",
+    "emailLabel": "ایمیل",
     "detailNote": "برای رزرو نوبت با این پزشک، از فرم رزرو آنلاین استفاده کنید."
   },
   "aiAssistant": {

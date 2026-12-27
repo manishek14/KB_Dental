@@ -1212,6 +1212,7 @@
     "visitProfile": "Doctor profile",
     "clinicAddress": "Clinic address",
     "phoneLabel": "Clinic phone",
+    "emailLabel": "Email",
     "detailNote": "To book an appointment with this doctor, use the online booking form."
   },
   "aiAssistant": {

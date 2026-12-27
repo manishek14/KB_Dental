@@ -1,4 +1,4 @@
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
@@ -137,6 +137,24 @@ export function Footer() {
                   aria-hidden="true"
                 />
                 <span>{t("hoursValue")}</span>
+              </li>
+              {/* Owner round §14 — official clinic Instagram, visible on the
+                  footer contact column with the same gold-hover chip treatment
+                  the contact page socials use. */}
+              <li className="flex items-center gap-2.5">
+                <Instagram
+                  className="size-4 shrink-0 text-gold"
+                  aria-hidden="true"
+                />
+                <a
+                  href={clinicContact.instagramUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="transition-colors duration-200 hover:text-gold"
+                  dir="ltr"
+                >
+                  banafshehdentalclinic
+                </a>
               </li>
             </ul>
 

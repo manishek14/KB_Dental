@@ -1212,6 +1212,7 @@
     "visitProfile": "ملف الطبيب",
     "clinicAddress": "عنوان العيادة",
     "phoneLabel": "هاتف العيادة",
+    "emailLabel": "البريد الإلكتروني",
     "detailNote": "للحجز مع هذا الطبيب، استخدم نموذج الحجز الإلكتروني."
   },
   "aiAssistant": {

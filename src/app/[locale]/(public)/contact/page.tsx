@@ -152,7 +152,7 @@ export default async function ContactPage({
                   {tf("followUs")}:
                 </span>
                 <a
-                  href="https://instagram.com"
+                  href={clinicContact.instagramUrl}
                   target="_blank"
                   rel="noreferrer"
                   aria-label="Instagram"

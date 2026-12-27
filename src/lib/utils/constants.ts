@@ -124,6 +124,22 @@ export const clinicContact = {
    */
   neshanMapsUrl: `https://neshan.org/maps/@36.325040705039186,59.55613415823595,17z`,
   baladMapsUrl: `https://balad.ir/36.325040705039186,59.55613415823595`,
+  /**
+   * Owner round §15 — the two doctors' contact e-mails (owner-supplied),
+   * shown on the doctor DETAIL pages next to the phone row as a mailto
+   * link + readable text. Keyed by doctor slug; doctors without an entry
+   * simply render no e-mail row (nothing invented).
+   */
+  doctorEmails: {
+    "bahareh-yaloodbardan": "bahareh.yalood@gmail.com",
+    "banafsheh-yaloodbardan": "banafshehyalooddbardan@gmail.com",
+  } as Record<string, string>,
+  /**
+   * Owner round §14 — the clinic's OFFICIAL Instagram, linked from the footer
+   * contact column and the contact page socials (the old placeholder pointed
+   * at instagram.com root).
+   */
+  instagramUrl: "https://www.instagram.com/banafshehdentalclinic",
   /** Opening hours (display string, fa). */
   hoursFa: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 } as const;
