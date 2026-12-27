@@ -86,7 +86,7 @@ const galleryCreateSchema = z.object({
   descFa: z.string().min(1),
   descEn: z.string().min(1),
   descAr: z.string().min(1),
-  categoryKey: z.enum(["cosmetic", "orthodontics", "implant", "restorative"]),
+  categoryKey: z.enum(["cosmetic", "orthodontics", "implant", "restorative", "clinic"]),
   image: z.string().min(1).max(200),
   // Owner round 7 §7 — portfolio sample media modes. The EDITOR enforces
   // the exact contract (still = two images; video = videoUrl); the server

@@ -38,6 +38,9 @@ export const galleryCategoryKeys = [
   "orthodontics",
   "implant",
   "restorative",
+  // §10 — the owner's clinic portfolio video is a clinic tour, not a
+  // treatment case, so it gets its own honest chip.
+  "clinic",
 ] as const;
 
 /** News categories (labels live in messages: pages.news.categories). */
