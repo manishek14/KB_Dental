@@ -1245,3 +1245,24 @@
     animation: none;
   }
 }
+
+/* ─── Ghalatyab — Persian spell-check font (owner round §13) ─────────────
+   github.com/mallahyari/ghalatyab (SIL OFL 1.1, licence bundled at
+   /fonts/Ghalatyab-OFL.txt). The font's own rules underline common Persian
+   mistakes with small green corrections while the admin types. Used ONLY on
+   the admin messaging center's Persian message-body textareas — never forced
+   on en/ar (the rules are Persian-only by design). */
+@font-face {
+  font-family: "Ghalatyab Notes";
+  src: url("/fonts/GhalatyabNotes-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Ghalatyab";
+  src: url("/fonts/Ghalatyab-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}

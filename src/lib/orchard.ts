@@ -137,6 +137,13 @@ export interface OrchardLinkableUser {
   userId: string;
   userName: string;
   email: string | null;
+  /**
+   * Owner round §13 — account phone for the admin messaging center's SMS
+   * recipient picker (backend LinkableUserDto carries it since this round).
+   * Older backends without the field degrade to null (recipients without a
+   * phone are simply not SMS-targetable).
+   */
+  phoneNumber?: string | null;
 }
 
 /**

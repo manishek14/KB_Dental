@@ -180,14 +180,20 @@ public class ClinicApiController : ControllerBase
             .ToList();
 
         var users = orchardUsers
-            .Select(u => new LinkableUserDto(u.UserId, u.UserName ?? string.Empty, u.Email))
+            .Select(u => new LinkableUserDto(
+                u.UserId,
+                u.UserName ?? string.Empty,
+                u.Email,
+                // Owner round §13 — the admin messaging center (ارسال پیام)
+                // needs each account's phone for the SMS tab recipient picker.
+                u.PhoneNumber))
             .OrderBy(u => u.UserName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
         return Ok(users);
     }
 
-    private sealed record LinkableUserDto(string UserId, string UserName, string? Email);
+    private sealed record LinkableUserDto(string UserId, string UserName, string? Email, string? PhoneNumber);
 
     // ----- Working hours -----
 

@@ -10,6 +10,7 @@ import {
   LogOut,
   Menu,
   Newspaper,
+  Send,
   ShieldCheck,
   Sparkles,
   Stethoscope,
@@ -93,6 +94,9 @@ export function AdminShell({
       // Owner round §17 — the inbox row carries the unread badge.
       badge: unreadMessages,
     },
+    // Owner round §13 — the messaging center (ارسال پیام: ایمیل | پیامک |
+    // اعلان) sits next to the inbox.
+    { href: "/admin/messaging", label: t("nav.messaging"), icon: Send },
   ];
 
   const isActive = (href: string) =>

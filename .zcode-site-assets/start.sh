@@ -113,7 +113,13 @@ if [ -f "$PWD/sms.env" ]; then
                   OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword \
                   ORCHARD_ADMIN_PASSWORD \
                   ORCHARD_ADMIN_IDENTIFIER \
-                  ORCHARD_DIAG; do
+                  ORCHARD_DIAG \
+                  SMTP_HOST \
+                  SMTP_PORT \
+                  SMTP_USER \
+                  SMTP_PASS \
+                  SMTP_FROM \
+                  SMSIR_SEND_LINE; do
     [ -n "${!_sms_var:-}" ] && export "$_sms_var"
   done
   unset _sms_var
