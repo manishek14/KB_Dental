@@ -127,7 +127,8 @@ rm -rf "$STAGE/.next/cache" \
   "$STAGE/mini-services" "$STAGE/scripts" "$STAGE/prisma" \
   "$STAGE/db/custom.db" "$STAGE/db/custom.db-journal" \
   "$STAGE/docs" "$STAGE/skills" "$STAGE/src" \
-  "$STAGE/tests" "$STAGE/probe-real.js" "$STAGE/hello2.js" "$STAGE/dev.log"
+  "$STAGE/tests" "$STAGE/probe-real.js" "$STAGE/hello2.js" "$STAGE/dev.log" \
+  "$STAGE/screenshots"
 find "$STAGE" -maxdepth 2 \( -name ".env" -o -name ".env.*" \) ! -name "*.example" -delete
 rm -f "$STAGE/AGENTS.md" "$STAGE/README.md" "$STAGE/README.fa.md" \
   "$STAGE/Caddyfile" "$STAGE/Dockerfile" "$STAGE/docker-compose.yml" \
