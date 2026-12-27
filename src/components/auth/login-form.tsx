@@ -417,11 +417,16 @@ export function LoginForm() {
                           placeholder={t("login.passwordPlaceholder")}
                           autoComplete="current-password"
                         />
+                        {/* Owner round §9 — eye INSIDE the input chrome:
+                            h-7 w-9 box + [data-mgb-field] hit-slop (≥44px
+                            touch area) instead of data-mgb-compact, whose
+                            40×40 mobile min-size spilled the pill out of
+                            the h-9 field. */}
                         <button
                           type="button"
-                          data-mgb-compact=""
+                          data-mgb-field=""
                           onClick={() => setShowPassword((v) => !v)}
-                          className="absolute inset-y-0 end-0 m-1 flex items-center rounded-full px-2.5 text-muted-foreground transition-colors hover:text-gold"
+                          className="absolute inset-y-0 end-0 m-1 flex h-7 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-gold"
                           aria-label={
                             showPassword
                               ? t("login.hidePassword")

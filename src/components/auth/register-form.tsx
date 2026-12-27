@@ -513,19 +513,38 @@ export function RegisterForm() {
                             button used to land on the left, on top of the
                             password dots. */}
                         <div className="relative" dir="ltr">
+                          {/* Owner round §12 — with a schema resolver RHF only
+                              updates the CHANGED field's error on each
+                              change, so fixing one side left a stale
+                              mismatch error on the sibling until it was
+                              touched (both fields share the same row from
+                              hotfix §6A, so the stale message read as “the
+                              password field still errors”). Every password
+                              change now also revalidates confirmPassword:
+                              a matching pair clears errors on both
+                              immediately. */}
                           <FormInput
                             {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                              void form.trigger("confirmPassword");
+                            }}
                             dir="ltr"
                             className="pe-10 text-start"
                             type={showPassword ? "text" : "password"}
                             placeholder="••••••••"
                             autoComplete="new-password"
                           />
+                          {/* Owner round §9 — eye INSIDE the input chrome:
+                              h-7 w-9 box + [data-mgb-field] hit-slop
+                              (≥44px touch area) instead of data-mgb-compact,
+                              whose 40×40 mobile min-size spilled the pill
+                              out of the h-9 field. */}
                           <button
                             type="button"
-                            data-mgb-compact=""
+                            data-mgb-field=""
                             onClick={() => setShowPassword((v) => !v)}
-                            className="absolute inset-y-0 end-0 m-1 flex items-center rounded-full px-2.5 text-muted-foreground transition-colors hover:text-gold"
+                            className="absolute inset-y-0 end-0 m-1 flex h-7 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-gold"
                             aria-label={
                               showPassword
                                 ? t("register.hidePassword")
@@ -589,19 +608,32 @@ export function RegisterForm() {
                             with the identical dir="ltr" wrapper so the icon
                             can never sit on the characters in RTL. */}
                         <div className="relative" dir="ltr">
+                          {/* Owner round §12 — sibling revalidation, mirrored
+                              from the password field above: a confirm change
+                              also revalidates password, so no stale error
+                              sticks on either side of the pair. */}
                           <FormInput
                             {...field}
+                            onChange={(e) => {
+                              field.onChange(e);
+                              void form.trigger("password");
+                            }}
                             dir="ltr"
                             className="pe-10 text-start"
                             type={showPassword ? "text" : "password"}
                             placeholder="••••••••"
                             autoComplete="new-password"
                           />
+                          {/* Owner round §9 — eye INSIDE the input chrome:
+                              h-7 w-9 box + [data-mgb-field] hit-slop
+                              (≥44px touch area) instead of data-mgb-compact,
+                              whose 40×40 mobile min-size spilled the pill
+                              out of the h-9 field. */}
                           <button
                             type="button"
-                            data-mgb-compact=""
+                            data-mgb-field=""
                             onClick={() => setShowPassword((v) => !v)}
-                            className="absolute inset-y-0 end-0 m-1 flex items-center rounded-full px-2.5 text-muted-foreground transition-colors hover:text-gold"
+                            className="absolute inset-y-0 end-0 m-1 flex h-7 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-gold"
                             aria-label={
                               showPassword
                                 ? t("register.hidePassword")

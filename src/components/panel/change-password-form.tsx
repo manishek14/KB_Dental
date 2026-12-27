@@ -57,11 +57,19 @@ function PasswordField({
           autoComplete={autoComplete}
           aria-invalid={ariaInvalid}
         />
+        {/* Owner round §9 — the eye sits INSIDE the input chrome: explicit
+            h-7 w-9 box inside the h-9 field (m-1 inset), and the ≥44px
+            touch target rides the [data-mgb-field] ::before hit slop — the
+            old m-1 + inset-y-0 sizing let the mobile glass safety-net
+            (44px min-height for unmarked buttons) push the pill OUT of the
+            rounded input. dir="ltr" keeps the eye on the same physical
+            edge as the password dots. */}
         <button
           type="button"
+          data-mgb-field=""
           onClick={() => setShow((v) => !v)}
-          className="absolute inset-y-0 end-0 m-1 flex items-center rounded-full px-2.5 text-muted-foreground transition-colors hover:text-gold"
-          aria-label={show ? label : label}
+          className="absolute inset-y-0 end-0 m-1 flex h-7 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-gold"
+          aria-label={label}
         >
           {show ? (
             <EyeOff className="size-4" aria-hidden="true" />

@@ -515,6 +515,28 @@
     min-height: 40px;
   }
 
+  /* ── In-field icon controls (password reveal) — owner round §9 ──────
+     The eye chip lives INSIDE a 36px-tall (h-9) input: neither the compact
+     40×40 above nor the 44px safety-net min-size may stretch it — both
+     pushed the glass pill OUT of the rounded input chrome on mobile
+     (owner screenshot: the toggle spilled below the field). Visual box
+     stays 28×36 (h-7 w-9 + m-1 on the button); the ≥44px touch target
+     rides a ::before hit slop — the exact technique [data-mgb-dot]
+     already uses below ("pseudo-elements belong to the element, so clicks
+     register"). Marked buttons are excluded from the compact min-size
+     AND the L3 safety net by marker, and take no glass pseudo stack — an
+     in-input icon needs only its hover tint. */
+  [data-mgb-field] {
+    border-radius: 999px;
+  }
+  [data-mgb-field]::before {
+    content: "";
+    position: absolute;
+    inset: -8px; /* 28px visual -> ≥44px hit area */
+    border-radius: inherit;
+    /* NOT pointer-events:none — this slop IS the touch target. */
+  }
+
   /* Disabled glass recedes but stays legible. */
   button[data-slot]:disabled::after,
   [data-slot='button']:disabled::after,
@@ -569,8 +591,8 @@
      (rim, top reflection, sheen) + standard touch target. Bare controls
      (no bg utility at all) also receive a base translucent tint so they
      can never render as a flat chip. */
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button),
-  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button),
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]) {
     isolation: isolate;
     -webkit-backdrop-filter: blur(12px) saturate(140%);
     backdrop-filter: blur(12px) saturate(140%);
@@ -580,19 +602,19 @@
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   }
   /* Bare unmarked buttons: base translucent glass surface. */
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button):not([class*='bg-']),
-  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([class*='bg-']) {
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button):not([class*='bg-']),
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]):not([class*='bg-']) {
     background-color: color-mix(in oklab, var(--background) 46%, transparent);
   }
   @layer components {
-    button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button),
-    [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]) {
+    button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button),
+    [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]) {
       position: relative;
     }
   }
   /* Gloss on top — works over opaque backgrounds too. */
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button)::after,
-  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot])::after {
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button)::after,
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field])::after {
     content: "";
     position: absolute;
     inset: 0;
@@ -608,8 +630,8 @@
       inset 0 1px 0 0 rgb(255 255 255 / 0.14),
       inset 0 0 0 1px rgb(255 255 255 / 0.07);
   }
-  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button):active::after,
-  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):active::after {
+  button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]):not([data-radix-collection-item]):not(.ios-switch):not(.header-chip):not(.nav-button):not(.today-button):not(.confirm-button):not(.back-button):active::after,
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):not([data-mgb-field]):active::after {
     box-shadow:
       inset 0 1px 0 0 rgb(255 255 255 / 0.06),
       inset 0 2px 6px 0 rgb(7 30 23 / 0.28),
@@ -617,7 +639,8 @@
   }
   /* Keyboard focus stays reachable even on unmarked controls. */
   button:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):focus-visible,
-  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):focus-visible {
+  [role='button']:not([data-slot]):not([data-mgb]):not([data-mgb-compact]):not([data-mgb-dot]):focus-visible,
+  [data-mgb-field]:focus-visible {
     outline: 2px solid var(--ring, var(--gold, #d4af37));
     outline-offset: 2px;
   }
