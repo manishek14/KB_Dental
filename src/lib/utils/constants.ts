@@ -101,16 +101,29 @@ export const clinicContact = {
    *  matching the IRIMC work-address records of both doctors. */
   addressFa: "خراسان رضوی، مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
   /** Neshan/Balad search query — the official Persian address finds the
-   *  clinic reliably on Iranian map search; Latin guesses do not. */
+   *  clinic reliably on Iranian map search; Latin guesses do not. Kept for
+   *  copy-to-clipboard style consumers; the DEEP LINKS below switched to
+   *  coordinate URLs (owner round §4/§5 — search landed on the wrong pin). */
   mapsQuery: "خراسان رضوی، مشهد، منطقه فرامرز عباسی، بین مهدی و سمانه، پلاک ۲۰۳",
   /**
    * Hotfix round §1 — clinic coordinates, owner-supplied EXACT values
    * (lat 36.325040705039186, lng 59.55613415823595); the footer map proxy
-   * serves from these constants and the pin must sit on this point. Deep
-   * links keep searching the official Persian address (mapsQuery above).
+   * serves from these constants and the pin must sit on this point.
    */
   lat: 36.325040705039186,
   lng: 59.55613415823595,
+  /**
+   * Owner round §4/§5 — COORDINATE deep links. The old free-text search
+   * links (`neshan.org/maps/search/{address}`, `balad.ir/search?q=`) landed
+   * on a random Mashhad pin, not the clinic. Both services document
+   * coordinate URL forms that open the EXACT point:
+   *   Neshan  https://neshan.org/maps/@{lat},{lng},{zoom}z  (share-URL form)
+   *   Balad   https://balad.ir/{lat},{lng}                  (point-path form)
+   * The click target and the in-page /api/map/static pin therefore always
+   * resolve to the same coordinates — بلوار فرامرز عباسی, not a search guess.
+   */
+  neshanMapsUrl: `https://neshan.org/maps/@36.325040705039186,59.55613415823595,17z`,
+  baladMapsUrl: `https://balad.ir/36.325040705039186,59.55613415823595`,
   /** Opening hours (display string, fa). */
   hoursFa: "شنبه تا پنجشنبه، ۹:۰۰ تا ۲۱:۰۰",
 } as const;

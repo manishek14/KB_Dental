@@ -146,10 +146,14 @@ export function Footer() {
                 sees only lat/lng/zoom/size). The proxy itself degrades to a
                 styled glass pin placeholder when the static API rejects, so
                 this card can never render broken. Clicking the card — and
-                the «مسیریابی» chip — opens the clinic on Neshan, reusing the
-                contact page's deep-link pattern. */}
+                the «مسیریابی» chip — opens the clinic on Neshan.
+                Owner round §4/§5 — the click target uses the COORDINATE
+                deep link (neshan.org/maps/@lat,lng,17z) from the same
+                constants the /api/map/static pin renders from, so the
+                opened point and the in-page image can never disagree
+                (the old free-text search link landed on a wrong pin). */}
             <a
-              href={`https://neshan.org/maps/search/${encodeURIComponent(clinicContact.mapsQuery)}`}
+              href={clinicContact.neshanMapsUrl}
               target="_blank"
               rel="noreferrer"
               aria-label={t("mapRoute")}

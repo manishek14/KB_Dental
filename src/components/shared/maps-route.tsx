@@ -3,17 +3,19 @@ import { clinicContact } from "@/lib/utils/constants";
 
 /**
  * Iranian navigation deep links (owner §4) — Google Maps is NEVER the
- * default. Primary: Neshan (نشان); secondary: Balad (بلد). Both open the
- * clinic's place query from the shared contact constants (single source of
- * truth). Pure links — server-component safe, glass hooks (data-mgb) keep
- * them inside the shared mobile Glass contract.
+ * default. Primary: Neshan (نشان); secondary: Balad (بلد).
+ *
+ * Owner round §4/§5 — COORDINATE URLs: the previous free-text search links
+ * (`neshan.org/maps/search/…`, `balad.ir/search?q=…`) resolved to a wrong
+ * Mashhad pin. Both buttons now open the clinic's EXACT point from the
+ * shared contact constants (single source of truth — the same lat/lng the
+ * in-page /api/map/static pin and the footer map image use), so the click
+ * target can never disagree with the rendered map. Pure links —
+ * server-component safe, glass hooks (data-mgb) keep them inside the
+ * shared mobile Glass contract.
  */
-const neshanUrl = `https://neshan.org/maps/search/${encodeURIComponent(
-  clinicContact.mapsQuery
-)}`;
-const baladUrl = `https://balad.ir/search?q=${encodeURIComponent(
-  clinicContact.mapsQuery
-)}`;
+const neshanUrl = clinicContact.neshanMapsUrl;
+const baladUrl = clinicContact.baladMapsUrl;
 
 export function MapsRouteLinks({
   primaryLabel,
