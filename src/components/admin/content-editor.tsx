@@ -1236,6 +1236,7 @@ function JalaliDateTimeInput({
     <div id={id} className="flex flex-col gap-2 sm:flex-row sm:items-start">
       <JalaliDateField
         className="min-w-0 flex-1"
+        mode="publish"
         value={datePart}
         onChange={(iso) =>
           // Picking a date with no time yet defaults to a deterministic

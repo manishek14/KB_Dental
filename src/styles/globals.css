@@ -1063,16 +1063,21 @@
    Friday column at FIRST PAINT; holidays (no per-cell hook in the package)
    get the same treatment from the wrapper's observer pass via
    .clinic-jalali-blocked. Both: red tint, no hover, no click, and a
-   holiday-name tooltip for the holiday-marked cells. */
-.clinic-jalali .calendar-grid > .calendar-cell:nth-child(7n) {
+   holiday-name tooltip for the holiday-marked cells.
+   Owner round §1 — BOOKING MODE ONLY: the rules ride the
+   .clinic-jalali-booking class the wrapper adds for mode="booking" (patient
+   appointment calendar). Admin publish pickers (mode="publish") render the
+   same grid with every day selectable — an admin may schedule publishing on
+   any calendar day, Fridays and holidays included. */
+.clinic-jalali.clinic-jalali-booking .calendar-grid > .calendar-cell:nth-child(7n) {
   color: var(--destructive);
 }
-.clinic-jalali .calendar-grid > .calendar-day-cell:nth-child(7n) {
+.clinic-jalali.clinic-jalali-booking .calendar-grid > .calendar-day-cell:nth-child(7n) {
   pointer-events: none;
   border-radius: 999px;
   background: color-mix(in oklab, var(--destructive) 10%, transparent);
 }
-.clinic-jalali .calendar-day-cell.clinic-jalali-blocked {
+.clinic-jalali.clinic-jalali-booking .calendar-day-cell.clinic-jalali-blocked {
   pointer-events: none;
   border-radius: 999px;
   color: var(--destructive);
@@ -1085,8 +1090,8 @@
 /* Blocked wins over today/selected paint (specificity ties → source order).
    A selected cell can only collide with .clinic-jalali-blocked when a date
    turns blocked while selected (override refresh) — red must win. */
-.clinic-jalali .calendar-day-cell.clinic-jalali-blocked.today,
-.clinic-jalali .calendar-day-cell.clinic-jalali-blocked.selected {
+.clinic-jalali.clinic-jalali-booking .calendar-day-cell.clinic-jalali-blocked.today,
+.clinic-jalali.clinic-jalali-booking .calendar-day-cell.clinic-jalali-blocked.selected {
   border-color: transparent;
   box-shadow: none;
   color: var(--destructive);

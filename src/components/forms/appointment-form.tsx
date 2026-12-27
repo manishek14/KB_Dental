@@ -575,6 +575,7 @@ export function AppointmentForm() {
                         placeholder={t("datePlaceholder")}
                         minDateIso={todayIso}
                         aria-label={t("date")}
+                        mode="booking"
                         isBlockedIso={isBlockedDay}
                         getBlockedMessage={(iso) => {
                           const holiday = closedDayName(iso);

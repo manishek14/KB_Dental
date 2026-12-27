@@ -28,6 +28,17 @@
  * NOT the primary UX anymore. The slots API + zod schema still reject closed
  * days server-side — this field is UX, not the security boundary.
  *
+ * MODES (owner round §1 — admin «ایجاد مطلب جدید» must NOT block Fridays):
+ *   mode="booking" (default) — the PATIENT appointment calendar. Fridays +
+ *     official holidays render red + non-selectable (closed-day disable above
+ *     + the .clinic-jalali-booking CSS class drives the Friday-column paint).
+ *   mode="publish"  — admin content publish date (news / services / doctors /
+ *     gallery editors). EVERY calendar day is selectable: an admin may
+ *     schedule publishing on any day, Fridays and holidays included. The
+ *     blocked-cell DOM pass and the Friday-column CSS are both OFF.
+ * The mode is explicit at every call site so no consumer inherits the wrong
+ * behaviour by accident.
+ *
  * Overflow (owner hotfix §3A/§7): the popup opens DOWN by default and FLIPS
  * UP when the field sits near the bottom of its scroll container (booking
  * dialog, panel dialog) — measured against the nearest overflow ancestor,
@@ -97,6 +108,14 @@ export interface JalaliDateFieldProps {
   getBlockedMessage?: (iso: string) => string | undefined;
   showTodayButton?: boolean;
   showClearButton?: boolean;
+  /**
+   * Owner round §1 — "booking" (default): Fridays + official holidays red +
+   * non-selectable (patient appointment calendar). "publish": EVERY day
+   * selectable (admin content publish date — admins may schedule on any
+   * calendar day). Only "booking" applies the closed-day disable + red
+   * styling.
+   */
+  mode?: "booking" | "publish";
 }
 
 export function JalaliDateField({
@@ -112,6 +131,7 @@ export function JalaliDateField({
   getBlockedMessage,
   showTodayButton = false,
   showClearButton = true,
+  mode = "booking",
 }: JalaliDateFieldProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const [blockedMessage, setBlockedMessage] = useState<string | null>(null);
@@ -136,13 +156,17 @@ export function JalaliDateField({
     blockedMessageRef.current = getBlockedMessage;
   }, [isBlockedIso, getBlockedMessage]);
 
+  /** Publish mode (owner round §1): no closed-day concept — the DOM pass
+   *  never marks (and never has to unmark) any cell, every day is pickable. */
+  const bookingMode = mode === "booking";
+
   const handlePick = (iso: string) => {
     if (!iso) {
       setBlockedMessage(null);
       onChange("");
       return;
     }
-    if (isBlockedRef.current?.(iso)) {
+    if (bookingMode && isBlockedRef.current?.(iso)) {
       // Belt-and-suspenders only (the grid cells are already dead): covers
       // the package's «امروز» shortcut and a date turning blocked while
       // selected. The remount key re-seeds the package display from the
@@ -162,6 +186,7 @@ export function JalaliDateField({
    * red + unclickable BEFORE any interaction.
    */
   const applyBlockedCells = useCallback(() => {
+    if (!bookingMode) return; // publish mode: every day selectable (§1)
     const root = rootRef.current;
     if (!root) return;
     const grid = root.querySelector<HTMLElement>(".calendar-grid");
@@ -193,7 +218,7 @@ export function JalaliDateField({
       const message = blockedMessageRef.current?.(iso);
       if (message) cell.setAttribute("title", message);
     });
-  }, []);
+  }, [bookingMode]);
 
   /**
    * DOM pass 2 — keep the popup inside its scroll container / the viewport.
@@ -299,7 +324,7 @@ export function JalaliDateField({
     <div
       ref={rootRef}
       aria-label={ariaLabel}
-      className={cn("clinic-jalali", className)}
+      className={cn("clinic-jalali", bookingMode && "clinic-jalali-booking", className)}
     >
       {/* key={value}: the package seeds its internal display state once from
           the value prop (no prop→state sync), so a parent-driven value change
