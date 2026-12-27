@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   ArrowLeft,
   ArrowRight,
+  Check,
+  Circle,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
   Mail,
+  RefreshCw,
+  ShieldCheck,
   Smartphone,
   UserRound,
 } from "lucide-react";
@@ -73,6 +77,23 @@ async function postJson<T>(
 }
 
 const IR_MOBILE_RE = /^(?:\+98|0098|9|0)?9\d{9}$/;
+
+/** Hotfix §6C — mint one challenge pair from the captcha route (null on any failure). */
+async function fetchCaptchaPair(): Promise<{
+  challenge: string;
+  token: string;
+} | null> {
+  try {
+    const res = await fetch("/api/auth/captcha", { cache: "no-store" });
+    const data = (await res.json()) as {
+      ok: boolean;
+      data?: { challenge: string; token: string };
+    };
+    return data.ok && data.data ? data.data : null;
+  } catch {
+    return null;
+  }
+}
 
 export function RegisterForm() {
   const t = useTranslations("auth");
@@ -138,6 +159,11 @@ export function RegisterForm() {
             .regex(/[a-z]/, ve("AUTH_WEAK_PASSWORD"))
             .regex(/[^A-Za-z0-9]/, ve("AUTH_WEAK_PASSWORD")),
           confirmPassword: z.string(),
+          // Hotfix §6C — the challenge answer travels with the payload; the
+          // REAL validation is server-side (HMAC over the answer + expiry).
+          // Here only the shape is checked so the submit is never obviously
+          // incomplete.
+          captchaAnswer: z.string().trim().length(4, ve("AUTH_CAPTCHA_FAILED")),
         })
         .refine((values) => values.password === values.confirmPassword, {
           message: ve("AUTH_PASSWORD_MISMATCH"),
@@ -153,6 +179,7 @@ export function RegisterForm() {
     email: string;
     password: string;
     confirmPassword: string;
+    captchaAnswer: string;
   }>({
     resolver: zodResolver(schema),
     defaultValues: {
@@ -162,12 +189,57 @@ export function RegisterForm() {
       email: "",
       password: "",
       confirmPassword: "",
+      captchaAnswer: "",
     },
     // Owner round §2 — validate on blur AND on change (mode "all").
     mode: "all",
   });
   // Owner round §1/§2 — dim-until-valid primary action.
   const formIsValid = form.formState.isValid;
+
+  // Hotfix §6C — CAPTCHA challenge (mint → display → refresh). Stateless:
+  // the server pairs the 4-char challenge with an HMAC-signed token; the
+  // register route verifies the SUBMITTED answer against that token.
+  const [captcha, setCaptcha] = useState<{
+    challenge: string;
+    token: string;
+  } | null>(null);
+  const [captchaLoading, setCaptchaLoading] = useState(false);
+
+  const loadCaptcha = useCallback(async () => {
+    setCaptchaLoading(true);
+    const pair = await fetchCaptchaPair();
+    if (pair) {
+      setCaptcha(pair);
+      form.setValue("captchaAnswer", "", { shouldValidate: false });
+    }
+    setCaptchaLoading(false);
+  }, []);
+
+  // Initial mint (info step) — SILENT: no synchronous setState in the effect
+  // body; the challenge lands when the response arrives.
+  useEffect(() => {
+    if (step !== "info" || captcha) return;
+    let cancelled = false;
+    void fetchCaptchaPair().then((pair) => {
+      if (!cancelled && pair) setCaptcha(pair);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [step, captcha]);
+
+  // Hotfix §6B — the four policy rules render as a VERTICAL list under the
+  // password field, and each rule goes gold-green the moment it is met.
+  // useWatch (not form.watch): subscription API the React Compiler treats
+  // as memoization-safe.
+  const passwordValue = useWatch({ control: form.control, name: "password" }) ?? "";
+  const passwordRules = [
+    { ok: passwordValue.length >= 8, label: t("register.ruleLength") },
+    { ok: /[A-Z]/.test(passwordValue), label: t("register.ruleUpper") },
+    { ok: /[a-z]/.test(passwordValue), label: t("register.ruleLower") },
+    { ok: /[^A-Za-z0-9]/.test(passwordValue), label: t("register.ruleSymbol") },
+  ];
 
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -212,16 +284,31 @@ export function RegisterForm() {
   const onInfo = form.handleSubmit(async (values) => {
     setSubmitting(true);
     setServerError(null);
-    const { fullName, phone: inputPhone, nationalId, email, password } = values;
+    const { fullName, phone: inputPhone, nationalId, email, password, captchaAnswer } = values;
     const res = await postJson<{ devCode?: string; phone: string }>(
       "/api/auth/register",
-      { fullName, phone: inputPhone, nationalId, email, password, locale }
+      {
+        fullName,
+        phone: inputPhone,
+        nationalId,
+        email,
+        password,
+        locale,
+        // Hotfix §6C — signed challenge pair, verified server-side.
+        captchaToken: captcha?.token ?? "",
+        captchaAnswer,
+      }
     );
     setSubmitting(false);
 
     if (!res.ok || !res.data) {
       setServerError(res.error ?? "AUTH_SERVER_ERROR");
       alertServerError(res.error);
+      // A wrong/expired challenge must never strand the user on a stale
+      // pair — mint a fresh one and clear the answer field.
+      if (res.error === "AUTH_CAPTCHA_FAILED") {
+        void loadCaptcha();
+      }
       return;
     }
     setPhone(res.data.phone);
@@ -408,7 +495,11 @@ export function RegisterForm() {
                 )}
               />
 
-              <div className="grid gap-5 sm:grid-cols-2">
+              {/* Hotfix §6A — one horizontal row on desktop, clean stack on
+                  mobile; both cells are structurally identical (label →
+                  input → support text → message) so the inputs sit on the
+                  same baseline. */}
+              <div className="grid gap-5 sm:grid-cols-2 sm:items-start">
                 <FormField
                   control={form.control}
                   name="password"
@@ -449,9 +540,38 @@ export function RegisterForm() {
                           </button>
                         </div>
                       </FormControl>
-                      <FormDescription className="text-xs">
-                        {t("register.passwordPolicy")}
-                      </FormDescription>
+                      {/* Hotfix §6B — vertical line-per-rule list (owner:
+                          «حداقل ۸ نویسه / حرف بزرگ / حرف کوچک / یک نماد»),
+                          each rule lighting up as it is satisfied. */}
+                      <ul
+                        className="space-y-1 pt-0.5"
+                        aria-label={t("register.passwordRulesAria")}
+                      >
+                        {passwordRules.map((rule) => (
+                          <li
+                            key={rule.label}
+                            className={cn(
+                              "flex items-center gap-1.5 text-xs font-medium transition-colors duration-200",
+                              rule.ok
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-muted-foreground"
+                            )}
+                          >
+                            {rule.ok ? (
+                              <Check
+                                className="size-3 shrink-0"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <Circle
+                                className="size-2.5 shrink-0 fill-current opacity-40"
+                                aria-hidden="true"
+                              />
+                            )}
+                            {rule.label}
+                          </li>
+                        ))}
+                      </ul>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -501,6 +621,94 @@ export function RegisterForm() {
                   )}
                 />
               </div>
+
+              {/* Hotfix §6C — 4-character CAPTCHA: styled challenge (glyph
+                  jitter, no third-party dep), refresh control, server-side
+                  verification on submit. */}
+              <FormField
+                control={form.control}
+                name="captchaAnswer"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("register.captchaLabel")}</FormLabel>
+                    <FormControl>
+                      <div className="flex items-stretch gap-2">
+                        {/* Challenge surface — per-glyph jitter (rotation /
+                            weight / baseline) reads as a bot gate while
+                            staying perfectly legible; aria-label hides the
+                            decorative jitter from screen readers. */}
+                        <div
+                          role="img"
+                          aria-label={t("register.captchaChallengeAria")}
+                          className="flex h-11 min-w-28 select-none items-center justify-center gap-1 rounded-input border border-gold/40 bg-gold/10 px-3 tracking-widest"
+                        >
+                          {captchaLoading ? (
+                            <Loader2
+                              className="size-4 animate-spin text-gold"
+                              aria-hidden="true"
+                            />
+                          ) : captcha ? (
+                            captcha.challenge.split("").map((ch, i) => (
+                              <span
+                                key={`${captcha.token}-${i}`}
+                                dir="ltr"
+                                className={cn(
+                                  "text-lg font-black text-foreground",
+                                  i % 2 === 0
+                                    ? "-rotate-6 text-gold"
+                                    : "rotate-3",
+                                  i === 1 && "translate-y-0.5",
+                                  i === 2 && "-translate-y-0.5"
+                                )}
+                              >
+                                {ch}
+                              </span>
+                            ))
+                          ) : (
+                            <span className="text-sm text-muted-foreground">
+                              —
+                            </span>
+                          )}
+                        </div>
+                        <div className="relative flex-1" dir="ltr">
+                          <span className="pointer-events-none absolute inset-y-0 start-0 flex items-center ps-3 text-muted-foreground">
+                            <ShieldCheck
+                              className="size-4"
+                              aria-hidden="true"
+                            />
+                          </span>
+                          <FormInput
+                            {...field}
+                            dir="ltr"
+                            className="ps-10 pe-3 text-start uppercase"
+                            placeholder={t("register.captchaPlaceholder")}
+                            autoComplete="off"
+                            autoCapitalize="characters"
+                            spellCheck={false}
+                            maxLength={4}
+                          />
+                        </div>
+                        <button
+                          type="button"
+                          data-mgb-compact=""
+                          onClick={() => void loadCaptcha()}
+                          className="flex size-11 shrink-0 items-center justify-center rounded-full border border-border/60 bg-card/70 text-muted-foreground backdrop-blur-sm transition-colors duration-200 hover:border-gold/50 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]"
+                          aria-label={t("register.captchaRefresh")}
+                        >
+                          <RefreshCw
+                            className={cn(
+                              "size-4",
+                              captchaLoading && "animate-spin"
+                            )}
+                            aria-hidden="true"
+                          />
+                        </button>
+                      </div>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
 
               {errorMessage && <ErrorNote message={errorMessage} />}
 

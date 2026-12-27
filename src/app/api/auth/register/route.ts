@@ -5,6 +5,7 @@ import {
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { normalizePhone } from "@/lib/auth/phone";
+import { verifyCaptcha } from "@/lib/auth/captcha";
 import { db } from "@/lib/db";
 import {
   isValidIranianNationalId,
@@ -46,6 +47,10 @@ const registerSchema = z
       .optional()
       .or(z.literal("").transform(() => undefined)),
     password: z.string().min(8).max(72),
+    // Hotfix §6C — stateless CAPTCHA: signed token from /api/auth/captcha
+    // plus the user's retyped answer, verified BEFORE any Orchard call.
+    captchaToken: z.string().min(10).max(512),
+    captchaAnswer: z.string().trim().min(4).max(8),
     locale: z.enum(["fa", "en", "ar"]).default("fa"),
   })
   .strict();
@@ -69,7 +74,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const { fullName, phone, email, password, locale, nationalId } = parsed.data;
+  const { fullName, phone, email, password, locale, nationalId, captchaToken, captchaAnswer } = parsed.data;
+
+  // Hotfix §6C — fail FAST on a wrong/expired/tampered CAPTCHA (inline error
+  // on the form; the client refreshes the challenge). Rejected before the
+  // Orchard call so a bot never reaches the OTP sender.
+  if (!verifyCaptcha(captchaToken, captchaAnswer)) {
+    return NextResponse.json(
+      { ok: false, error: "AUTH_CAPTCHA_FAILED" },
+      { status: 400 }
+    );
+  }
 
   const { status, data } = await orchardFetch<OrchardRegisterResponseShape>(
     "/auth/register",
