@@ -33,13 +33,38 @@ import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 import { useLogout } from "@/lib/panel-api";
 
-type NavItem = { href: string; label: string; icon: LucideIcon };
+type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number };
+
+/**
+ * Owner round §17 — unread contact-message badge on the admin nav. The
+ * count comes from the (admin) layout (server-side, ContactMessage store) so
+ * the shell stays a client component while the number is always fresh per
+ * navigation. Zero renders nothing (no empty chrome).
+ */
+function NavBadge({ count }: { count?: number }) {
+  if (!count || count <= 0) return null;
+  return (
+    <span
+      className="ms-auto inline-flex min-w-5 items-center justify-center rounded-full bg-gold px-1.5 text-[11px] font-black leading-5 text-gold-contrast"
+      aria-label={String(count)}
+    >
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 /**
  * Orchard-style admin shell: fixed sidebar + sticky topbar + content area.
  * Green/gold branded, fully RTL-aware, responsive down to mobile.
  */
-export function AdminShell({ children }: { children: React.ReactNode }) {
+export function AdminShell({
+  children,
+  unreadMessages = 0,
+}: {
+  children: React.ReactNode;
+  /** Owner round §17 — unread ContactMessage count for the nav badge. */
+  unreadMessages?: number;
+}) {
   const t = useTranslations("admin");
   const tf = useTranslations("footer");
   /* Owner round §8 — the admin shell previously had NO sign-out at all:
@@ -61,7 +86,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     { href: "/admin/gallery", label: t("nav.gallery"), icon: Images },
   ];
   const inboxNav: NavItem[] = [
-    { href: "/admin/messages", label: t("nav.messages"), icon: Inbox },
+    {
+      href: "/admin/messages",
+      label: t("nav.messages"),
+      icon: Inbox,
+      // Owner round §17 — the inbox row carries the unread badge.
+      badge: unreadMessages,
+    },
   ];
 
   const isActive = (href: string) =>
@@ -90,7 +121,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             )}
             aria-hidden="true"
           />
-          {item.label}
+          <span className="truncate">{item.label}</span>
+          {item.badge ? <NavBadge count={item.badge} /> : null}
         </Link>
       );
     });
