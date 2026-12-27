@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { BadgeCheck, CalendarPlus, Instagram, MapPin, Phone, ArrowLeft, ArrowRight } from "lucide-react";
+import { BadgeCheck, Instagram, MapPin, Phone, ArrowLeft, ArrowRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
@@ -9,6 +9,7 @@ import { getClinicDoctors } from "@/lib/clinic-directory";
 import { pickLocalized } from "@/lib/utils/localize";
 import { getDirection } from "@/i18n/routing";
 import { CtaBand } from "@/components/pages/cta-band";
+import { DoctorBookCta } from "@/components/pages/doctor-book-cta";
 import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
@@ -192,15 +193,10 @@ export default async function DoctorDetailPage({ params }: DoctorDetailProps) {
                 ) : null}
               </div>
 
-              <Button
-                asChild
-                className="w-fit bg-gold font-black text-gold-contrast shadow-gold hover:brightness-105"
-              >
-                <Link href="/#appointment">
-                  <CalendarPlus className="me-2 size-4" aria-hidden="true" />
-                  {tp("book")}
-                </Link>
-              </Button>
+              <DoctorBookCta
+                doctorUserId={doctor.doctorUserId}
+                label={tp("book")}
+              />
 
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {t("detailNote")}

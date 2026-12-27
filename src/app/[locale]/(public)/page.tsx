@@ -8,6 +8,7 @@ import { GalleryShowcase } from "@/components/home/gallery-showcase";
 import { TestimonialsSlider } from "@/components/home/testimonials-section";
 import { NewsSection } from "@/components/home/news-section";
 import { FinalCtaSection } from "@/components/home/final-cta-section";
+import { AppointmentAnchorController } from "@/components/home/appointment-anchor-controller";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { db, dbReadSafe } from "@/lib/db";
@@ -177,6 +178,11 @@ export default async function HomePage({
 
       {/* 8 — Final CTA + appointment form */}
       <FinalCtaSection />
+
+      {/* Hotfix §8 — completes cross-route «رزرو نوبت» hops: smooth-scrolls
+          to #appointment and relays the doctor preset from the doctor
+          detail CTA (no visible output). */}
+      <AppointmentAnchorController />
     </>
   );
 }

@@ -237,6 +237,37 @@ export function AppointmentForm() {
   const doctorUserId = form.watch("doctorUserId");
   const dateValue = form.watch("date");
 
+  // Hotfix §8 — doctor preselect relayed by the home page's anchor
+  // controller (AppointmentAnchorController, sessionStorage one-shot). The
+  // event can fire before the doctors query resolves, so the id waits in a
+  // ref and is applied the moment the doctor list exists.
+  const presetDoctorRef = useRef<string | null>(null);
+  useEffect(() => {
+    const applyPreset = () => {
+      const id = presetDoctorRef.current;
+      if (!id) return;
+      const hit = (doctorsQuery.data ?? []).find(
+        (d) => d.doctorUserId === id
+      );
+      if (hit?.doctorUserId) {
+        form.setValue("doctorUserId", hit.doctorUserId, {
+          shouldValidate: true,
+        });
+        presetDoctorRef.current = null;
+      }
+    };
+    const onPreset = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      if (typeof id === "string" && id) {
+        presetDoctorRef.current = id;
+        applyPreset();
+      }
+    };
+    window.addEventListener("booking:preset-doctor", onPreset);
+    applyPreset();
+    return () => window.removeEventListener("booking:preset-doctor", onPreset);
+  }, [doctorsQuery.data, form]);
+
 
   const selectedService = services.find((s) => s.contentItemId === serviceId);
 

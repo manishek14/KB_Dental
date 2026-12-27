@@ -1,5 +1,6 @@
-import { ShieldCheck, Sparkles, Gem, CalendarCheck } from "lucide-react";
+import { ShieldCheck, Sparkles, Gem, CalendarCheck, Home } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
 
 /**
@@ -16,6 +17,7 @@ export default async function AuthLayout({
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "auth.brand" });
+  const tAuth = await getTranslations({ locale, namespace: "auth" });
 
   const bullets = [
     { icon: ShieldCheck, label: t("bullet1") },
@@ -74,7 +76,19 @@ export default async function AuthLayout({
         <div className="mb-8 lg:hidden">
           <Logo />
         </div>
-        <div className="w-full max-w-md">{children}</div>
+        <div className="w-full max-w-md">
+          {/* Hotfix §5 — «بازگشت به صفحه اصلی» above the card: visible on
+              mobile without scrolling past the fold, one control serves
+              /login AND /register in every locale. */}
+          <Link
+            href="/"
+            className="mb-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-border/60 bg-card/70 px-4 text-sm font-semibold text-muted-foreground backdrop-blur-sm transition-colors duration-200 hover:border-gold/50 hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/60 active:scale-[0.98]"
+          >
+            <Home className="size-4" aria-hidden="true" />
+            {tAuth("backToHome")}
+          </Link>
+          {children}
+        </div>
       </div>
     </div>
   );
