@@ -895,6 +895,37 @@
       },
       "resultNotifiedPartial": "إرسال جزئي: {delivered} أُشعِر، {failedCount} فشل، {skippedCount} غير مرتبط بحساب حقيقي.",
       "resultNotifiedFailed": "لم يُشعَر أي مستخدم — {failedCount} فشل، {skippedCount} غير مرتبط بحساب حقيقي."
+    },
+    "hero": {
+      "title": "إدارة شرائح الصفحة الرئيسية",
+      "subtitle": "الصور والنصوص الثلاثية وأزرار الإجراءات وترتيب شرائح الواجهة",
+      "newSlide": "شريحة جديدة",
+      "pickFromLibrary": "اختيار من المكتبة",
+      "mediaEmpty": "مكتبة الوسائط فارغة — ارفع الملفات أولًا",
+      "image": "الصورة (رابط المكتبة)",
+      "imageHint": "أفقية ~16:9، الحد الأدنى 1920×1080 — يتحقق الخادم من الأبعاد",
+      "imageAlt": "النص البديل للصورة",
+      "titleStart": {
+        "fa": "العنوان (فارسي)",
+        "en": "العنوان (إنجليزي)",
+        "ar": "العنوان (عربي)"
+      },
+      "titleHighlightPlaceholder": "الجزء الذهبي من العنوان",
+      "subtitlePlaceholder": "وصف الشريحة",
+      "ctaVisible": "إظهار زرّي الحجز/الخدمات",
+      "textVisible": "إظهار نص الشريحة",
+      "published": "منشورة",
+      "sort": "الترتيب",
+      "create": "إضافة شريحة",
+      "loading": "جارٍ التحميل…",
+      "delete": "حذف",
+      "created": "أُنشئت الشريحة.",
+      "errorGeneric": "فشلت العملية.",
+      "errorValidation": "أكمل الحقول المطلوبة.",
+      "errorImageSource": "يجب اختيار الصورة من مكتبة الوسائط (PNG/JPG).",
+      "errorImageDimensions": "يجب أن تكون الصورة أفقية ~16:9 وبحد أدنى 1920×1080.",
+      "errorImageMissing": "ملف الصورة غير موجود في المكتبة.",
+      "errorImageUnreadable": "تعذّر قراءة أبعاد الصورة."
     }
   },
   "footer": {

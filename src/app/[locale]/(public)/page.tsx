@@ -1,5 +1,4 @@
 import { Suspense } from "react";
-import { asc, desc, eq } from "drizzle-orm";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { HeroSlider, type HeroSlide } from "@/components/home/hero-slider";
 import { ServicesSection } from "@/components/home/services-section";
@@ -13,7 +12,8 @@ import { AppointmentAnchorController } from "@/components/home/appointment-ancho
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { db, dbReadSafe } from "@/lib/db";
-import { contentGallery, patientReview } from "@/db/schema";
+import { contentGallery, heroSlide, patientReview } from "@/db/schema";
+import { asc, desc, eq } from "drizzle-orm";
 import { pickLocalized } from "@/lib/utils/localize";
 
 /**
@@ -77,8 +77,36 @@ export default async function HomePage({
 
   const t = await getTranslations({ locale, namespace: "home" });
 
-  const heroSlides = t.raw("hero.slides") as HeroSlide[];
+  // Owner round §8 — Hero Slider CMS: published store slides (sort asc) win;
+  // an empty or degraded store falls back to the i18n copy + static images so
+  // the home page is NEVER blank. textVisible=OFF hides the overlay copy
+  // without an empty box; ctaVisible=OFF removes the hero CTAs (the header
+  // Book chip keeps «رزرو نوبت» reachable from every page).
+  const heroSlidesRaw = t.raw("hero.slides") as HeroSlide[];
   const heroAlts = t.raw("hero.slideAlts") as string[];
+  const storedSlides = await dbReadSafe(
+    () =>
+      db
+        .select()
+        .from(heroSlide)
+        .where(eq(heroSlide.published, true))
+        .orderBy(asc(heroSlide.sort)),
+    [],
+  );
+  const heroSlides: HeroSlide[] = storedSlides.length
+    ? storedSlides.map((row) => ({
+        eyebrow: "",
+        titleStart: pickLocalized(row, "titleStart", locale),
+        titleHighlight: pickLocalized(row, "titleHighlight", locale),
+        subtitle: pickLocalized(row, "subtitle", locale),
+        image: row.image,
+        imageAlt: row.imageAlt,
+        ctaVisible: row.ctaVisible,
+      }))
+    : heroSlidesRaw.map((slide) => ({ ...slide, ctaVisible: true }));
+  const heroTextVisible = storedSlides.length
+    ? storedSlides.map((row) => row.textVisible)
+    : heroSlidesRaw.map(() => true);
   const i18nTestimonials = t.raw("testimonials.items") as {
     name: string;
     role: string;
@@ -113,7 +141,11 @@ export default async function HomePage({
   return (
     <>
       {/* 1 — Full-width luxury hero slider */}
-      <HeroSlider slides={heroSlides} slideAlts={heroAlts} />
+      <HeroSlider
+        slides={heroSlides}
+        slideAlts={heroAlts}
+        textVisibility={heroTextVisible}
+      />
 
       {/* 2 — Services (streams; shell answers the warmup probe instantly) */}
       <Suspense fallback={<SectionFallback />}>

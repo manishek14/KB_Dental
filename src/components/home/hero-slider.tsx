@@ -26,6 +26,11 @@ export type HeroSlide = {
   titleStart: string;
   titleHighlight: string;
   subtitle: string;
+  // Owner round §8 — CMS-backed slides carry their own image/alt and the
+  // «رزرو نوبت»/«مشاهده خدمات» CTA toggle; the i18n fallback keeps undefined.
+  image?: string;
+  imageAlt?: string;
+  ctaVisible?: boolean;
 };
 
 const AUTOPLAY_MS = 7000;
@@ -52,9 +57,12 @@ const HERO_IMAGES = ["/images/hero-1.png", "/images/hero-2.png", "/images/hero-3
 export function HeroSlider({
   slides,
   slideAlts,
+  textVisibility,
 }: {
   slides: HeroSlide[];
   slideAlts: string[];
+  /** Owner round §8 — per-slide overlay copy visibility; default true. */
+  textVisibility?: boolean[];
 }) {
   const t = useTranslations("home.hero");
   const locale = useLocale();
@@ -299,8 +307,8 @@ export function HeroSlider({
           )}
         >
           <Image
-            src={HERO_IMAGES[i] ?? HERO_IMAGES[0]}
-            alt={slideAlts[i] ?? ""}
+            src={slide.image ?? HERO_IMAGES[i] ?? HERO_IMAGES[0]}
+            alt={slide.imageAlt ?? slideAlts[i] ?? ""}
             fill
             priority={i === 0}
             sizes="100vw"
@@ -343,7 +351,13 @@ export function HeroSlider({
             (mobile bar top ≈84px → pb-28 = 112px gives ~28px; sm → pb-32 =
             128px gives ~20px). Tap targets, progress bar and countdown are
             untouched — only the reserved zone below the CTAs grew. */}
-        <div key={index} className="flex flex-col items-center gap-7 sm:gap-8">
+        <div key={index} className={cn(
+          "flex flex-col items-center gap-7 sm:gap-8",
+          textVisibility?.[index] === false &&
+            // §8 — text OFF hides the copy WITHOUT leaving an empty box:
+            // only the CTAs render, centered as before.
+            "[&>h1]:hidden [&>p]:hidden",
+        )}>
           {/* Phase 20 §2: hero eyebrow badge removed — the copy stands alone */}
           <h1 className="animate-fade-up-delay-1 max-w-4xl text-balance text-[2.5rem] font-black leading-[1.18] tracking-tight text-white drop-shadow-[0_6px_28px_rgba(0,0,0,0.55)] sm:text-6xl sm:leading-[1.15] lg:text-[4.75rem] lg:leading-[1.1]">
             {active.titleStart}{" "}
@@ -352,7 +366,10 @@ export function HeroSlider({
           <p className="animate-fade-up-delay-2 max-w-2xl text-pretty text-base font-medium leading-relaxed text-white/85 drop-shadow-[0_2px_14px_rgba(0,0,0,0.45)] sm:text-lg sm:leading-relaxed">
             {active.subtitle}
           </p>
-          <div className="animate-fade-up-delay-3 mt-2 flex flex-wrap items-center justify-center gap-3 sm:mt-4 sm:gap-4">
+          <div className={cn(
+            "animate-fade-up-delay-3 mt-2 flex flex-wrap items-center justify-center gap-3 sm:mt-4 sm:gap-4",
+            active.ctaVisible === false && "hidden",
+          )}>
             <Button
               asChild
               size="lg"

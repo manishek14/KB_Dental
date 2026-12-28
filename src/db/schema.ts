@@ -423,6 +423,37 @@ export const newsletterSubscriber = sqliteTable(
 );
 
 // ---------------------------------------------------------------------------
+// Owner round §8 — admin Hero Slider CMS. Slides come from the admin panel
+// (media-library image + trilingual copy + CTA/text toggles); the home hero
+// reads published rows and falls back to the i18n copy when the store is
+// empty, so the home page is NEVER blank.
+// ---------------------------------------------------------------------------
+
+export const heroSlide = sqliteTable("HeroSlide", {
+  id: idColumn(),
+  // Landscape media-library URL (server-side dimension-checked 16:9).
+  image: text("image").notNull(),
+  imageAlt: text("imageAlt").notNull().default(""),
+  titleStartFa: text("titleStartFa").notNull(),
+  titleStartEn: text("titleStartEn").notNull(),
+  titleStartAr: text("titleStartAr").notNull(),
+  titleHighlightFa: text("titleHighlightFa").notNull().default(""),
+  titleHighlightEn: text("titleHighlightEn").notNull().default(""),
+  titleHighlightAr: text("titleHighlightAr").notNull().default(""),
+  subtitleFa: text("subtitleFa").notNull().default(""),
+  subtitleEn: text("subtitleEn").notNull().default(""),
+  subtitleAr: text("subtitleAr").notNull().default(""),
+  // «رزرو نوبت» + «مشاهده خدمات» CTAs — default ON.
+  ctaVisible: integer("ctaVisible", { mode: "boolean" }).notNull().default(true),
+  // Overlay copy block — default ON; OFF hides it without an empty box.
+  textVisible: integer("textVisible", { mode: "boolean" }).notNull().default(true),
+  sort: integer("sort").notNull().default(0),
+  published: integer("published", { mode: "boolean" }).notNull().default(true),
+  createdAt: createdAt(),
+  updatedAt: updatedAt(),
+});
+
+// ---------------------------------------------------------------------------
 // Owner round §4 — patient reviews gated on completed clinic visits.
 // ---------------------------------------------------------------------------
 

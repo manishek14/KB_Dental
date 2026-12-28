@@ -895,6 +895,37 @@
       },
       "resultNotifiedPartial": "ارسال ناقص: {delivered} اعلان تحویل شد، {failedCount} ناموفق، {skippedCount} به حساب واقعی متصل نشد.",
       "resultNotifiedFailed": "هیچ اعلانی تحویل نشد — {failedCount} ناموفق، {skippedCount} به حساب واقعی متصل نشد."
+    },
+    "hero": {
+      "title": "مدیریت اسلایدر صفحه اصلی",
+      "subtitle": "تصاویر، متن سه‌زبانه، دکمه‌ها و ترتیب اسلایدهای هیرو",
+      "newSlide": "اسلاید جدید",
+      "pickFromLibrary": "انتخاب از کتابخانه",
+      "mediaEmpty": "کتابخانه رسانه خالی است — ابتدا از بخش رسانه بارگذاری کنید",
+      "image": "تصویر (از کتابخانه رسانه)",
+      "imageHint": "افقی ~۱۶:۹، حداقل ۱۹۲۰×۱۰۸۰ — سرور ابعاد را بررسی می‌کند",
+      "imageAlt": "متن جایگزین تصویر",
+      "titleStart": {
+        "fa": "عنوان (فارسی)",
+        "en": "عنوان (انگلیسی)",
+        "ar": "عنوان (عربی)"
+      },
+      "titleHighlightPlaceholder": "بخش طلایی عنوان",
+      "subtitlePlaceholder": "توضیح اسلاید",
+      "ctaVisible": "نمایش دکمه‌های رزرو/خدمات",
+      "textVisible": "نمایش متن اسلاید",
+      "published": "منتشر شده",
+      "sort": "ترتیب",
+      "create": "افزودن اسلاید",
+      "loading": "در حال بارگذاری…",
+      "delete": "حذف",
+      "created": "اسلاید ساخته شد.",
+      "errorGeneric": "عملیات ناموفق بود.",
+      "errorValidation": "فیلدهای الزامی را کامل کنید.",
+      "errorImageSource": "تصویر باید از کتابخانه رسانه (PNG/JPG) انتخاب شود.",
+      "errorImageDimensions": "تصویر باید افقی ~۱۶:۹ و حداقل ۱۹۲۰×۱۰۸۰ باشد.",
+      "errorImageMissing": "فایل تصویر در کتابخانه رسانه یافت نشد.",
+      "errorImageUnreadable": "خواندن ابعاد تصویر ناموفق بود."
     }
   },
   "footer": {

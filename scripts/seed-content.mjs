@@ -27,6 +27,7 @@ import {
   contentGallery,
   contentService,
   contactMessage,
+  heroSlide,
 } from "../src/db/schema";
 
 // Task 0 (Prisma → Drizzle): same repo-root-anchored file URL the runtime
@@ -571,6 +572,56 @@ function requireDemoSeedAllowed() {
   }
 }
 
+const HERO_SEED = [
+  {
+    image: "/images/hero-1.png",
+    titleStartFa: "لبخندی درخشان،",
+    titleHighlightFa: "اعتمادی ماندگار",
+    subtitleFa: "در کلینیک بنفشه، سلامت و زیبایی دندان‌های شما را با جدیدترین تجهیزات، مواد درجه یک و متخصصان باتجربه به سرانجام می‌رسانیم. نوبت خود را در چند ثانیه رزرو کنید.",
+    titleStartEn: "A radiant smile,",
+    titleHighlightEn: "lasting confidence",
+    subtitleEn: "At Banafsheh Clinic we restore the health and beauty of your teeth with state-of-the-art equipment, premium materials and experienced specialists. Book your appointment in seconds.",
+    titleStartAr: "ابتسامة مشرقة،",
+    titleHighlightAr: "ثقة دائمة",
+    subtitleAr: "في عيادة بنفشه نعيد لأسنانك صحتها وجمالها بأحدث الأجهزة وأجود المواد وكوادر متخصصة بخبرة طويلة. احجز موعدك في ثوانٍ معدودة.",
+  },
+  {
+    image: "/images/hero-2.png",
+    titleStartFa: "ایمپلنت دندان با",
+    titleHighlightFa: "استاندارد جهانی",
+    subtitleFa: "جایگزینی دائمی و طبیعی دندان‌های از دست‌رفته با سیستم‌های ایمپلنت معتبر، جراحی دقیق و کم‌تهاجم و پشتیبانی کامل پس از درمان.",
+    titleStartEn: "Dental implants with",
+    titleHighlightEn: "world-class standards",
+    subtitleEn: "A permanent, natural replacement for missing teeth using trusted implant systems, precise minimally invasive surgery and complete after-treatment support.",
+    titleStartAr: "زراعة الأسنان",
+    titleHighlightAr: "بمعايير عالمية",
+    subtitleAr: "بديل دائم وطبيعي للأسنان المفقودة بأنظمة زراعة موثوقة وجراحة دقيقة قليلة التوغل ورعاية كاملة بعد العلاج.",
+  },
+  {
+    image: "/images/hero-3.png",
+    titleStartFa: "ارتودنسی مدرن برای",
+    titleHighlightFa: "لبخندی متقارن",
+    subtitleFa: "اصلاح ناهنجاری فک و ردیف‌سازی دندان‌ها با جدیدترین روش‌های ثابت و نامرئی، تحت نظر متخصصان با سال‌ها تجربه.",
+    titleStartEn: "Modern orthodontics for a",
+    titleHighlightEn: "harmonious smile",
+    subtitleEn: "Correcting jaw irregularities and aligning teeth with the latest fixed and invisible techniques, supervised by highly experienced specialists.",
+    titleStartAr: "تقويم حديث من أجل",
+    titleHighlightAr: "ابتسامة متناسقة",
+    subtitleAr: "تصحيح تشوهات الفك واصطفاف الأسنان بأحدث التقنيات الثابتة وغير المرئية بإشراف متخصصين ذوي خبرة طويلة.",
+  }
+];
+
+async function ensureHeroSlide(seed) {
+  const existing = await db
+    .select({ id: heroSlide.id })
+    .from(heroSlide)
+    .where(and(eq(heroSlide.image, seed.image), eq(heroSlide.titleStartFa, seed.titleStartFa)))
+    .get();
+  if (existing) return "skipped";
+  await db.insert(heroSlide).values(seed);
+  return "created";
+}
+
 async function main() {
   requireDemoSeedAllowed();
 
@@ -601,6 +652,15 @@ async function main() {
   // Owner round §10 — retire the rejected lobby/stock portfolio rows.
   const retiredGallery = await retireStockGallerySamples();
 
+  // Owner round §8 — Hero Slider CMS: seed the 3 existing slides (idempotent
+  // ensure-exists) so the admin manager starts from today's content.
+  let heroCreated = 0;
+  let heroSkipped = 0;
+  for (const [index, seed] of HERO_SEED.entries()) {
+    if ((await ensureHeroSlide({ ...seed, sort: index })) === "created") heroCreated++;
+    else heroSkipped++;
+  }
+
   console.log("Demo content seed complete (ensure-exists, nothing overwritten):");
   console.log(
     `  ContentService: ${created.service} created, ${skipped.service} already present`
@@ -619,6 +679,9 @@ async function main() {
       `  ContentGallery: ${retiredGallery} rejected stock/lobby sample(s) retired (owner round §10)`
     );
   }
+  console.log(
+    `  HeroSlide: ${heroCreated} created, ${heroSkipped} already present`
+  );
   console.log(
     `  ContactMessage: untouched (${contactInboxBefore} existing rows preserved)`
   );

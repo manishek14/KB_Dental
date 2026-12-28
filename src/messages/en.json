@@ -895,6 +895,37 @@
       },
       "resultNotifiedPartial": "Partial send: {delivered} delivered, {failedCount} failed, {skippedCount} unresolved.",
       "resultNotifiedFailed": "No notification was delivered — {failedCount} failed, {skippedCount} unresolved."
+    },
+    "hero": {
+      "title": "Home Slider Management",
+      "subtitle": "Images, trilingual copy, CTA toggles and ordering for the hero slides",
+      "newSlide": "New slide",
+      "pickFromLibrary": "Pick from media library",
+      "mediaEmpty": "The media library is empty — upload from the media section first",
+      "image": "Image (media library URL)",
+      "imageHint": "Landscape ~16:9, min 1920×1080 — the server checks dimensions",
+      "imageAlt": "Image alt text",
+      "titleStart": {
+        "fa": "Title (Persian)",
+        "en": "Title (English)",
+        "ar": "Title (Arabic)"
+      },
+      "titleHighlightPlaceholder": "Gold highlight part",
+      "subtitlePlaceholder": "Slide description",
+      "ctaVisible": "Show Book/Services CTAs",
+      "textVisible": "Show slide text",
+      "published": "Published",
+      "sort": "Sort",
+      "create": "Add slide",
+      "loading": "Loading…",
+      "delete": "Delete",
+      "created": "Slide created.",
+      "errorGeneric": "Operation failed.",
+      "errorValidation": "Complete the required fields.",
+      "errorImageSource": "The image must come from the media library (PNG/JPG).",
+      "errorImageDimensions": "The image must be landscape ~16:9, min 1920×1080.",
+      "errorImageMissing": "The image file is not in the media library.",
+      "errorImageUnreadable": "Could not read the image dimensions."
     }
   },
   "footer": {
