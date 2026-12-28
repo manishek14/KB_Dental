@@ -106,6 +106,12 @@ export interface JalaliDateFieldProps {
   isBlockedIso?: (iso: string) => boolean;
   /** Localized message shown when a blocked day is picked. */
   getBlockedMessage?: (iso: string) => string | undefined;
+  /**
+   * Owner round §9 — fired when the VISIBLE (year, month) of the popup
+   * changes (month navigation), so the form can lazy-fetch that month's
+   * holiday scope from /api/holidays (cached by year/month).
+   */
+  onVisibleMonthChange?: (jy: number, jm: number) => void;
   showTodayButton?: boolean;
   showClearButton?: boolean;
   /**
@@ -129,6 +135,7 @@ export function JalaliDateField({
   "aria-label": ariaLabel,
   isBlockedIso,
   getBlockedMessage,
+  onVisibleMonthChange,
   showTodayButton = false,
   showClearButton = true,
   mode = "booking",
@@ -151,10 +158,13 @@ export function JalaliDateField({
   // (React docs: refs are written in effects, never during render.)
   const isBlockedRef = useRef(isBlockedIso);
   const blockedMessageRef = useRef(getBlockedMessage);
+  const visibleMonthRef = useRef<{ jy: number; jm: number } | null>(null);
+  const onVisibleMonthChangeRef = useRef(onVisibleMonthChange);
   useEffect(() => {
     isBlockedRef.current = isBlockedIso;
     blockedMessageRef.current = getBlockedMessage;
-  }, [isBlockedIso, getBlockedMessage]);
+    onVisibleMonthChangeRef.current = onVisibleMonthChange;
+  }, [isBlockedIso, getBlockedMessage, onVisibleMonthChange]);
 
   /** Publish mode (owner round §1): no closed-day concept — the DOM pass
    *  never marks (and never has to unmark) any cell, every day is pickable. */
@@ -201,6 +211,17 @@ export function JalaliDateField({
         (popup?.querySelector<HTMLElement>(".month-selector")?.textContent ?? "").trim()
       ) + 1;
     if (!jy || !jm) return;
+
+    // Owner round §9 — notify the form of the visible (year, month) so it
+    // can lazy-fetch that month's holiday scope (ref-guarded: one fire per
+    // actual month change, not per DOM pass).
+    if (
+      visibleMonthRef.current?.jy !== jy ||
+      visibleMonthRef.current?.jm !== jm
+    ) {
+      visibleMonthRef.current = { jy, jm };
+      onVisibleMonthChangeRef.current?.(jy, jm);
+    }
 
     const cells = grid.querySelectorAll<HTMLElement>(".calendar-day-cell");
     cells.forEach((cell) => {

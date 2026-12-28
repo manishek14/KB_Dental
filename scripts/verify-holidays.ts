@@ -132,6 +132,35 @@ function main(): Promise<number> {
       }
     }
 
+    // ── Owner round §9 — year-hardcap removal ────────────────────────────
+    // 1. 1407 (BEYOND the old [1404,1405,1406] hardcap) must carry its
+    //    solar-fixed closures from the engine map alone: Nowruz
+    //    ۱۴۰۷/۱/۱ and ۲۲ بهمن ۱۴۰۷.
+    const nowruz1407 = jalaliToGregorianIso(1407, 1, 1);
+    const engineNowruz1407 = IRAN_HOLIDAYS.get(nowruz1407);
+    if (!engineNowruz1407 || !engineNowruz1407.includes("نوروز")) {
+      failures.push(
+        `engine map must carry Nowruz for 1407 (beyond the old hardcap) at ${nowruz1407}`,
+      );
+    }
+    const bahman1407 = jalaliToGregorianIso(1407, 11, 22);
+    const engineBahman1407 = IRAN_HOLIDAYS.get(bahman1407);
+    if (!engineBahman1407 || !engineBahman1407.includes("انقلاب")) {
+      failures.push(
+        `engine map must carry 22 Bahman for 1407 at ${bahman1407}`,
+      );
+    }
+    // 2. 1405–1406 boundary intact (the hardcap's old guarantees survive).
+    if (!map.get("2027-02-11")) {
+      failures.push("1405/1406 boundary regression: 22 Bahman 1405 missing");
+    }
+    // 3. Solar coverage is CONTINUOUS: every year 1404..1410 has a Nowruz row.
+    for (let jy = 1404; jy <= 1410; jy++) {
+      if (!IRAN_HOLIDAYS.has(jalaliToGregorianIso(jy, 1, 1))) {
+        failures.push(`solar coverage gap: Nowruz ${jy} missing`);
+      }
+    }
+
     // Friday rule spot-check (۱۵ مهر ۱۴۰۵؟ no — a plain known Friday):
     // 2027-01-01 is a Friday. It must be Friday-blocked and map-free.
     const fridayIso = "2027-01-01";

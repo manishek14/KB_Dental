@@ -211,10 +211,12 @@ async function fetchDatasetJson(url: string): Promise<unknown> {
  * entries count as a dataset hit — a partial dataset still beats no dataset
  * because the merge is additive and the engine fills the gaps.
  */
-async function fetchDatasetMap(): Promise<Map<string, string> | null> {
+async function fetchDatasetMap(
+  years: readonly number[],
+): Promise<Map<string, string> | null> {
   const settled = await Promise.allSettled([
     fetchDatasetJson(RECURRING_URL),
-    ...JALALI_YEARS.map((jy) => fetchDatasetJson(YEAR_URL(jy))),
+    ...years.map((jy) => fetchDatasetJson(YEAR_URL(jy))),
   ]);
 
   const map = new Map<string, string>();
@@ -224,7 +226,7 @@ async function fetchDatasetMap(): Promise<Map<string, string> | null> {
   }
   settled.slice(1).forEach((entry, index) => {
     if (entry.status === "fulfilled" && entry.value) {
-      collectYearFile(map, entry.value, JALALI_YEARS[index]);
+      collectYearFile(map, entry.value, years[index]);
     }
   });
 
@@ -328,9 +330,13 @@ function mergeWithEngine(dataset: Map<string, string>): Map<string, string> {
   return merged;
 }
 
-async function loadOverrides(): Promise<HolidayOverrides> {
-  // 1. maintained dataset (network, daily revalidate)
-  const dataset = await fetchDatasetMap();
+async function loadOverrides(
+  years: readonly number[] = JALALI_YEARS,
+): Promise<HolidayOverrides> {
+  // 1. maintained dataset (network, daily revalidate) — for the REQUESTED
+  // Jalali years (owner round §9: arbitrary years, not just the old hardcap;
+  // a missing year file degrades honestly to the engine tiers).
+  const dataset = await fetchDatasetMap(years);
   if (dataset) {
     const fetchedAt = new Date().toISOString();
     await writeCacheFile(dataset, fetchedAt);
@@ -351,26 +357,38 @@ async function loadOverrides(): Promise<HolidayOverrides> {
   return { map: mergeWithEngine(new Map()), source: "engine", fetchedAt: null };
 }
 
-let memo: { at: number; value: Promise<HolidayOverrides> } | null = null;
+const memoByKey = new Map<
+  string,
+  { at: number; value: Promise<HolidayOverrides> }
+>();
 
 /**
  * The merged holiday registry for booking (owner requirement §5). Never
  * throws and never rejects — every failure degrades to the next tier.
  *
+ * Owner round §9 — `opts.years` scopes the DATASET fetch to the requested
+ * Jalali years (lazy per-month/year navigation fetches just that year);
+ * the ENGINE tier already covers solar-fixed holidays for every year in
+ * 1400–1460 and lunar approximations inside LUNAR_COVERAGE only. Results
+ * are memoized BY YEAR SET (cache by year/month per the owner contract).
+ *
  * `opts.fresh` bypasses the in-process memo (used by the verification script
- * to exercise the cache/engine tiers directly; production callers should not
- * need it — the memo and the Next Data Cache handle freshness).
+ * to exercise the cache/engine tiers directly).
  */
 export async function getHolidayOverrides(
-  opts?: { fresh?: boolean },
+  opts?: { fresh?: boolean; years?: readonly number[] },
 ): Promise<HolidayOverrides> {
+  const years = opts?.years ?? JALALI_YEARS;
   if (opts?.fresh) {
-    return loadOverrides();
+    return loadOverrides(years);
   }
+  const key = [...years].sort((a, b) => a - b).join(",");
   const now = Date.now();
-  if (memo && now - memo.at < MEMO_TTL_MS) {
-    return memo.value;
+  const hit = memoByKey.get(key);
+  if (hit && now - hit.at < MEMO_TTL_MS) {
+    return hit.value;
   }
-  memo = { at: now, value: loadOverrides() };
-  return memo.value;
+  const value = loadOverrides(years);
+  memoByKey.set(key, { at: now, value });
+  return value;
 }
