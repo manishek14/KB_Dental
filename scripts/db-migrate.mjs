@@ -21,6 +21,7 @@
 
 import path from "node:path";
 import process from "node:process";
+import { mkdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -56,6 +57,17 @@ if (dbUrl.startsWith("file:") && !path.isAbsolute(dbUrl.slice(5))) {
   dbUrl = `file:${path.resolve(repoRoot, dbUrl.slice(5))}`;
 }
 process.env.DATABASE_URL = dbUrl;
+
+// Fresh-clone bootstrap guard: db/ is git-ignored, so on a pristine checkout
+// (CI placeholder included) the parent directory does not exist and the open
+// below dies with SQLITE_CANTOPEN(14). CREATE-ONLY — never touches an
+// existing database file.
+if (dbUrl.startsWith("file:")) {
+  const parent = path.dirname(dbUrl.slice("file:".length));
+  if (path.isAbsolute(parent) && parent !== "/") {
+    mkdirSync(parent, { recursive: true });
+  }
+}
 
 const { createClient } = await import("@libsql/client");
 const { drizzle } = await import("drizzle-orm/libsql");

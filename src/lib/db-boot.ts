@@ -29,9 +29,9 @@ export async function migrateDbOnBoot(): Promise<void> {
     const { createClient } = await import("@libsql/client");
     const { drizzle } = await import("drizzle-orm/libsql");
     const { migrate } = await import("drizzle-orm/libsql/migrator");
-    const { resolvedDatabaseUrl } = await import("@/lib/db");
+    const { resolvedDatabaseUrl, ensureSqliteParentDir } = await import("@/lib/db");
 
-    const url = resolvedDatabaseUrl();
+    const url = ensureSqliteParentDir(resolvedDatabaseUrl());
     const migrationsFolder = path.resolve(process.cwd(), "drizzle");
     if (!existsSync(path.join(migrationsFolder, "meta", "_journal.json"))) {
       console.warn(

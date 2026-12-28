@@ -1,3 +1,4 @@
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
@@ -31,6 +32,22 @@ export function resolvedDatabaseUrl(): string {
   return `file:${path.resolve(process.cwd(), filePath)}`;
 }
 
+/**
+ * Fresh-clone bootstrap guard (CI surfaced this: the db/ folder is
+ * git-ignored by design, so on a pristine checkout the SQLite file's parent
+ * directory does not exist and every open attempt dies with SQLITE_CANTOPEN
+ * 14). CREATE-ONLY: it makes missing directories, never touches an existing
+ * database file — the additive-migrations contract is untouched.
+ */
+export function ensureSqliteParentDir(url: string): string {
+  if (!url.startsWith("file:")) return url;
+  const filePath = url.slice("file:".length);
+  const parent = path.dirname(filePath);
+  if (!path.isAbsolute(parent) || parent === "/") return url;
+  mkdirSync(parent, { recursive: true });
+  return url;
+}
+
 const globalForDb = globalThis as unknown as {
   banafshehSqliteClient: Client | undefined;
 };
@@ -39,6 +56,7 @@ function getOrCreateClient(): Client {
   if (globalForDb.banafshehSqliteClient) {
     return globalForDb.banafshehSqliteClient;
   }
+  ensureSqliteParentDir(resolvedDatabaseUrl());
   const client = createClient({ url: resolvedDatabaseUrl() });
   // Prisma's engine always ran SQLite with foreign_keys = ON; keep the
   // exact same referential-integrity semantics (cascading deletes on the
