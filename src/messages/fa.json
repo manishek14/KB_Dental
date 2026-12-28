@@ -891,7 +891,9 @@
         "MESSAGING_NO_SMS_RECIPIENTS": "هیچ‌یک از گیرندگان انتخاب‌شده شماره موبایل ثبت‌شده ندارد.",
         "MESSAGING_NO_RECIPIENTS": "گیرنده‌ای انتخاب نشده است.",
         "MESSAGING_SEND_FAILED": "ارسال ناموفق بود؛ چند لحظه بعد دوباره تلاش کنید."
-      }
+      },
+      "resultNotifiedPartial": "ارسال ناقص: {delivered} اعلان تحویل شد، {failedCount} ناموفق، {skippedCount} به حساب واقعی متصل نشد.",
+      "resultNotifiedFailed": "هیچ اعلانی تحویل نشد — {failedCount} ناموفق، {skippedCount} به حساب واقعی متصل نشد."
     }
   },
   "footer": {

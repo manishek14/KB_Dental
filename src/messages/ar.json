@@ -891,7 +891,9 @@
         "MESSAGING_NO_SMS_RECIPIENTS": "لا يملك أي مستلم رقم جوال مسجلًا.",
         "MESSAGING_NO_RECIPIENTS": "لم يُحدد أي مستلم.",
         "MESSAGING_SEND_FAILED": "فشل الإرسال؛ أعد المحاولة بعد قليل."
-      }
+      },
+      "resultNotifiedPartial": "إرسال جزئي: {delivered} أُشعِر، {failedCount} فشل، {skippedCount} غير مرتبط بحساب حقيقي.",
+      "resultNotifiedFailed": "لم يُشعَر أي مستخدم — {failedCount} فشل، {skippedCount} غير مرتبط بحساب حقيقي."
     }
   },
   "footer": {

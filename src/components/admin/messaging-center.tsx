@@ -450,12 +450,20 @@ export function MessagingCenter() {
       subject: notifySubject,
       body: notifyBody,
     });
-    if (result.ok) {
-      toast.success(
-        t("resultNotified", {
-          n: Number(result.data?.delivered ?? 0),
-        }),
-      );
+    // Owner round §1 — REAL counts, honest statuses: full / partial / failed
+    // are rendered differently. A partial send is NEVER toasted as success.
+    const status = String(result.data?.status ?? "");
+    const counts = {
+      delivered: Number(result.data?.delivered ?? 0),
+      failedCount: Number(result.data?.failedCount ?? 0),
+      skippedCount: Number(result.data?.skippedCount ?? 0),
+    };
+    if (status === "full") {
+      toast.success(t("resultNotified", { n: counts.delivered }));
+    } else if (status === "partial") {
+      toast.warning(t("resultNotifiedPartial", counts));
+    } else if (status === "failed") {
+      toast.error(t("resultNotifiedFailed", counts));
     } else {
       toast.error(t(`errors.${result.error ?? "MESSAGING_SEND_FAILED"}`));
     }

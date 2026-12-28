@@ -216,7 +216,30 @@ export async function sendSmsBulk(
 
 export interface NotifyResult {
   delivered: number;
-  skipped: number;
+  failed: { userId: string; reason: string }[];
+}
+
+/**
+ * Owner round §1 — recipient resolution is now HONEST about misses: the
+ * caller learns which posted ids matched NO Orchard account instead of the
+ * mismatch disappearing into "skipped".
+ */
+export async function resolveRecipientsDetailed(
+  userIds: string[],
+): Promise<{ recipients: MessagingRecipient[]; unresolved: string[] }> {
+  const users = await getOrchardLinkableUsers();
+  const wanted = new Set(userIds);
+  const recipients = users
+    .filter((u) => wanted.has(u.userId))
+    .map((u) => ({
+      userId: u.userId,
+      userName: u.userName,
+      email: u.email,
+      phoneNumber: u.phoneNumber ?? null,
+    }));
+  const resolved = new Set(recipients.map((r) => r.userId));
+  const unresolved = userIds.filter((id) => !resolved.has(id));
+  return { recipients, unresolved };
 }
 
 /**
@@ -231,7 +254,7 @@ export async function sendNotifications(
   body: string,
 ): Promise<NotifyResult> {
   let delivered = 0;
-  let skipped = 0;
+  const failed: { userId: string; reason: string }[] = [];
 
   for (const recipient of recipients) {
     try {
@@ -264,9 +287,20 @@ export async function sendNotifications(
         sender: "کلینیک بنفشه",
       });
       delivered++;
-    } catch {
-      skipped++;
+    } catch (error) {
+      // Owner round §1 — a DB/match failure is NEVER silently swallowed:
+      // it becomes a per-recipient entry with a machine reason. Server logs
+      // carry the userId + error class only (libsql error messages can echo
+      // INSERT params — patient PII stays out of the logs).
+      console.error("[notify] delivery failed", {
+        userId: recipient.userId,
+        code:
+          (error as { cause?: { code?: string } })?.cause?.code ??
+          (error as { code?: string })?.code ??
+          "UNKNOWN",
+      });
+      failed.push({ userId: recipient.userId, reason: "DB_ERROR" });
     }
   }
-  return { delivered, skipped };
+  return { delivered, failed };
 }

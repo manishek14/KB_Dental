@@ -891,7 +891,9 @@
         "MESSAGING_NO_SMS_RECIPIENTS": "None of the selected recipients has a registered mobile number.",
         "MESSAGING_NO_RECIPIENTS": "No recipients selected.",
         "MESSAGING_SEND_FAILED": "Sending failed; try again shortly."
-      }
+      },
+      "resultNotifiedPartial": "Partial send: {delivered} delivered, {failedCount} failed, {skippedCount} unresolved.",
+      "resultNotifiedFailed": "No notification was delivered — {failedCount} failed, {skippedCount} unresolved."
     }
   },
   "footer": {
