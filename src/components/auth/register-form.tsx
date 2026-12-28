@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import {
+  filterNationalIdInput,
   isValidIranianNationalId,
 } from "@/lib/validations/national-id";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -462,6 +463,16 @@ export function RegisterForm() {
                           placeholder="0012345678"
                           autoComplete="off"
                           inputMode="numeric"
+                          pattern="[0-9]*"
+                          // Owner round §5 — filter WHILE TYPING: FA/AR digits
+                          // convert to Latin in place; letters, punctuation
+                          // and spaces never enter the field (the API still
+                          // re-validates with the same shared helper).
+                          onChange={(event) =>
+                            field.onChange(
+                              filterNationalIdInput(event.target.value)
+                            )
+                          }
                           maxLength={10}
                         />
                       </div>
