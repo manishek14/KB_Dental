@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { contactMessage } from "@/db/schema";
 import { clientIpFrom, rateLimit } from "@/lib/utils/rate-limit";
 
 const contactSchema = z.object({
@@ -66,15 +67,17 @@ export async function POST(request: Request) {
   }
 
   try {
-    const created = await db.contactMessage.create({
-      data: {
+    const [created] = await db
+      .insert(contactMessage)
+      .values({
         name,
         phone,
         email: email ? email : null,
         subject,
         body: message,
-      },
-    });
+      })
+      .returning({ id: contactMessage.id })
+      .all();
     return NextResponse.json({ ok: true, id: created.id }, { status: 201 });
   } catch (error) {
     console.error("[contact] message create failed", error);

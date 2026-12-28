@@ -31,7 +31,9 @@
  * client can never inject arbitrary addresses/phones).
  */
 import nodemailer from "nodemailer";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { panelMessage, panelPatient } from "@/db/schema";
 import { normalizePhone } from "@/lib/auth/phone";
 import { getOrchardLinkableUsers } from "@/lib/orchard";
 
@@ -233,12 +235,15 @@ export async function sendNotifications(
 
   for (const recipient of recipients) {
     try {
-      let patient = await db.panelPatient.findFirst({
-        where: { orchardUserId: recipient.userId },
-      });
+      let patient = await db
+        .select()
+        .from(panelPatient)
+        .where(eq(panelPatient.orchardUserId, recipient.userId))
+        .get();
       if (!patient) {
-        patient = await db.panelPatient.create({
-          data: {
+        const [created] = await db
+          .insert(panelPatient)
+          .values({
             fullName: recipient.userName || recipient.userId,
             phone: recipient.phoneNumber
               ? (normalizePhone(recipient.phoneNumber) ?? recipient.phoneNumber)
@@ -247,16 +252,16 @@ export async function sendNotifications(
             nationalId: "",
             birthDate: "",
             orchardUserId: recipient.userId,
-          },
-        });
+          })
+          .returning()
+          .all();
+        patient = created;
       }
-      await db.panelMessage.create({
-        data: {
-          patientId: patient.id,
-          subject,
-          body,
-          sender: "کلینیک بنفشه",
-        },
+      await db.insert(panelMessage).values({
+        patientId: patient.id,
+        subject,
+        body,
+        sender: "کلینیک بنفشه",
       });
       delivered++;
     } catch {

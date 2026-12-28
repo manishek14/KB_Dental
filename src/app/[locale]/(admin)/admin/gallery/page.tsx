@@ -1,8 +1,10 @@
 import { Plus } from "lucide-react";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { asc, desc } from "drizzle-orm";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
+import { contentGallery } from "@/db/schema";
 import { pickLocalized } from "@/lib/utils/localize";
 import { PageHeader } from "@/components/admin/page-header";
 import { RowActions } from "@/components/admin/row-actions";
@@ -35,9 +37,10 @@ export default async function AdminGalleryPage({
   });
   const numberFormat = new Intl.NumberFormat(locale);
 
-  const items = await db.contentGallery.findMany({
-    orderBy: [{ order: "asc" }, { createdAt: "desc" }],
-  });
+  const items = await db
+    .select()
+    .from(contentGallery)
+    .orderBy(asc(contentGallery.order), desc(contentGallery.createdAt));
 
   const newButton = (
     <Button asChild variant="gold" className="font-bold shadow-gold">

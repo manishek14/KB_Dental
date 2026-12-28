@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { asc, desc, eq } from "drizzle-orm";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { HeroSlider, type HeroSlide } from "@/components/home/hero-slider";
 import { ServicesSection } from "@/components/home/services-section";
@@ -12,6 +13,7 @@ import { AppointmentAnchorController } from "@/components/home/appointment-ancho
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
 import { db, dbReadSafe } from "@/lib/db";
+import { contentGallery, patientReview } from "@/db/schema";
 import { pickLocalized } from "@/lib/utils/localize";
 
 /**
@@ -47,10 +49,11 @@ function SectionFallback() {
 async function PortfolioSection({ locale }: { locale: string }) {
   const rows = await dbReadSafe(
     () =>
-      db.contentGallery.findMany({
-        where: { published: true },
-        orderBy: { order: "asc" },
-      }),
+      db
+        .select()
+        .from(contentGallery)
+        .where(eq(contentGallery.published, true))
+        .orderBy(asc(contentGallery.order)),
     []
   );
   const items = rows.map((row) => ({
@@ -89,12 +92,12 @@ export default async function HomePage({
   // degraded SQLite must never break the home page — i18n items render alone.
   const publishedReviews = await dbReadSafe(
     () =>
-      db.patientReview.findMany({
-        where: { status: "published" },
-        orderBy: { createdAt: "desc" },
-        take: 6,
-        select: { patientName: true, comment: true },
-      }),
+      db
+        .select({ patientName: patientReview.patientName, comment: patientReview.comment })
+        .from(patientReview)
+        .where(eq(patientReview.status, "published"))
+        .orderBy(desc(patientReview.createdAt))
+        .limit(6),
     []
   );
   const verifiedPatientRole = t("testimonials.verifiedPatient");

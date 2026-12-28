@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { mediaAsset } from "@/db/schema";
 import { mediaDir, mimeForFilename } from "@/lib/media-storage";
 
 export const runtime = "nodejs";
@@ -59,10 +61,11 @@ export async function GET(
 
   try {
     const buffer = await readFile(path.join(mediaDir(), file));
-    const asset = await db.mediaAsset.findUnique({
-      where: { filename: file },
-      select: { mimeType: true },
-    });
+    const asset = await db
+      .select({ mimeType: mediaAsset.mimeType })
+      .from(mediaAsset)
+      .where(eq(mediaAsset.filename, file))
+      .get();
     const mimeType =
       asset?.mimeType ?? mimeForFilename(file) ?? "application/octet-stream";
     const body = new Uint8Array(buffer);

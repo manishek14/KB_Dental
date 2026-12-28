@@ -15,9 +15,33 @@
  *
  * Run: DEMO_SEED=true node scripts/seed-content.mjs
  */
-import { PrismaClient } from "@prisma/client";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { and, count, eq } from "drizzle-orm";
+import {
+  contentArticle,
+  contentDoctor,
+  contentGallery,
+  contentService,
+  contactMessage,
+} from "../src/db/schema";
 
-const db = new PrismaClient();
+// Task 0 (Prisma → Drizzle): same repo-root-anchored file URL the runtime
+// client (src/lib/db.ts) resolves.
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
+let dbUrl = process.env.DATABASE_URL || "file:./db/custom.db";
+if (dbUrl.startsWith("file:") && !path.isAbsolute(dbUrl.slice(5))) {
+  dbUrl = `file:${path.resolve(repoRoot, dbUrl.slice(5))}`;
+}
+const client = createClient({ url: dbUrl });
+await client.execute("PRAGMA foreign_keys = ON");
+const db = drizzle(client);
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -447,11 +471,18 @@ const retiredStockGallerySamples = [
 async function retireStockGallerySamples() {
   let removed = 0;
   for (const retired of retiredStockGallerySamples) {
-    const existing = await db.contentGallery.findFirst({
-      where: { titleEn: retired.titleEn, image: retired.image },
-    });
+    const existing = await db
+      .select({ id: contentGallery.id })
+      .from(contentGallery)
+      .where(
+        and(
+          eq(contentGallery.titleEn, retired.titleEn),
+          eq(contentGallery.image, retired.image)
+        )
+      )
+      .get();
     if (!existing) continue;
-    await db.contentGallery.delete({ where: { id: existing.id } });
+    await db.delete(contentGallery).where(eq(contentGallery.id, existing.id));
     removed++;
   }
   return removed;
@@ -468,34 +499,53 @@ async function retireStockGallerySamples() {
  * production content can never be overwritten.
  */
 async function ensureService(seed) {
-  const existing = await db.contentService.findUnique({ where: { slug: seed.slug } });
+  const existing = await db
+    .select({ id: contentService.id })
+    .from(contentService)
+    .where(eq(contentService.slug, seed.slug))
+    .get();
   if (existing) return "skipped";
-  await db.contentService.create({ data: { ...seed, published: true } });
+  await db.insert(contentService).values({ ...seed, published: true });
   return "created";
 }
 
 async function ensureDoctor(seed) {
-  const existing = await db.contentDoctor.findUnique({ where: { slug: seed.slug } });
+  const existing = await db
+    .select({ id: contentDoctor.id })
+    .from(contentDoctor)
+    .where(eq(contentDoctor.slug, seed.slug))
+    .get();
   if (existing) return "skipped";
-  await db.contentDoctor.create({ data: { ...seed, published: true } });
+  await db.insert(contentDoctor).values({ ...seed, published: true });
   return "created";
 }
 
 async function ensureArticle(seed) {
-  const existing = await db.contentArticle.findUnique({ where: { slug: seed.slug } });
+  const existing = await db
+    .select({ id: contentArticle.id })
+    .from(contentArticle)
+    .where(eq(contentArticle.slug, seed.slug))
+    .get();
   if (existing) return "skipped";
-  await db.contentArticle.create({ data: { ...seed, published: true } });
+  await db.insert(contentArticle).values({ ...seed, published: true });
   return "created";
 }
 
 async function ensureGalleryItem(seed) {
   // ContentGallery has no unique constraint; the (titleEn, categoryKey) pair
   // is the stable natural key used for idempotency.
-  const existing = await db.contentGallery.findFirst({
-    where: { titleEn: seed.titleEn, categoryKey: seed.categoryKey },
-  });
+  const existing = await db
+    .select({ id: contentGallery.id })
+    .from(contentGallery)
+    .where(
+      and(
+        eq(contentGallery.titleEn, seed.titleEn),
+        eq(contentGallery.categoryKey, seed.categoryKey)
+      )
+    )
+    .get();
   if (existing) return "skipped";
-  await db.contentGallery.create({ data: { ...seed, published: true } });
+  await db.insert(contentGallery).values({ ...seed, published: true });
   return "created";
 }
 
@@ -524,7 +574,9 @@ function requireDemoSeedAllowed() {
 async function main() {
   requireDemoSeedAllowed();
 
-  const contactInboxBefore = await db.contactMessage.count();
+  const contactInboxBefore = (
+    await db.select({ value: count() }).from(contactMessage)
+  )[0].value;
 
   let created = { service: 0, doctor: 0, article: 0, gallery: 0 };
   let skipped = { service: 0, doctor: 0, article: 0, gallery: 0 };
@@ -577,4 +629,4 @@ main()
     console.error(err);
     process.exit(1);
   })
-  .finally(() => db.$disconnect());
+  .finally(() => client.close());

@@ -1,53 +1,76 @@
-import path from 'node:path'
-import { PrismaClient } from '@prisma/client'
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClient | undefined
-}
+import path from "node:path";
+import { createClient, type Client } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import * as schema from "@/db/schema";
 
 /**
+ * SQLite data layer (Task 0 — Prisma → Drizzle).
+ *
+ * The runtime client is Drizzle over @libsql/client driving the SAME
+ * SQLite file the app has always used (db/custom.db). Nothing about the
+ * file, its rows or its schema changes on this swap: libsql is a drop-in
+ * SQLite engine (same file format, same SQL).
+ *
+ * WHY THIS EXISTS (same contract as the previous Prisma client wrapper):
+ *
  * Relative SQLite URLs are normalized to ABSOLUTE ones anchored at the
  * project root (process.cwd()).
  *
- * WHY THIS EXISTS: Prisma resolves relative `file:` paths relative to the
- * schema file for CLI commands (`prisma db push` -> <schema-dir>/db/custom.db)
- * but relative to the process CWD for the runtime engine. A relative
- * DATABASE_URL therefore pointed at DIFFERENT files for schema sync vs. the
- * app, which broke fresh clones and production builds with
- * "Error code 14: Unable to open the database file".
- *
- * Normalizing at both boundaries (here + scripts/prisma-with-db.mjs for the
- * CLI) makes the documented repo-root-relative path `db/custom.db` mean the
- * same physical file everywhere: dev, build prerender, standalone start and
- * Docker (WORKDIR /app).
+ * Prisma resolved relative `file:` paths relative to the schema file for
+ * CLI commands but relative to the process CWD at runtime — two different
+ * physical files for schema sync vs. the app. The same normalization is
+ * kept here so the documented repo-root-relative path `db/custom.db`
+ * means the same physical file everywhere: dev, build prerender,
+ * standalone start and the deployment container.
  */
-function resolvedDatabaseUrl(): string | undefined {
-  const raw = process.env.DATABASE_URL
-  if (!raw) return undefined
-  if (!raw.startsWith('file:')) return raw
-  const filePath = raw.slice('file:'.length)
-  if (path.isAbsolute(filePath)) return raw
-  return `file:${path.resolve(process.cwd(), filePath)}`
+export function resolvedDatabaseUrl(): string {
+  const raw = process.env.DATABASE_URL || "file:./db/custom.db";
+  if (!raw.startsWith("file:")) return raw;
+  const filePath = raw.slice("file:".length);
+  if (path.isAbsolute(filePath)) return raw;
+  return `file:${path.resolve(process.cwd(), filePath)}`;
+}
+
+const globalForDb = globalThis as unknown as {
+  banafshehSqliteClient: Client | undefined;
+};
+
+function getOrCreateClient(): Client {
+  if (globalForDb.banafshehSqliteClient) {
+    return globalForDb.banafshehSqliteClient;
+  }
+  const client = createClient({ url: resolvedDatabaseUrl() });
+  // Prisma's engine always ran SQLite with foreign_keys = ON; keep the
+  // exact same referential-integrity semantics (cascading deletes on the
+  // PanelPatient family) instead of silently relying on SQLite's default.
+  void client
+    .execute("PRAGMA foreign_keys = ON")
+    .catch((error) =>
+      console.error("[db] failed to enable foreign_keys pragma", error),
+    );
+  globalForDb.banafshehSqliteClient = client;
+  return client;
+}
+
+export type BanafshehDatabase = ReturnType<typeof createDrizzleDb>;
+
+function createDrizzleDb() {
+  return drizzle(getOrCreateClient(), { schema });
 }
 
 /**
- * Query logging (which echoes parameter values, including patient data) is a
- * development-only convenience. Production logs errors/warnings only so
- * personal data never leaks into server logs.
+ * The Drizzle client. Call sites keep the same `db.` import name as before:
+ *
+ *   import { db } from "@/lib/db";
+ *   const rows = await db.select().from(contentGallery).where(...);
  */
-const logLevels =
-  process.env.NODE_ENV === 'production'
-    ? (['error', 'warn'] as const)
-    : (['query', 'error', 'warn'] as const)
+export const db = createDrizzleDb();
 
-export const db =
-  globalForPrisma.prisma ??
-  new PrismaClient({
-    log: [...logLevels],
-    datasourceUrl: resolvedDatabaseUrl(),
-  })
-
-if (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = db
+/**
+ * One-shot access to the underlying libsql client (raw SQL escape hatch —
+ * used by the health probe's `SELECT 1` round-trip).
+ */
+export const rawClient = getOrCreateClient;
 
 /**
  * PUBLIC-READ FAIL-SOFT GUARD.
@@ -68,9 +91,9 @@ export async function dbReadSafe<T>(
   fallback: T
 ): Promise<T> {
   try {
-    return await query()
+    return await query();
   } catch (error) {
-    console.error('[db] public read failed — serving fallback', error)
-    return fallback
+    console.error("[db] public read failed — serving fallback", error);
+    return fallback;
   }
 }

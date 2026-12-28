@@ -1,7 +1,9 @@
 import { Plus, Star } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { desc } from "drizzle-orm";
 import { Link } from "@/i18n/navigation";
 import { db } from "@/lib/db";
+import { contentArticle } from "@/db/schema";
 import { formatDate } from "@/lib/utils/format-date";
 import { pickLocalized } from "@/lib/utils/localize";
 import { PageHeader } from "@/components/admin/page-header";
@@ -31,9 +33,10 @@ export default async function AdminNewsPage({
   const t = await getTranslations({ locale, namespace: "admin.list" });
   const tp = await getTranslations({ locale, namespace: "pages.news.categories" });
 
-  const items = await db.contentArticle.findMany({
-    orderBy: [{ publishedAt: "desc" }, { createdAt: "desc" }],
-  });
+  const items = await db
+    .select()
+    .from(contentArticle)
+    .orderBy(desc(contentArticle.publishedAt), desc(contentArticle.createdAt));
 
   const newButton = (
     <Button asChild variant="gold" className="font-bold shadow-gold">

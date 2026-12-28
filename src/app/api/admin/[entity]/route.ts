@@ -31,7 +31,9 @@ export async function POST(
   }
 
   try {
-    const created = await config.delegate.create({ data: parsed.data });
+    const created = await config.handlers.create(
+      parsed.data as Record<string, unknown>
+    );
     return NextResponse.json(created, { status: 201 });
   } catch (error) {
     console.error(`[admin] create "${entity}" failed`, error);

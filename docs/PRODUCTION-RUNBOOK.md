@@ -102,25 +102,30 @@ weekly working hours via the Orchard admin API
 
 ## 2. Database safety
 
-### db:push behavior (FIXED in Phase 16)
+### Migrations (Task 0 — Drizzle, replacing Prisma db push)
 
-- `pnpm run db:push` now runs **`scripts/db-backup.mjs` before every push** and
-  no longer passes `--accept-data-loss` by default.
-- **Empirically verified:** in non-interactive shells (CI / deploy hosts —
-  exactly where db:push runs) Prisma applies destructive schema changes
-  silently even WITHOUT `--accept-data-loss` (verified: an entire table with
-  rows was dropped, exit 0, no prompt). The pre-push backup is therefore the
-  real safety net, not the missing flag.
-- `pnpm run db:push:force` = backup + explicit `--accept-data-loss` (use only
-  with user approval).
-- Schema drift procedure: change `prisma/schema.prisma` → run `db:push`
-  (auto-backup) → verify app. For schema review before push:
-  `pnpm exec prisma db diff --from-url file:./db/custom.db --to-schema-datamodel prisma/schema.prisma`.
+The data layer is Drizzle + `@libsql/client` against the SAME SQLite file
+(`db/custom.db`). Schema changes ship as versioned, ADDITIVE SQL migrations
+under `drizzle/` with a journal (`drizzle/meta/_journal.json`).
+
+- **On every boot** (dev server and standalone start) `src/instrumentation.ts`
+  runs `migrateDbOnBoot()` — applies ONLY pending migrations, tracked in the
+  `__drizzle_migrations` table. Second boot = no-op. The database is NEVER
+  recreated, reset or wiped by the pipeline.
+- **Safe local command:** `pnpm run db:migrate` =
+  `scripts/db-backup.mjs` (snapshot) → `scripts/db-migrate.mjs` (apply pending).
+- **Check without applying:** `pnpm run db:migrate:check`.
+- **Authoring a new migration:** edit `src/db/schema.ts`, then
+  `pnpm run db:generate` (drizzle-kit) → review the generated SQL (must be
+  additive: CREATE ... IF NOT EXISTS / ADD COLUMN; no DROP/DELETE) → commit.
+- Prisma's destructive `db push` path was REMOVED on purpose (`db:push`,
+  `db:push:force`, `db:reset` are gone from package.json). See MIGRATION.md
+  for the full rationale and rollback notes.
 
 ### Git exclusion of databases
 
 Verified and enforced by `.gitignore`:
-- `/db/*.db`, `*.db-shm`, `*.db-wal` — Prisma runtime DB excluded.
+- `/db/*.db`, `*.db-shm`, `*.db-wal` — SQLite runtime DB excluded.
 - `backend/.gitignore`: `App_Data/`, `*.db` excluded; `publish-production/App_Data/**/*.db`,
   `logs/`, `-shm/-wal` explicitly excluded; `publish-production/` is NOT
   tracked in HEAD (0 files — verified during Phase 14/15).
@@ -167,8 +172,8 @@ or schema change. Retain ≥7 days. File permissions `600`.
 4. `chmod 600 db/custom.db` (own them by the service user).
 5. Start the app; verify with a read-only probe (home page renders, patient
    login works, doctor list non-empty).
-6. If the backup predates a schema change, run `pnpm run db:push` (auto-backup)
-   to migrate it forward.
+6. If the backup predates a schema change, run `pnpm run db:migrate`
+   (auto-backup + apply pending Drizzle migrations) to migrate it forward.
 
 ---
 
@@ -323,7 +328,7 @@ rotation signs out every active patient session); a fresh backup (§2).
 - [ ] Prisma `contactMessage` inbox intact after any seeding (`seed-content.ts` never deletes it — verified).
 - [ ] SMS provider API key configured + one real OTP round-trip tested with the clinic's phone.
 - [ ] `pnpm run db:backup` + Orchard App_Data backup taken; restore rehearsal done once.
-- [ ] `db:push` understood: auto-backup precedes every push; `db:push:force` only with approval.
+- [ ] Migrations understood: `db:migrate` = backup + apply pending only; migrations must stay additive (see MIGRATION.md).
 - [ ] CORS tightened (MEDIUM, §3) — optional pre-launch hardening.
 - [ ] Payments: `PAYMENTS_SANDBOX` unset/`false` in production until a real gateway is integrated.
 - [ ] TLS: gateway listens plain HTTP :81 — confirm the platform terminates TLS in front of Caddy (HSTS not set inside the app).

@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { desc } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { contactMessage } from "@/db/schema";
 import { formatDate } from "@/lib/utils/format-date";
 import { PageHeader } from "@/components/admin/page-header";
 import { MessagesInbox, type MessageView } from "@/components/admin/messages-inbox";
@@ -16,9 +18,10 @@ export default async function AdminMessagesPage({
 
   const t = await getTranslations({ locale, namespace: "admin.messages" });
 
-  const items = await db.contactMessage.findMany({
-    orderBy: { createdAt: "desc" },
-  });
+  const items = await db
+    .select()
+    .from(contactMessage)
+    .orderBy(desc(contactMessage.createdAt));
 
   const messages: MessageView[] = items.map((item) => ({
     id: item.id,

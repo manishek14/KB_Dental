@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   mapOrchardStatusError,
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { normalizePhone } from "@/lib/auth/phone";
 import { db } from "@/lib/db";
+import { panelPatient } from "@/db/schema";
 import {
   isValidIranianNationalId,
   normalizeDigits,
@@ -140,25 +142,28 @@ export async function POST(request: Request) {
   // because the store is unavailable; the panel's phone-claim backfill
   // attaches the row to the Orchard account on first authenticated visit.
   try {
-    const existing = await db.panelPatient.findFirst({
-      where: { phone, orchardUserId: null },
-      select: { id: true },
-    });
+    const existing = await db
+      .select({ id: panelPatient.id })
+      .from(panelPatient)
+      .where(and(eq(panelPatient.phone, phone), isNull(panelPatient.orchardUserId)))
+      .get();
     if (existing) {
-      await db.panelPatient.update({
-        where: { id: existing.id },
-        data: { nationalId, fullName, ...(email ? { email } : {}) },
-      });
-    } else {
-      await db.panelPatient.create({
-        data: {
-          fullName,
-          phone,
-          email: email ?? "",
+      await db
+        .update(panelPatient)
+        .set({
           nationalId,
-          // clinic-managed extras start empty; the panel profile shows them
-          birthDate: "",
-        },
+          fullName,
+          ...(email ? { email } : {}),
+        })
+        .where(eq(panelPatient.id, existing.id));
+    } else {
+      await db.insert(panelPatient).values({
+        fullName,
+        phone,
+        email: email ?? "",
+        nationalId,
+        // clinic-managed extras start empty; the panel profile shows them
+        birthDate: "",
       });
     }
   } catch (persistError) {

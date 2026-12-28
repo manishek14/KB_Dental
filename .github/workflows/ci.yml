@@ -1,6 +1,6 @@
 # Banafsheh Dental Clinic — CI
 #
-# Frontend: pnpm install (frozen lockfile) -> prisma generate -> lint -> tsc -> build.
+# Frontend: pnpm install (frozen lockfile) -> drizzle migrations -> lint -> tsc -> build.
 # Backend:  dotnet restore/build for the Orchard Core solution.
 #
 # The frontend build needs a DATABASE_URL placeholder only because the Prisma
@@ -41,11 +41,8 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Generate Prisma Client
-        run: pnpm run db:generate
-
-      - name: Create SQLite schema (build-time prerendering reads it)
-        run: pnpm run db:push
+      - name: Apply Drizzle migrations (build-time prerendering reads the schema)
+        run: node scripts/db-migrate.mjs
 
       - name: Lint
         run: pnpm run lint

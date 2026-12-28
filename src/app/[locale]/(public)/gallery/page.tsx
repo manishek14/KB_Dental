@@ -1,7 +1,9 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { Metadata } from "next";
+import { asc, eq } from "drizzle-orm";
 import { localeAlternates } from "@/lib/utils/site-url";
 import { db, dbReadSafe } from "@/lib/db";
+import { contentGallery } from "@/db/schema";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
 import { PageHero } from "@/components/pages/page-hero";
@@ -40,10 +42,11 @@ export default async function GalleryPage({
   // empty rows render the existing empty state instead.
   const rows = await dbReadSafe(
     () =>
-      db.contentGallery.findMany({
-        where: { published: true },
-        orderBy: { order: "asc" },
-      }),
+      db
+        .select()
+        .from(contentGallery)
+        .where(eq(contentGallery.published, true))
+        .orderBy(asc(contentGallery.order)),
     []
   );
 

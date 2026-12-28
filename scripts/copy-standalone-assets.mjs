@@ -34,6 +34,13 @@ const jobs = [
     to: path.join(standalone, "public"),
     label: "public files",
   },
+  {
+    // Task 0 (Prisma → Drizzle): the boot hook (src/lib/db-boot.ts) applies
+    // pending migrations from this folder; the standalone server needs it.
+    from: path.join(root, "drizzle"),
+    to: path.join(standalone, "drizzle"),
+    label: "drizzle migrations",
+  },
 ];
 
 for (const job of jobs) {

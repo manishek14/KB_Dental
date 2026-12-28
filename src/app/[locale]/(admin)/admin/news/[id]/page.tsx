@@ -1,6 +1,8 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { contentArticle } from "@/db/schema";
 import { PageHeader } from "@/components/admin/page-header";
 import { ContentEditor } from "@/components/admin/content-editor";
 
@@ -15,7 +17,11 @@ export default async function EditArticlePage({
   setRequestLocale(locale);
 
   const t = await getTranslations({ locale, namespace: "admin.editor" });
-  const item = await db.contentArticle.findUnique({ where: { id } });
+  const item = await db
+    .select()
+    .from(contentArticle)
+    .where(eq(contentArticle.id, id))
+    .get();
 
   if (!item) notFound();
 

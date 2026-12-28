@@ -14,9 +14,26 @@
 import { randomUUID } from "node:crypto";
 import { copyFile, mkdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { PrismaClient } from "@prisma/client";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { and, asc, eq } from "drizzle-orm";
+import { contentGallery, mediaAsset } from "../src/db/schema";
 
-const db = new PrismaClient();
+// Task 0 (Prisma → Drizzle): same repo-root-anchored file URL the runtime
+// client (src/lib/db.ts) resolves.
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
+let dbUrl = process.env.DATABASE_URL || "file:./db/custom.db";
+if (dbUrl.startsWith("file:") && !path.isAbsolute(dbUrl.slice(5))) {
+  dbUrl = `file:${path.resolve(repoRoot, dbUrl.slice(5))}`;
+}
+const client = createClient({ url: dbUrl });
+await client.execute("PRAGMA foreign_keys = ON");
+const db = drizzle(client);
 
 // The owner's uploaded clinical video (workspace ./upload/ drop).
 const SOURCE_VIDEO = path.join(
@@ -50,10 +67,12 @@ const SAMPLE = {
 
 async function ensureMediaAsset() {
   const { size } = await stat(SOURCE_VIDEO);
-  const existing = await db.mediaAsset.findFirst({
-    where: { mimeType: "video/mp4" },
-    orderBy: { createdAt: "asc" },
-  });
+  const existing = await db
+    .select()
+    .from(mediaAsset)
+    .where(eq(mediaAsset.mimeType, "video/mp4"))
+    .orderBy(asc(mediaAsset.createdAt))
+    .get();
   if (existing) {
     // Keep the registered file fresh with the owner's current upload.
     await mkdir(mediaDirPath, { recursive: true });
@@ -63,13 +82,11 @@ async function ensureMediaAsset() {
   const filename = `${randomUUID()}.mp4`;
   await mkdir(mediaDirPath, { recursive: true });
   await copyFile(SOURCE_VIDEO, path.join(mediaDirPath, filename));
-  await db.mediaAsset.create({
-    data: {
-      filename,
-      url: `/api/media/${filename}`,
-      mimeType: "video/mp4",
-      sizeBytes: size,
-    },
+  await db.insert(mediaAsset).values({
+    filename,
+    url: `/api/media/${filename}`,
+    mimeType: "video/mp4",
+    sizeBytes: size,
   });
   return filename;
 }
@@ -78,18 +95,27 @@ async function main() {
   const filename = await ensureMediaAsset();
   const videoUrl = `/api/media/${filename}`;
 
-  const existing = await db.contentGallery.findFirst({
-    where: { titleEn: SAMPLE.titleEn, categoryKey: SAMPLE.categoryKey },
-  });
+  const existing = await db
+    .select()
+    .from(contentGallery)
+    .where(
+      and(
+        eq(contentGallery.titleEn, SAMPLE.titleEn),
+        eq(contentGallery.categoryKey, SAMPLE.categoryKey)
+      )
+    )
+    .get();
   if (existing) {
     console.log(`gallery sample already present (${existing.id}) — untouched`);
     console.log(`video url: ${existing.videoUrl}`);
     return;
   }
 
-  const row = await db.contentGallery.create({
-    data: { ...SAMPLE, videoUrl },
-  });
+  const [row] = await db
+    .insert(contentGallery)
+    .values({ ...SAMPLE, videoUrl })
+    .returning()
+    .all();
   console.log(`created gallery video sample ${row.id}`);
   console.log(`video url: ${videoUrl}`);
 }
@@ -99,4 +125,4 @@ main()
     console.error(error);
     process.exit(1);
   })
-  .finally(() => db.$disconnect());
+  .finally(() => client.close());

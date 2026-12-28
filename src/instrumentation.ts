@@ -12,6 +12,12 @@
 
 export async function register(): Promise<void> {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+
+  // Task 0 — apply PENDING Drizzle migrations before any route serves
+  // traffic (journal-tracked: second boot is a no-op; never recreates data).
+  const { migrateDbOnBoot } = await import("@/lib/db-boot");
+  await migrateDbOnBoot();
+
   if (process.env.DISABLE_DEV_LOGGING === "1") return;
 
   await import("@/lib/dev/server-capture");

@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { setRequestLocale } from "next-intl/server";
+import { eq } from "drizzle-orm";
 import { requireAdminUser } from "@/lib/auth/session";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { db } from "@/lib/db";
+import { contactMessage } from "@/db/schema";
 
 export default async function AdminLayout({
   children,
@@ -25,9 +27,15 @@ export default async function AdminLayout({
   // Contact submissions live in their own ContactMessage store (the
   // dedicated inbox under /admin/messages) and never mix into the Orchard
   // appointment lists; the badge is fail-soft (a DB hiccup renders no badge).
-  const unreadMessages = await db.contactMessage
-    .count({ where: { isRead: false } })
-    .catch(() => 0);
+  let unreadMessages = 0;
+  try {
+    unreadMessages = await db.$count(
+      contactMessage,
+      eq(contactMessage.isRead, false)
+    );
+  } catch {
+    // fail-soft: no badge on a DB hiccup
+  }
 
   return <AdminShell unreadMessages={unreadMessages}>{children}</AdminShell>;
 }

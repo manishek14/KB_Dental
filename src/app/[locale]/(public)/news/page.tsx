@@ -5,7 +5,9 @@ import type { Metadata } from "next";
 import { localeAlternates } from "@/lib/utils/site-url";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
+import { desc, eq } from "drizzle-orm";
 import { db, dbReadSafe } from "@/lib/db";
+import { contentArticle } from "@/db/schema";
 import { formatDate } from "@/lib/utils/format-date";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -47,10 +49,11 @@ export default async function NewsPage({
   // empty articles render the existing empty state instead.
   const articles = await dbReadSafe(
     () =>
-      db.contentArticle.findMany({
-        where: { published: true },
-        orderBy: { publishedAt: "desc" },
-      }),
+      db
+        .select()
+        .from(contentArticle)
+        .where(eq(contentArticle.published, true))
+        .orderBy(desc(contentArticle.publishedAt)),
     []
   );
 

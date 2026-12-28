@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
+import { newsletterSubscriber } from "@/db/schema";
 import { clientIpFrom, rateLimit } from "@/lib/utils/rate-limit";
 
 export const dynamic = "force-dynamic";
@@ -73,11 +74,13 @@ export async function POST(request: Request) {
   // Real persistence (§7E): SQLite storage is available, so the validated
   // address is stored. Idempotent upsert keeps repeat submissions safe.
   try {
-    await db.newsletterSubscriber.upsert({
-      where: { email: parsed.data.email },
-      create: { email: parsed.data.email },
-      update: { active: true },
-    });
+    await db
+      .insert(newsletterSubscriber)
+      .values({ email: parsed.data.email })
+      .onConflictDoUpdate({
+        target: newsletterSubscriber.email,
+        set: { active: true },
+      });
   } catch (error) {
     // Honest failure: never fake a success when persistence broke.
     console.error("[newsletter] persistence failed:", error);

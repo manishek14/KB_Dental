@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
+import { desc } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { mediaAsset } from "@/db/schema";
 import { guardAdminApi } from "@/lib/auth/admin-guard";
 import {
   ensureMediaDir,
@@ -28,18 +30,18 @@ export async function GET() {
   const denied = await guardAdminApi();
   if (denied) return denied;
 
-  const assets = await db.mediaAsset.findMany({
-    orderBy: { createdAt: "desc" },
-    take: 200,
-    select: {
-      id: true,
-      url: true,
-      filename: true,
-      mimeType: true,
-      sizeBytes: true,
-      createdAt: true,
-    },
-  });
+  const assets = await db
+    .select({
+      id: mediaAsset.id,
+      url: mediaAsset.url,
+      filename: mediaAsset.filename,
+      mimeType: mediaAsset.mimeType,
+      sizeBytes: mediaAsset.sizeBytes,
+      createdAt: mediaAsset.createdAt,
+    })
+    .from(mediaAsset)
+    .orderBy(desc(mediaAsset.createdAt))
+    .limit(200);
   return NextResponse.json({ ok: true, data: assets });
 }
 
@@ -85,22 +87,23 @@ export async function POST(request: Request) {
   const buffer = Buffer.from(await file.arrayBuffer());
   await writeFile(path.join(dir, filename), buffer);
 
-  const asset = await db.mediaAsset.create({
-    data: {
+  const [asset] = await db
+    .insert(mediaAsset)
+    .values({
       filename,
       url: `/api/media/${filename}`,
       mimeType: file.type,
       sizeBytes: file.size,
-    },
-    select: {
-      id: true,
-      url: true,
-      filename: true,
-      mimeType: true,
-      sizeBytes: true,
-      createdAt: true,
-    },
-  });
+    })
+    .returning({
+      id: mediaAsset.id,
+      url: mediaAsset.url,
+      filename: mediaAsset.filename,
+      mimeType: mediaAsset.mimeType,
+      sizeBytes: mediaAsset.sizeBytes,
+      createdAt: mediaAsset.createdAt,
+    })
+    .all();
 
   return NextResponse.json({ ok: true, data: asset }, { status: 201 });
 }

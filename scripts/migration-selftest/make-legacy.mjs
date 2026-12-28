@@ -4,16 +4,32 @@
  *   DATABASE_URL="file:<abs-path>/legacy-test.db" node scripts/migration-selftest/make-legacy.mjs
  * (Never point it at the real database — the real one is never touched.)
  */
-import { PrismaClient } from "@prisma/client";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { count } from "drizzle-orm";
+import { contentDoctor, contentService } from "../../src/db/schema";
 
-const db = new PrismaClient();
+// Task 0 (Prisma → Drizzle): same repo-root-anchored file URL as db-migrate.
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "../.."
+);
+let dbUrl = process.env.DATABASE_URL || "file:./db/custom.db";
+if (dbUrl.startsWith("file:") && !path.isAbsolute(dbUrl.slice(5))) {
+  dbUrl = `file:${path.resolve(repoRoot, dbUrl.slice(5))}`;
+}
+const client = createClient({ url: dbUrl });
+await client.execute("PRAGMA foreign_keys = ON");
+const db = drizzle(client);
 
 async function main() {
-  await db.contentService.deleteMany();
-  await db.contentDoctor.deleteMany();
+  await db.delete(contentService);
+  await db.delete(contentDoctor);
 
-  await db.contentService.create({
-    data: {
+  await db.insert(contentService).values({
       slug: "svc-composite",
       titleFa: "ترمیم کامپوزیت",
       titleEn: "Composite Filling",
@@ -25,11 +41,9 @@ async function main() {
       durationMin: 60,
       order: 1,
       published: true,
-    },
-  });
+    });
   // durationMin is nullable — include a null to exercise the mapper
-  await db.contentService.create({
-    data: {
+  await db.insert(contentService).values({
       slug: "svc-whitening",
       titleFa: "بلیچینگ دندان",
       titleEn: "Teeth Whitening",
@@ -41,10 +55,8 @@ async function main() {
       durationMin: null,
       order: 2,
       published: true,
-    },
-  });
-  await db.contentDoctor.create({
-    data: {
+    });
+  await db.insert(contentDoctor).values({
       slug: "doc-negar",
       nameFa: "دکتر نگار موسوی",
       nameEn: "Dr. Negar Mousavi",
@@ -58,10 +70,8 @@ async function main() {
       image: "/images/doctor-1.png",
       order: 1,
       published: true,
-    },
-  });
-  await db.contentDoctor.create({
-    data: {
+    });
+  await db.insert(contentDoctor).values({
       slug: "doc-amir",
       nameFa: "دکتر امیر کریمی",
       nameEn: "Dr. Amir Karimi",
@@ -75,13 +85,12 @@ async function main() {
       image: "/images/doctor-2.png",
       order: 2,
       published: true,
-    },
-  });
+    });
 
-  const s = await db.contentService.count();
-  const d = await db.contentDoctor.count();
+  const s = (await db.select({ value: count() }).from(contentService))[0].value;
+  const d = (await db.select({ value: count() }).from(contentDoctor))[0].value;
   console.log(`legacy seeded: ${s} services, ${d} doctors`);
-  await db.$disconnect();
+  await client.close();
 }
 
 main().catch((e) => {
