@@ -262,7 +262,10 @@ export function AdminShell({
                 it, viewport edge on mobile) — align="end" grows the glass
                 card toward the middle of the screen. */}
             <LocaleSwitcher align="end" />
-            <ThemeToggle />
+            {/* Owner round §2 — SAME chip geometry as the locale switcher
+                and the public header (glisse glass Button: 40px, full-circle,
+                rim/blur/hover from .lg-glass) — no admin-only fork. */}
+            <ThemeToggle chip />
             <Button
               asChild
               variant="outline"

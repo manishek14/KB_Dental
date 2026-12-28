@@ -32,7 +32,12 @@ export type StaffAppointmentLookup =
 
 export type StaffScanResult =
   | { ok: true; appointmentId: string }
-  | { ok: false; reason: "not-found" | "unreachable" };
+  // Owner round §7 — the failure reasons must let the caller DISTINGUISH:
+  //   "unreachable" = transport outage / 5xx (downtime),
+  //   "auth"        = the service account login was rejected or credentials
+  //                   are missing (backend auth failure),
+  //   "not-found"   = a well-formed backend answer with no matching record.
+  | { ok: false; reason: "not-found" | "unreachable" | "auth" };
 
 /** System.Text.Json emits camelCase through Orchard's serializer; PascalCase
  *  is read defensively so a naming-policy change cannot break eligibility. */
@@ -63,7 +68,9 @@ interface ServiceLogin {
 }
 interface ServiceLoginFailure {
   ok: false;
-  reason: "no-credentials" | "unreachable";
+  // Owner round §7 — "auth" = rejected credentials / missing configuration
+  // (its own failure class, distinct from transport downtime).
+  reason: "auth" | "unreachable";
 }
 
 /** One fresh service-account login per scan (no shared cache: the loopback
@@ -72,7 +79,9 @@ interface ServiceLoginFailure {
 async function serviceLogin(): Promise<ServiceLogin | ServiceLoginFailure> {
   const identifier = process.env.ORCHARD_ADMIN_IDENTIFIER ?? "";
   const password = process.env.ORCHARD_ADMIN_PASSWORD ?? "";
-  if (!identifier || !password) return { ok: false, reason: "no-credentials" };
+  // Owner round §7 — missing server credentials are an AUTH configuration
+  // failure, not a downtime signal.
+  if (!identifier || !password) return { ok: false, reason: "auth" };
 
   const { status, data } = await orchardFetch<{
     tokens?: { accessToken?: string };
@@ -81,9 +90,11 @@ async function serviceLogin(): Promise<ServiceLogin | ServiceLoginFailure> {
     body: JSON.stringify({ identifier, password }),
   });
   const token = status === 200 ? data?.tokens?.accessToken : undefined;
-  return token
-    ? { ok: true, token }
-    : { ok: false, reason: "unreachable" };
+  if (token) return { ok: true, token };
+  // status 0 = transport outage (downtime); 401/403 = rejected credentials
+  // (auth); any other non-200 = backend malfunction (treated as downtime).
+  if (status === 401 || status === 403) return { ok: false, reason: "auth" };
+  return { ok: false, reason: "unreachable" };
 }
 
 /** Staff-guarded GET /api/appointments/{id} (owner or clinic staff only).
@@ -115,7 +126,11 @@ export async function findCompletedVisitForPhone(
   phone: string
 ): Promise<StaffScanResult> {
   const login = await serviceLogin();
-  if (!login.ok) return { ok: false, reason: "unreachable" };
+  // Owner round §7 — surface WHY the scan failed (auth vs unreachable);
+  // "no-credentials" folds into "auth" (server-side configuration).
+  if (!login.ok) {
+    return { ok: false, reason: login.reason === "unreachable" ? "unreachable" : "auth" };
+  }
 
   // Clinic-scale bound: 20 pages x 100 = the first 2000 completed visits.
   // A dental clinic does not approach this; the cap keeps a hostile caller
@@ -129,6 +144,9 @@ export async function findCompletedVisitForPhone(
       headers: { Authorization: `Bearer ${login.token}` },
     });
     if (status !== 200 || !data || typeof data !== "object") {
+      if (status === 401 || status === 403) {
+        return { ok: false, reason: "auth" };
+      }
       return { ok: false, reason: "unreachable" };
     }
     const items = Array.isArray(data.items) ? data.items : [];

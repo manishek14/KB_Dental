@@ -370,10 +370,10 @@ export function RegisterForm() {
 
       {step === "info" && (
         <>
-          <StepHeader
-            title={t("register.title")}
-            subtitle={t("register.subtitle")}
-          />
+          {/* Owner round §4 — the helper sentence
+              «ابتدا اطلاعات خود را وارد کنید…» was removed in fa/en/ar;
+              the step header renders the title alone. */}
+          <StepHeader title={t("register.title")} />
           <Form {...form}>
             <form onSubmit={onInfo} className="mt-6 space-y-5" noValidate>
               <FormField
@@ -927,7 +927,7 @@ function StepHeader({
   backIcon: Icon,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   onBack?: () => void;
   backLabel?: string;
   backIcon?: typeof ArrowLeft;
@@ -949,9 +949,11 @@ function StepHeader({
       <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
         {title}
       </h1>
-      <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">
-        {subtitle}
-      </p>
+      {subtitle ? (
+        <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">
+          {subtitle}
+        </p>
+      ) : null}
     </div>
   );
 }

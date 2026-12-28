@@ -84,10 +84,12 @@ function tooManyRequests(retryAfterSeconds: number): NextResponse {
  *  production. Returns the first Completed appointment for the phone. */
 async function latestCompletedAppointment(
   phone: string
-): Promise<{ appointmentId: string } | null | "unreachable"> {
+): Promise<{ appointmentId: string } | null | "unreachable" | "auth"> {
   const visit = await findCompletedVisitForPhone(phone);
   if (visit.ok) return { appointmentId: visit.appointmentId };
-  return visit.reason === "unreachable" ? "unreachable" : null;
+  // Owner round §7 — auth failure and downtime are DIFFERENT answers:
+  // neither may read as "no completed visit".
+  return visit.reason === "auth" ? "auth" : "unreachable";
 }
 
 export async function POST(request: Request) {
@@ -134,13 +136,22 @@ export async function POST(request: Request) {
       // §4: the server NEVER trusts a client eligibility claim.
       const qualifying = await latestCompletedAppointment(phone);
       if (qualifying === "unreachable") {
-        // Backend outage must not read as "no completed visit".
+        // Backend OUTAGE must not read as "no completed visit" (502).
         return NextResponse.json(
           { ok: false, error: "REVIEW_BACKEND_UNAVAILABLE" },
           { status: 502 }
         );
       }
+      if (qualifying === "auth") {
+        // Owner round §7 — service-account AUTH failure is its own answer;
+        // it must differ from both outage and "no history".
+        return NextResponse.json(
+          { ok: false, error: "REVIEW_BACKEND_AUTH" },
+          { status: 502 }
+        );
+      }
       if (!qualifying) {
+        // No completed visit on record -> NOT eligible (403).
         return NextResponse.json(
           { ok: false, error: "REVIEW_NOT_ELIGIBLE" },
           { status: 403 }

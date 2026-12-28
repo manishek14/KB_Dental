@@ -105,6 +105,15 @@ export function ReviewForm({ token }: { token: string }) {
       setOutcome("invalid");
       return;
     }
+    if (res.error === "REVIEW_BACKEND_UNAVAILABLE" || res.error === "REVIEW_BACKEND_AUTH") {
+      // Owner round §7 — downtime and backend auth failure get their OWN
+      // message (different from "no history" and from the generic error):
+      // the patient knows it is a temporary clinic-side problem, not a
+      // rejected review.
+      setFormError(t("errorBackend"));
+      toast.error(t("errorBackend"));
+      return;
+    }
     // Validation / rate / server / network — generic toast, form preserved.
     setFormError(t("errorGeneric"));
     toast.error(t("errorGeneric"));

@@ -570,7 +570,8 @@
       "invalidToken": "This review link is not valid.",
       "usedToken": "This review link has already been used.",
       "expiredToken": "This review link has expired.",
-      "errorGeneric": "Submitting the review failed; please try again."
+      "errorGeneric": "Submitting the review failed; please try again.",
+      "errorBackend": "We cannot verify visit history right now — please try again shortly."
     }
   },
   "patient": {
@@ -1205,7 +1206,6 @@
     },
     "register": {
       "title": "Create your account",
-      "subtitle": "First enter your details; then we verify your mobile number with a confirmation code.",
       "stepInfo": "Details",
       "stepVerify": "Mobile verification",
       "fullName": "Full name",
