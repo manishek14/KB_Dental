@@ -52,7 +52,14 @@ const registerSchema = z
     // created. The answer is consumed on success — one challenge, one
     // registration attempt.
     captchaRefId: z.string().min(5).max(256),
-    captchaAnswer: z.string().trim().min(3).max(8),
+    // Owner round §3 — EXACTLY FOUR characters: the Orchard backend mints a
+    // 4-char Diamond.Captcha code (ambiguous glyphs O/0/I/1/l removed) and
+    // Validate compares the retyped answer literally; this 4-char shape rule
+    // keeps wrong-length answers from ever reaching the backend.
+    captchaAnswer: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9]{4}$/, "AUTH_CAPTCHA_SHAPE"),
     locale: z.enum(["fa", "en", "ar"]).default("fa"),
   })
   .strict();

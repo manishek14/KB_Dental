@@ -25,10 +25,19 @@ namespace Banafsheh.Identity.Controllers;
 public class CaptchaApiController : ControllerBase
 {
     private readonly ICachedCaptcha _captcha;
+    private readonly Microsoft.Extensions.Options.IOptions<
+        Diamond.AspNetCore.Html.Captcha.CachedCaptchaOptions
+    > _options;
 
-    public CaptchaApiController(ICachedCaptcha captcha)
+    public CaptchaApiController(
+        ICachedCaptcha captcha,
+        Microsoft.Extensions.Options.IOptions<
+            Diamond.AspNetCore.Html.Captcha.CachedCaptchaOptions
+        > options
+    )
     {
         _captcha = captcha;
+        _options = options;
     }
 
     /// <summary>
@@ -49,7 +58,7 @@ public class CaptchaApiController : ControllerBase
 
         var image =
             $"data:{_captcha.ContentType};base64,{Convert.ToBase64String(stream.ToArray())}";
-        return Ok(new CaptchaChallengeResponse(refId, image));
+        return Ok(new CaptchaChallengeResponse(refId, image, _options.Value.WordLength));
     }
 
     /// <summary>

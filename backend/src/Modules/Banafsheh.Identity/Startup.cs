@@ -46,7 +46,19 @@ public class Startup : StartupBase
         // register flow mints + renders through CaptchaApiController and
         // validates the retyped answer server-side BEFORE any account is
         // created; the Next.js proxy is the only public surface.
-        services.AddCachedCaptcha();
+        //
+        // Owner round §3 — EXACTLY FOUR clear characters:
+        //   - WordLength = 4 (the minted code is always 4 chars);
+        //   - Chars excludes the ambiguous O/0/I/1/l glyphs so the rendered
+        //     PNG is readable on mobile at a glance;
+        //   - validation compares the retyped answer against the stored
+        //     code — anything other than the 4 minted characters fails,
+        //     so the 3–8 length loophole is gone end-to-end.
+        services.AddCachedCaptcha(options =>
+        {
+            options.WordLength = 4;
+            options.Chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+        });
 
         // Idempotent demo-patient seeding on shell activation.
         services.AddScoped<OrchardCore.Modules.IModularTenantEvents, IdentitySeeder>();

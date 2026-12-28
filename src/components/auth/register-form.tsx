@@ -168,11 +168,9 @@ export function RegisterForm() {
           captchaAnswer: z
             .string()
             .trim()
-            // Owner round §11 — Diamond.Captcha renders its own code length;
-            // keep the gate loose here — the library's own Validate enforces
-            // the exact expected characters.
-            .min(3)
-            .max(8, ve("AUTH_CAPTCHA_FAILED")),
+            // Owner round §3 — EXACTLY FOUR characters (server mints a 4-char
+            // code; the register proxy and the backend both re-check).
+            .length(4, ve("AUTH_CAPTCHA_FAILED")),
         })
         .refine((values) => values.password === values.confirmPassword, {
           message: ve("AUTH_PASSWORD_MISMATCH"),
@@ -719,7 +717,8 @@ export function RegisterForm() {
                             autoComplete="off"
                             autoCapitalize="characters"
                             spellCheck={false}
-                            maxLength={8}
+                            maxLength={4}
+                            inputMode="text"
                           />
                         </div>
                         <button
