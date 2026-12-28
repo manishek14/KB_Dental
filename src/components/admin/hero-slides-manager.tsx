@@ -106,7 +106,16 @@ export function HeroSlidesManager() {
   }, [t]);
 
   useEffect(() => {
-    void load();
+    let cancelled = false;
+    void (async () => {
+      // First paint stays synchronous; the fetch resolves async so the
+      // effect never triggers a cascading synchronous setState.
+      await Promise.resolve();
+      if (!cancelled) void load();
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [load]);
 
   const loadMedia = useCallback(async () => {
@@ -217,7 +226,6 @@ export function HeroSlidesManager() {
                     className="overflow-hidden rounded-input border border-border/60 transition hover:border-gold"
                     title={m.filename}
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img src={m.url} alt="" className="h-16 w-full object-cover" />
                   </button>
                 ))}
@@ -343,7 +351,6 @@ export function HeroSlidesManager() {
           <Card key={row.id}>
             <CardContent className="flex flex-col gap-4 p-4 sm:flex-row">
               {row.image && (
-                // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={row.image}
                   alt=""
