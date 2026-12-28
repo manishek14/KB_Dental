@@ -26,8 +26,11 @@ public record ChangePasswordRequest(string CurrentPassword, string NewPassword);
 
 // ----- Captcha (owner round §11 — Diamond.Captcha image captcha) -----
 
-/// <summary>A freshly minted challenge: one-time ref id + inline base64 PNG.</summary>
-public record CaptchaChallengeResponse(string RefId, string Image);
+/// <summary>A freshly minted challenge: one-time ref id + inline base64 PNG.
+/// Owner round §3: the challenge CODE LENGTH is surfaced as metadata so the
+/// frontend contract ("exactly 4 characters") is checkable — the code itself
+/// never leaves the backend IMemoryCache.</summary>
+public record CaptchaChallengeResponse(string RefId, string Image, int CodeLength);
 
 /// <summary>The register submit's retyped answer, validated server-side.</summary>
 public record CaptchaValidateRequest(string RefId, string Answer);

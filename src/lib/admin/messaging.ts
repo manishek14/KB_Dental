@@ -31,7 +31,9 @@
  * client can never inject arbitrary addresses/phones).
  */
 import nodemailer from "nodemailer";
+import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import { panelMessage, panelPatient } from "@/db/schema";
 import { normalizePhone } from "@/lib/auth/phone";
 import { getOrchardLinkableUsers } from "@/lib/orchard";
 
@@ -214,7 +216,30 @@ export async function sendSmsBulk(
 
 export interface NotifyResult {
   delivered: number;
-  skipped: number;
+  failed: { userId: string; reason: string }[];
+}
+
+/**
+ * Owner round §1 — recipient resolution is now HONEST about misses: the
+ * caller learns which posted ids matched NO Orchard account instead of the
+ * mismatch disappearing into "skipped".
+ */
+export async function resolveRecipientsDetailed(
+  userIds: string[],
+): Promise<{ recipients: MessagingRecipient[]; unresolved: string[] }> {
+  const users = await getOrchardLinkableUsers();
+  const wanted = new Set(userIds);
+  const recipients = users
+    .filter((u) => wanted.has(u.userId))
+    .map((u) => ({
+      userId: u.userId,
+      userName: u.userName,
+      email: u.email,
+      phoneNumber: u.phoneNumber ?? null,
+    }));
+  const resolved = new Set(recipients.map((r) => r.userId));
+  const unresolved = userIds.filter((id) => !resolved.has(id));
+  return { recipients, unresolved };
 }
 
 /**
@@ -229,16 +254,19 @@ export async function sendNotifications(
   body: string,
 ): Promise<NotifyResult> {
   let delivered = 0;
-  let skipped = 0;
+  const failed: { userId: string; reason: string }[] = [];
 
   for (const recipient of recipients) {
     try {
-      let patient = await db.panelPatient.findFirst({
-        where: { orchardUserId: recipient.userId },
-      });
+      let patient = await db
+        .select()
+        .from(panelPatient)
+        .where(eq(panelPatient.orchardUserId, recipient.userId))
+        .get();
       if (!patient) {
-        patient = await db.panelPatient.create({
-          data: {
+        const [created] = await db
+          .insert(panelPatient)
+          .values({
             fullName: recipient.userName || recipient.userId,
             phone: recipient.phoneNumber
               ? (normalizePhone(recipient.phoneNumber) ?? recipient.phoneNumber)
@@ -247,21 +275,32 @@ export async function sendNotifications(
             nationalId: "",
             birthDate: "",
             orchardUserId: recipient.userId,
-          },
-        });
+          })
+          .returning()
+          .all();
+        patient = created;
       }
-      await db.panelMessage.create({
-        data: {
-          patientId: patient.id,
-          subject,
-          body,
-          sender: "کلینیک بنفشه",
-        },
+      await db.insert(panelMessage).values({
+        patientId: patient.id,
+        subject,
+        body,
+        sender: "کلینیک بنفشه",
       });
       delivered++;
-    } catch {
-      skipped++;
+    } catch (error) {
+      // Owner round §1 — a DB/match failure is NEVER silently swallowed:
+      // it becomes a per-recipient entry with a machine reason. Server logs
+      // carry the userId + error class only (libsql error messages can echo
+      // INSERT params — patient PII stays out of the logs).
+      console.error("[notify] delivery failed", {
+        userId: recipient.userId,
+        code:
+          (error as { cause?: { code?: string } })?.cause?.code ??
+          (error as { code?: string })?.code ??
+          "UNKNOWN",
+      });
+      failed.push({ userId: recipient.userId, reason: "DB_ERROR" });
     }
   }
-  return { delivered, skipped };
+  return { delivered, failed };
 }

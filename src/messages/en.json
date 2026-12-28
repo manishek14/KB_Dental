@@ -471,7 +471,8 @@
         "cosmetic": "Veneers & cosmetics",
         "orthodontics": "Orthodontics",
         "implant": "Implants",
-        "restorative": "Restorative & prosthetics"
+        "restorative": "Restorative & prosthetics",
+        "clinic": "Clinic tour"
       },
       "empty": "No cases have been published in this category.",
       "note": "To protect our patients' privacy, images are published only with written consent and without any identifying details.",
@@ -569,7 +570,8 @@
       "invalidToken": "This review link is not valid.",
       "usedToken": "This review link has already been used.",
       "expiredToken": "This review link has expired.",
-      "errorGeneric": "Submitting the review failed; please try again."
+      "errorGeneric": "Submitting the review failed; please try again.",
+      "errorBackend": "We cannot verify visit history right now — please try again shortly."
     }
   },
   "patient": {
@@ -890,7 +892,40 @@
         "MESSAGING_NO_SMS_RECIPIENTS": "None of the selected recipients has a registered mobile number.",
         "MESSAGING_NO_RECIPIENTS": "No recipients selected.",
         "MESSAGING_SEND_FAILED": "Sending failed; try again shortly."
-      }
+      },
+      "resultNotifiedPartial": "Partial send: {delivered} delivered, {failedCount} failed, {skippedCount} unresolved.",
+      "resultNotifiedFailed": "No notification was delivered — {failedCount} failed, {skippedCount} unresolved."
+    },
+    "hero": {
+      "title": "Home Slider Management",
+      "subtitle": "Images, trilingual copy, CTA toggles and ordering for the hero slides",
+      "newSlide": "New slide",
+      "pickFromLibrary": "Pick from media library",
+      "mediaEmpty": "The media library is empty — upload from the media section first",
+      "image": "Image (media library URL)",
+      "imageHint": "Landscape ~16:9, min 1920×1080 — the server checks dimensions",
+      "imageAlt": "Image alt text",
+      "titleStart": {
+        "fa": "Title (Persian)",
+        "en": "Title (English)",
+        "ar": "Title (Arabic)"
+      },
+      "titleHighlightPlaceholder": "Gold highlight part",
+      "subtitlePlaceholder": "Slide description",
+      "ctaVisible": "Show Book/Services CTAs",
+      "textVisible": "Show slide text",
+      "published": "Published",
+      "sort": "Sort",
+      "create": "Add slide",
+      "loading": "Loading…",
+      "delete": "Delete",
+      "created": "Slide created.",
+      "errorGeneric": "Operation failed.",
+      "errorValidation": "Complete the required fields.",
+      "errorImageSource": "The image must come from the media library (PNG/JPG).",
+      "errorImageDimensions": "The image must be landscape ~16:9, min 1920×1080.",
+      "errorImageMissing": "The image file is not in the media library.",
+      "errorImageUnreadable": "Could not read the image dimensions."
     }
   },
   "footer": {
@@ -1202,7 +1237,6 @@
     },
     "register": {
       "title": "Create your account",
-      "subtitle": "First enter your details; then we verify your mobile number with a confirmation code.",
       "stepInfo": "Details",
       "stepVerify": "Mobile verification",
       "fullName": "Full name",

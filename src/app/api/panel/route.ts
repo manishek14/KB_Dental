@@ -1,6 +1,15 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
+import {
+  panelAppointment,
+  panelInvoice,
+  panelMessage,
+  panelPatient,
+  panelSettings,
+  panelTreatmentSession,
+} from "@/db/schema";
 import type { PanelOverview } from "@/lib/panel-types";
 import { clinicContact } from "@/lib/utils/constants";
 import { getSessionUser } from "@/lib/auth/session";
@@ -186,28 +195,34 @@ interface SessionIdentity {
  * same phone number.
  */
 async function resolveOwner(user: SessionIdentity) {
-  const owned = await db.panelPatient.findFirst({
-    where: { orchardUserId: user.id },
-  });
+  const owned = await db
+    .select()
+    .from(panelPatient)
+    .where(eq(panelPatient.orchardUserId, user.id))
+    .get();
   if (owned) return owned;
 
   const sessionPhone = normalizePhone(user.phone);
   if (!sessionPhone) return null;
 
-  const candidates = await db.panelPatient.findMany({
-    select: { id: true, phone: true, orchardUserId: true },
-  });
+  const candidates = await db
+    .select({ id: panelPatient.id, phone: panelPatient.phone, orchardUserId: panelPatient.orchardUserId })
+    .from(panelPatient);
   const unclaimed = candidates.find(
     (p) => !p.orchardUserId && normalizePhone(p.phone) === sessionPhone
   );
   if (!unclaimed) return null;
 
   // Claim: bind this demo record to the authenticated Orchard account.
-  await db.panelPatient.update({
-    where: { id: unclaimed.id },
-    data: { orchardUserId: user.id },
-  });
-  return db.panelPatient.findUnique({ where: { id: unclaimed.id } });
+  await db
+    .update(panelPatient)
+    .set({ orchardUserId: user.id })
+    .where(eq(panelPatient.id, unclaimed.id));
+  return db
+    .select()
+    .from(panelPatient)
+    .where(eq(panelPatient.id, unclaimed.id))
+    .get();
 }
 
 /**
@@ -225,16 +240,19 @@ async function resolveOrCreateOwner(user: SessionIdentity) {
   const sessionPhone = normalizePhone(user.phone);
   if (!sessionPhone) return null;
 
-  return db.panelPatient.create({
-    data: {
+  const [created] = await db
+    .insert(panelPatient)
+    .values({
       fullName: user.fullName || sessionPhone,
       phone: sessionPhone,
       email: user.email ?? "",
       nationalId: "",
       birthDate: "",
       orchardUserId: user.id,
-    },
-  });
+    })
+    .returning()
+    .all();
+  return created;
 }
 
 async function getOverview(
@@ -242,17 +260,37 @@ async function getOverview(
 ): Promise<PanelOverview | null> {
   const owner = await resolveOwner(user);
 
+  // The Prisma `include` block as four sibling queries (Drizzle): the
+  // aggregate `enriched` view keeps the exact same downstream shape.
   const enriched = owner
-    ? await db.panelPatient.findUnique({
-        where: { id: owner.id },
-        include: {
-          appointments: { orderBy: { startAt: "desc" } },
-          invoices: { orderBy: { createdAt: "desc" } },
-          messages: { orderBy: { createdAt: "desc" } },
-          sessions: { orderBy: { number: "asc" } },
-          settings: true,
-        },
-      })
+    ? {
+        ...owner,
+        appointments: await db
+          .select()
+          .from(panelAppointment)
+          .where(eq(panelAppointment.patientId, owner.id))
+          .orderBy(desc(panelAppointment.startAt)),
+        invoices: await db
+          .select()
+          .from(panelInvoice)
+          .where(eq(panelInvoice.patientId, owner.id))
+          .orderBy(desc(panelInvoice.createdAt)),
+        messages: await db
+          .select()
+          .from(panelMessage)
+          .where(eq(panelMessage.patientId, owner.id))
+          .orderBy(desc(panelMessage.createdAt)),
+        sessions: await db
+          .select()
+          .from(panelTreatmentSession)
+          .where(eq(panelTreatmentSession.patientId, owner.id))
+          .orderBy(asc(panelTreatmentSession.number)),
+        settings: await db
+          .select()
+          .from(panelSettings)
+          .where(eq(panelSettings.patientId, owner.id))
+          .get(),
+      }
     : null;
 
   // Real appointments win over the demo store whenever the visitor has a
@@ -508,11 +546,16 @@ export async function POST(request: NextRequest) {
           { status: 404 }
         );
       }
-      const result = await db.panelMessage.updateMany({
-        where: { id: action.id, patientId: owner.id },
-        data: { isRead: true },
-      });
-      if (result.count === 0) {
+      const result = await db
+        .update(panelMessage)
+        .set({ isRead: true })
+        .where(
+          and(
+            eq(panelMessage.id, action.id),
+            eq(panelMessage.patientId, owner.id)
+          )
+        );
+      if (result.rowsAffected === 0) {
         return NextResponse.json(
           { ok: false, error: "MESSAGE_NOT_FOUND" },
           { status: 404 }
@@ -536,11 +579,17 @@ export async function POST(request: NextRequest) {
           { status: 409 }
         );
       }
-      const result = await db.panelInvoice.updateMany({
-        where: { id: action.id, patientId: owner.id, status: "unpaid" },
-        data: { status: "paid", paidAt: new Date() },
-      });
-      if (result.count === 0) {
+      const result = await db
+        .update(panelInvoice)
+        .set({ status: "paid", paidAt: new Date() })
+        .where(
+          and(
+            eq(panelInvoice.id, action.id),
+            eq(panelInvoice.patientId, owner.id),
+            eq(panelInvoice.status, "unpaid")
+          )
+        );
+      if (result.rowsAffected === 0) {
         return NextResponse.json(
           { ok: false, error: "INVOICE_NOT_PAYABLE" },
           { status: 409 }
@@ -563,22 +612,24 @@ export async function POST(request: NextRequest) {
           { status: 404 }
         );
       }
-      await db.panelSettings.upsert({
-        where: { patientId: settingsOwner.id },
-        create: {
+      await db
+        .insert(panelSettings)
+        .values({
           patientId: settingsOwner.id,
           smsReminder: action.smsReminder ?? true,
           emailNotices: action.emailNotices ?? false,
-        },
-        update: {
-          ...(action.smsReminder !== undefined
-            ? { smsReminder: action.smsReminder }
-            : {}),
-          ...(action.emailNotices !== undefined
-            ? { emailNotices: action.emailNotices }
-            : {}),
-        },
-      });
+        })
+        .onConflictDoUpdate({
+          target: panelSettings.patientId,
+          set: {
+            ...(action.smsReminder !== undefined
+              ? { smsReminder: action.smsReminder }
+              : {}),
+            ...(action.emailNotices !== undefined
+              ? { emailNotices: action.emailNotices }
+              : {}),
+          },
+        });
       break;
     }
   }

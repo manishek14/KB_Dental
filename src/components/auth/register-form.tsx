@@ -24,6 +24,7 @@ import { toast } from "sonner";
 import { Link, useRouter } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import {
+  filterNationalIdInput,
   isValidIranianNationalId,
 } from "@/lib/validations/national-id";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -168,11 +169,9 @@ export function RegisterForm() {
           captchaAnswer: z
             .string()
             .trim()
-            // Owner round §11 — Diamond.Captcha renders its own code length;
-            // keep the gate loose here — the library's own Validate enforces
-            // the exact expected characters.
-            .min(3)
-            .max(8, ve("AUTH_CAPTCHA_FAILED")),
+            // Owner round §3 — EXACTLY FOUR characters (server mints a 4-char
+            // code; the register proxy and the backend both re-check).
+            .length(4, ve("AUTH_CAPTCHA_FAILED")),
         })
         .refine((values) => values.password === values.confirmPassword, {
           message: ve("AUTH_PASSWORD_MISMATCH"),
@@ -371,10 +370,10 @@ export function RegisterForm() {
 
       {step === "info" && (
         <>
-          <StepHeader
-            title={t("register.title")}
-            subtitle={t("register.subtitle")}
-          />
+          {/* Owner round §4 — the helper sentence
+              «ابتدا اطلاعات خود را وارد کنید…» was removed in fa/en/ar;
+              the step header renders the title alone. */}
+          <StepHeader title={t("register.title")} />
           <Form {...form}>
             <form onSubmit={onInfo} className="mt-6 space-y-5" noValidate>
               <FormField
@@ -464,6 +463,16 @@ export function RegisterForm() {
                           placeholder="0012345678"
                           autoComplete="off"
                           inputMode="numeric"
+                          pattern="[0-9]*"
+                          // Owner round §5 — filter WHILE TYPING: FA/AR digits
+                          // convert to Latin in place; letters, punctuation
+                          // and spaces never enter the field (the API still
+                          // re-validates with the same shared helper).
+                          onChange={(event) =>
+                            field.onChange(
+                              filterNationalIdInput(event.target.value)
+                            )
+                          }
                           maxLength={10}
                         />
                       </div>
@@ -719,7 +728,8 @@ export function RegisterForm() {
                             autoComplete="off"
                             autoCapitalize="characters"
                             spellCheck={false}
-                            maxLength={8}
+                            maxLength={4}
+                            inputMode="text"
                           />
                         </div>
                         <button
@@ -917,7 +927,7 @@ function StepHeader({
   backIcon: Icon,
 }: {
   title: string;
-  subtitle: string;
+  subtitle?: string;
   onBack?: () => void;
   backLabel?: string;
   backIcon?: typeof ArrowLeft;
@@ -939,9 +949,11 @@ function StepHeader({
       <h1 className="text-2xl font-black tracking-tight sm:text-3xl">
         {title}
       </h1>
-      <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">
-        {subtitle}
-      </p>
+      {subtitle ? (
+        <p className="mt-2 break-words text-sm leading-relaxed text-muted-foreground">
+          {subtitle}
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -39,8 +39,27 @@
  * publish fabricated demo doctors/services.
  */
 
-import { PrismaClient } from "@prisma/client";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { asc } from "drizzle-orm";
 import { readFileSync } from "node:fs";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { contentDoctor, contentService } from "../src/db/schema";
+
+// Task 0 (Prisma → Drizzle): same repo-root-anchored file URL the runtime
+// client (src/lib/db.ts) resolves.
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
+let dbUrl = process.env.DATABASE_URL || "file:./db/custom.db";
+if (dbUrl.startsWith("file:") && !path.isAbsolute(dbUrl.slice(5))) {
+  dbUrl = `file:${path.resolve(repoRoot, dbUrl.slice(5))}`;
+}
+const client = createClient({ url: dbUrl });
+const prisma = drizzle(client); // legacy name kept: "read-only legacy Prisma content" = the ContentService/ContentDoctor tables
 
 const dryRun = process.argv.includes("--dry-run");
 
@@ -76,7 +95,6 @@ if (!IDENTIFIER || !PASSWORD) {
   process.exit(1);
 }
 
-const prisma = new PrismaClient();
 
 async function orchardLogin() {
   const res = await fetch(`${ORCHARD_BASE}/api/auth/login`, {
@@ -141,8 +159,8 @@ async function main() {
 
   const linkableUserIds = await fetchLinkableUserIds(token);
 
-  const services = await prisma.contentService.findMany({ orderBy: { order: "asc" } });
-  const doctors = await prisma.contentDoctor.findMany({ orderBy: { order: "asc" } });
+  const services = await prisma.select().from(contentService).orderBy(asc(contentService.order));
+  const doctors = await prisma.select().from(contentDoctor).orderBy(asc(contentDoctor.order));
 
   console.log(`Legacy Prisma content (read-only): ${services.length} services, ${doctors.length} doctors.`);
   console.log(`Orchard content: ${existingServices.length} services, ${existingDoctors.length} doctors.`);
@@ -334,4 +352,4 @@ main()
     console.error("Migration failed:", error.message);
     process.exitCode = 1;
   })
-  .finally(() => prisma.$disconnect());
+  .finally(() => client.close());

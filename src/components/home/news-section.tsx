@@ -6,7 +6,9 @@ import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
 import { Reveal } from "@/components/home/reveal";
 import { SectionHeading } from "@/components/shared/section-heading";
+import { desc, eq } from "drizzle-orm";
 import { db, dbReadSafe } from "@/lib/db";
+import { contentArticle } from "@/db/schema";
 import { pickLocalized } from "@/lib/utils/localize";
 import { formatDate } from "@/lib/utils/format-date";
 
@@ -41,11 +43,12 @@ export async function NewsSection() {
   // (empty rows -> the localized static fallback items render below).
   const rows = await dbReadSafe(
     () =>
-      db.contentArticle.findMany({
-        where: { published: true },
-        orderBy: { publishedAt: "desc" },
-        take: 8,
-      }),
+      db
+        .select()
+        .from(contentArticle)
+        .where(eq(contentArticle.published, true))
+        .orderBy(desc(contentArticle.publishedAt))
+        .limit(8),
     []
   );
   const rankedArticles = [

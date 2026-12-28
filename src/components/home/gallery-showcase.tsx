@@ -90,9 +90,11 @@ export function GalleryShowcase({
         id: "static-3",
         title: staticItems?.[2]?.title ?? "",
         description: staticItems?.[2]?.description ?? "",
-        // Single-image sample (implant case photo) — rendered by the
-        // image-only branch below, same as store rows without a pair.
-        after: "/images/news-1.png",
+        // Single-image sample — rendered by the image-only branch below,
+        // same as store rows without a pair. §10 audit follow-up: was
+        // news-1.png (the REJECTED lobby shot); the static fallback must
+        // obey the same clinical-only rule as the seed list.
+        after: "/images/case-after-3.png",
       },
     ].filter((slide) => slide.title);
     const merged = [...items];

@@ -46,6 +46,9 @@ const MIME_BY_EXT: Record<string, string> = {
   ".gif": "image/gif",
   ".avif": "image/avif",
   ".svg": "image/svg+xml",
+  // §10 — video samples registered through the media pipeline.
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
 
 export function extensionForMime(mime: string): string | null {

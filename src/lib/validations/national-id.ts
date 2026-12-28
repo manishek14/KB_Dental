@@ -23,9 +23,26 @@ export function normalizeDigits(value: string): string {
     .replace(ARABIC_DIGITS, (d) => String(d.charCodeAt(0) - 0x0660));
 }
 
+/**
+ * Owner round §5 — typing filter for کد ملی inputs.
+ *
+ * Persian/Arabic-Indic digits convert to Latin WHILE TYPING; every other
+ * character (letters, punctuation, spaces) is dropped, capped at 10 digits.
+ * Used by the register form's onChange so the field can never CONTAIN
+ * something like "p012345678" — the API re-validates independently.
+ */
+export function filterNationalIdInput(value: string): string {
+  return normalizeDigits(value)
+    .replace(/[^0-9]/g, "")
+    .slice(0, 10);
+}
+
 /** True when the value is a checksum-valid Iranian national ID (10 digits). */
 export function isValidIranianNationalId(value: string): boolean {
-  const id = normalizeDigits(value.trim()).replace(/\D/g, "");
+  // Owner round §5 — STRICT shape: normalize FA/AR digits, then the WHOLE
+  // value must be exactly 10 Latin digits. Letters or punctuation anywhere
+  // invalidate (no silent \D stripping — "p0123456789" must NOT pass).
+  const id = normalizeDigits(value.trim());
   if (!/^\d{10}$/.test(id)) return false;
   if (/^(\d)\1{9}$/.test(id)) return false;
   const control = Number(id[9]);

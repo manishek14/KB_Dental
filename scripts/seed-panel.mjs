@@ -14,9 +14,34 @@
  *
  * Run: DEMO_SEED=true node scripts/seed-panel.mjs
  */
-import { PrismaClient } from "@prisma/client";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { eq } from "drizzle-orm";
+import {
+  panelAppointment,
+  panelInvoice,
+  panelMessage,
+  panelPatient,
+  panelSettings,
+  panelTreatmentSession,
+} from "../src/db/schema";
 
-const db = new PrismaClient();
+// Task 0 (Prisma → Drizzle): same repo-root-anchored file URL the runtime
+// client (src/lib/db.ts) resolves.
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
+let dbUrl = process.env.DATABASE_URL || "file:./db/custom.db";
+if (dbUrl.startsWith("file:") && !path.isAbsolute(dbUrl.slice(5))) {
+  dbUrl = `file:${path.resolve(repoRoot, dbUrl.slice(5))}`;
+}
+const client = createClient({ url: dbUrl });
+await client.execute("PRAGMA foreign_keys = ON");
+const db = drizzle(client);
 
 const NODE_ENV = (process.env.NODE_ENV ?? "").toLowerCase();
 const DEMO_SEED = (process.env.DEMO_SEED ?? "").toLowerCase();
@@ -57,34 +82,35 @@ async function main() {
 
   // ---- Scoped cleanup: ONLY the demo patient this script owns -------------
   // (No blanket deleteMany(): real patient rows are never touched.)
-  const previous = await db.panelPatient.findMany({
-    where: { phone: DEMO_PHONE },
-    select: { id: true, fullName: true },
-  });
+  const previous = await db
+    .select({ id: panelPatient.id, fullName: panelPatient.fullName })
+    .from(panelPatient)
+    .where(eq(panelPatient.phone, DEMO_PHONE));
 
   for (const old of previous) {
-    await db.panelAppointment.deleteMany({ where: { patientId: old.id } });
-    await db.panelInvoice.deleteMany({ where: { patientId: old.id } });
-    await db.panelMessage.deleteMany({ where: { patientId: old.id } });
-    await db.panelTreatmentSession.deleteMany({ where: { patientId: old.id } });
-    await db.panelSettings.deleteMany({ where: { patientId: old.id } });
-    await db.panelPatient.delete({ where: { id: old.id } });
+    await db.delete(panelAppointment).where(eq(panelAppointment.patientId, old.id));
+    await db.delete(panelInvoice).where(eq(panelInvoice.patientId, old.id));
+    await db.delete(panelMessage).where(eq(panelMessage.patientId, old.id));
+    await db.delete(panelTreatmentSession).where(eq(panelTreatmentSession.patientId, old.id));
+    await db.delete(panelSettings).where(eq(panelSettings.patientId, old.id));
+    await db.delete(panelPatient).where(eq(panelPatient.id, old.id));
     console.log(`[seed-panel] removed previous demo rows of "${old.fullName}" (${DEMO_PHONE})`);
   }
 
-  const patient = await db.panelPatient.create({
-    data: {
+  const [patient] = await db
+    .insert(panelPatient)
+    .values({
       fullName: "سارا محمدی",
       phone: DEMO_PHONE,
       email: "sara.mohammadi@example.com",
       nationalId: "0061234567",
       birthDate: "1372/04/15",
       loyaltyPoints: 320,
-    },
-  });
+    })
+    .returning()
+    .all();
 
-  await db.panelAppointment.createMany({
-    data: [
+  await db.insert(panelAppointment).values([
       {
         patientId: patient.id,
         code: "BAN-24181",
@@ -135,11 +161,9 @@ async function main() {
         price: 3_900_000,
         status: "cancelled",
       },
-    ],
-  });
+  ]);
 
-  await db.panelInvoice.createMany({
-    data: [
+  await db.insert(panelInvoice).values([
       {
         patientId: patient.id,
         code: "INV-1404-118",
@@ -164,11 +188,9 @@ async function main() {
         paidAt: at(-6, 18, 5),
         status: "paid",
       },
-    ],
-  });
+  ]);
 
-  await db.panelMessage.createMany({
-    data: [
+  await db.insert(panelMessage).values([
       {
         patientId: patient.id,
         subject: "تأیید نوبت هفته آینده",
@@ -190,12 +212,10 @@ async function main() {
         body: "فاکتور «قسط سوم ارتودنسی نامرئی» طی روزهای آینده سرسید می‌شود. برای سهولت، می‌توانید پرداخت را به‌صورت آنلاین از بخش «پرداخت‌ها و فاکتورها» در پنل کاربری انجام دهید.",
         isRead: true,
       },
-    ],
-  });
+  ]);
 
   const planTitle = "ارتودنسی نامرئی (اینویزیلاین)";
-  await db.panelTreatmentSession.createMany({
-    data: [
+  await db.insert(panelTreatmentSession).values([
       {
         patientId: patient.id,
         planTitle,
@@ -243,17 +263,14 @@ async function main() {
         title: "پایان مرحله فعال و تحویل ریتینر",
         status: "planned",
       },
-    ],
-  });
+  ]);
 
-  await db.panelSettings.create({
-    data: {
+  await db.insert(panelSettings).values({
       patientId: patient.id,
       smsReminder: true,
       emailNotices: false,
       darkMode: true,
-    },
-  });
+    });
 
   console.log(`[seed-panel] COMPLETE for demo patient: ${patient.fullName} (${DEMO_PHONE})`);
 }
@@ -263,4 +280,4 @@ main()
     console.error("[seed-panel] FAILED:", err.message);
     process.exit(1);
   })
-  .finally(() => db.$disconnect());
+  .finally(() => client.close());

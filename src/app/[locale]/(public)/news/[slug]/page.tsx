@@ -4,7 +4,9 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
+import { and, desc, eq, ne } from "drizzle-orm";
 import { db, dbReadSafe } from "@/lib/db";
+import { contentArticle } from "@/db/schema";
 import { formatDate } from "@/lib/utils/format-date";
 import { pickLocalized } from "@/lib/utils/localize";
 import { CtaBand } from "@/components/pages/cta-band";
@@ -30,9 +32,11 @@ export default async function NewsDetailPage({
   // a failed read resolves to null and the existing notFound() path renders.
   const article = await dbReadSafe(
     () =>
-      db.contentArticle.findUnique({
-        where: { slug },
-      }),
+      db
+        .select()
+        .from(contentArticle)
+        .where(eq(contentArticle.slug, slug))
+        .get(),
     null
   );
 
@@ -66,11 +70,17 @@ export default async function NewsDetailPage({
   const related = (
     await dbReadSafe(
       () =>
-        db.contentArticle.findMany({
-          where: { published: true, id: { not: article.id } },
-          orderBy: { publishedAt: "desc" },
-          take: 3,
-        }),
+        db
+          .select()
+          .from(contentArticle)
+          .where(
+            and(
+              eq(contentArticle.published, true),
+              ne(contentArticle.id, article.id)
+            )
+          )
+          .orderBy(desc(contentArticle.publishedAt))
+          .limit(3),
       []
     )
   ).map((item) => ({

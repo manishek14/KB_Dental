@@ -35,10 +35,16 @@ import gregorian_en from "react-date-object/locales/gregorian_en";
 export const BOOKING_BLOCKED_WEEKDAY = 5;
 
 /**
- * Jalali years whose solar-fixed holidays are included (1404 = 2025/26).
- * Exported so the maintained-dataset layer (holiday-source.ts) fetches the
- * exact same year window it must merge over.
+ * Owner round §9 — the FIXED 3-year hardcap is gone. Solar-fixed holidays
+ * are month/day pairs identical EVERY Jalali year, so the engine now
+ * materializes them across a wide 1400–1460 window (61 years ≈ 670 entries,
+ * trivially cheap) and exposes exact per-year helpers — the booking calendar
+ * can never "run out" of covered years again. JALALI_YEARS stays only as the
+ * DEFAULT year list for the maintained-dataset fetcher (holiday-source.ts),
+ * which now takes explicit requested years.
  */
+export const SOLAR_YEAR_MIN = 1400;
+export const SOLAR_YEAR_MAX = 1460;
 export const JALALI_YEARS = [1404, 1405, 1406] as const;
 
 /** Solar-fixed holidays, identical every Jalali year. */
@@ -87,9 +93,17 @@ const LUNAR_HOLIDAYS: { month: number; day: number; name: string }[] = [
   { month: 12, day: 18, name: "عید غدیر" },
 ];
 
-/** Gregorian window the lunar holidays are materialised into. */
+/**
+ * Gregorian window the lunar holidays are materialised into. Owner round §9:
+ * widened to 2035-12-31 (≈11 years of Umm al-Qura walks, still deterministic
+ * and offline) — YEARS BEYOND THE WINDOW get NO lunar cells at all rather
+ * than fabricated ones (observable via /api/holidays coverage metadata and
+ * the maintained-dataset layer, which remains the source of truth for exact
+ * official dates).
+ */
 const LUNAR_WINDOW_START = "2025-01-01";
-const LUNAR_WINDOW_END = "2027-12-31";
+const LUNAR_WINDOW_END = "2035-12-31";
+export const LUNAR_COVERAGE = { start: LUNAR_WINDOW_START, end: LUNAR_WINDOW_END } as const;
 
 /**
  * Owner escape hatch: exact ISO overrides for holidays the lunar computation
@@ -229,8 +243,9 @@ export { addDaysIso };
 function buildHolidayMap(): Map<string, string> {
   const map = new Map<string, string>();
 
-  // Solar-fixed, per configured Jalali year.
-  for (const jy of JALALI_YEARS) {
+  // Solar-fixed — owner round §9: EVERY year in the wide window, not just
+  // the old 3-year hardcap.
+  for (let jy = SOLAR_YEAR_MIN; jy <= SOLAR_YEAR_MAX; jy++) {
     for (const holiday of SOLAR_FIXED) {
       map.set(jalaliToIso(jy, holiday.month, holiday.day), holiday.name);
     }

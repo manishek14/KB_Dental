@@ -23,6 +23,7 @@ export async function GET() {
   const { status, data } = await orchardFetch<{
     refId?: string;
     image?: string;
+    codeLength?: number;
   }>("/auth/captcha/new");
 
   if (status !== 200 || !data?.refId || !data?.image) {
@@ -33,7 +34,15 @@ export async function GET() {
   }
 
   return NextResponse.json(
-    { ok: true, data: { refId: data.refId, image: data.image } },
+    {
+      ok: true,
+      data: {
+        refId: data.refId,
+        image: data.image,
+        // Owner round §3 — challenge LENGTH metadata (never the code).
+        codeLength: typeof data.codeLength === "number" ? data.codeLength : 4,
+      },
+    },
     { headers: { "cache-control": "no-store" } }
   );
 }

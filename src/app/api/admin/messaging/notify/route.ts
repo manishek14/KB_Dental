@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { guardAdminApi } from "@/lib/auth/admin-guard";
-import { resolveRecipients, sendNotifications } from "@/lib/admin/messaging";
+import { resolveRecipientsDetailed, sendNotifications } from "@/lib/admin/messaging";
 
 export const dynamic = "force-dynamic";
 
@@ -34,18 +34,53 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const recipients = await resolveRecipients(parsed.data.userIds);
-  if (recipients.length === 0) {
-    return NextResponse.json(
-      { ok: false, error: "MESSAGING_NO_RECIPIENTS" },
-      { status: 400 },
-    );
-  }
+  // Owner round §1 — the intended set is the POSTED set: every selected id
+  // resolves to a delivery, a failure (with reason), or an explicit
+  // "unresolved" skip. Nothing disappears silently.
+  const intended = parsed.data.userIds.length;
+  const { recipients, unresolved } = await resolveRecipientsDetailed(
+    parsed.data.userIds,
+  );
 
   const result = await sendNotifications(
     recipients,
     parsed.data.subject,
     parsed.data.body,
   );
-  return NextResponse.json({ ok: true, data: result });
+
+  const skipped = unresolved.map((userId) => ({
+    userId,
+    reason: "USER_NOT_RESOLVED",
+  }));
+  const status =
+    result.delivered === intended
+      ? "full"
+      : result.delivered > 0
+        ? "partial"
+        : "failed";
+
+  // Owner round §1 — NEVER report overall success with zero deliveries:
+  // delivered=0 -> 502 + ok:false; a partial send is 200 but status
+  // "partial" (the UI renders partial as partial, not as success).
+  const payload = {
+    status,
+    intended,
+    delivered: result.delivered,
+    failedCount: result.failed.length,
+    skippedCount: skipped.length,
+    failed: result.failed,
+    skipped,
+  };
+  if (result.delivered === 0) {
+    console.error("[notify] zero deliveries", {
+      intended,
+      failedCount: result.failed.length,
+      skippedCount: skipped.length,
+    });
+    return NextResponse.json(
+      { ok: false, error: "MESSAGING_NOT_DELIVERED", data: payload },
+      { status: 502 },
+    );
+  }
+  return NextResponse.json({ ok: true, data: payload });
 }

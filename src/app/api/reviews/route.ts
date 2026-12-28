@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { patientReview, reviewTokenUse } from "@/db/schema";
 import {
   findCompletedVisitForPhone,
   getStaffAppointment,
@@ -84,10 +84,12 @@ function tooManyRequests(retryAfterSeconds: number): NextResponse {
  *  production. Returns the first Completed appointment for the phone. */
 async function latestCompletedAppointment(
   phone: string
-): Promise<{ appointmentId: string } | null | "unreachable"> {
+): Promise<{ appointmentId: string } | null | "unreachable" | "auth"> {
   const visit = await findCompletedVisitForPhone(phone);
   if (visit.ok) return { appointmentId: visit.appointmentId };
-  return visit.reason === "unreachable" ? "unreachable" : null;
+  // Owner round §7 — auth failure and downtime are DIFFERENT answers:
+  // neither may read as "no completed visit".
+  return visit.reason === "auth" ? "auth" : "unreachable";
 }
 
 export async function POST(request: Request) {
@@ -134,29 +136,36 @@ export async function POST(request: Request) {
       // §4: the server NEVER trusts a client eligibility claim.
       const qualifying = await latestCompletedAppointment(phone);
       if (qualifying === "unreachable") {
-        // Backend outage must not read as "no completed visit".
+        // Backend OUTAGE must not read as "no completed visit" (502).
         return NextResponse.json(
           { ok: false, error: "REVIEW_BACKEND_UNAVAILABLE" },
           { status: 502 }
         );
       }
+      if (qualifying === "auth") {
+        // Owner round §7 — service-account AUTH failure is its own answer;
+        // it must differ from both outage and "no history".
+        return NextResponse.json(
+          { ok: false, error: "REVIEW_BACKEND_AUTH" },
+          { status: 502 }
+        );
+      }
       if (!qualifying) {
+        // No completed visit on record -> NOT eligible (403).
         return NextResponse.json(
           { ok: false, error: "REVIEW_NOT_ELIGIBLE" },
           { status: 403 }
         );
       }
 
-      await db.patientReview.create({
-        data: {
-          phone,
-          patientName,
-          rating,
-          comment,
-          status: "pending",
-          source: "self",
-          appointmentId: qualifying.appointmentId,
-        },
+      await db.insert(patientReview).values({
+        phone,
+        patientName,
+        rating,
+        comment,
+        status: "pending",
+        source: "self",
+        appointmentId: qualifying.appointmentId,
       });
 
       return NextResponse.json({ ok: true });
@@ -222,17 +231,23 @@ export async function POST(request: Request) {
       );
     }
 
-    // SINGLE-USE: the sha256 of the raw token is the unique key. A P2002 on
-    // this insert means the link was already consumed -> 409. Raw tokens are
-    // never stored; the hash alone cannot mint or replay a link.
-    await db.reviewTokenUse.create({
-      data: { tokenHash: sha256Hex(token), appointmentId },
+    // SINGLE-USE: the sha256 of the raw token is the unique key. A UNIQUE
+    // constraint violation on this insert means the link was already
+    // consumed -> 409. Raw tokens are never stored; the hash alone cannot
+    // mint or replay a link.
+    await db.insert(reviewTokenUse).values({
+      tokenHash: sha256Hex(token),
+      appointmentId,
     });
   } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
+    // Drizzle wraps driver errors (DrizzleQueryError.cause); libsql surfaces
+    // unique violations as SQLITE_CONSTRAINT with a UNIQUE message.
+    const causeMessage = String(
+      (error as { cause?: { message?: unknown } })?.cause?.message ??
+        (error as { message?: unknown })?.message ??
+        ""
+    );
+    if (causeMessage.includes("UNIQUE constraint failed")) {
       return NextResponse.json(
         { ok: false, error: "REVIEW_TOKEN_ALREADY_USED" },
         { status: 409 }
@@ -249,16 +264,14 @@ export async function POST(request: Request) {
 
     // §4: the reviewer phone comes from the SIGNED payload — the client
     // never supplies it in token mode.
-    await db.patientReview.create({
-      data: {
-        phone,
-        patientName,
-        rating,
-        comment,
-        status: "pending",
-        source: "token",
-        appointmentId,
-      },
+    await db.insert(patientReview).values({
+      phone,
+      patientName,
+      rating,
+      comment,
+      status: "pending",
+      source: "token",
+      appointmentId,
     });
 
     return NextResponse.json({ ok: true });

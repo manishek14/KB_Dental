@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { eq } from "drizzle-orm";
 import { db, dbReadSafe } from "@/lib/db";
+import { reviewTokenUse } from "@/db/schema";
 import { sha256Hex, verifyReviewToken } from "@/lib/review-token";
 import { getStaffAppointment } from "@/lib/api/staff-appointments";
 import { ReviewForm } from "@/components/pages/review-form";
@@ -55,10 +57,11 @@ export default async function ReviewTokenPage({
   // never worse than the plain error path, never breaks the layout.
   const consumed = await dbReadSafe(
     () =>
-      db.reviewTokenUse.findUnique({
-        where: { tokenHash: sha256Hex(token) },
-        select: { id: true },
-      }),
+      db
+        .select({ id: reviewTokenUse.id })
+        .from(reviewTokenUse)
+        .where(eq(reviewTokenUse.tokenHash, sha256Hex(token)))
+        .get(),
     null
   );
   if (consumed) {

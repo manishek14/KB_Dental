@@ -16,13 +16,13 @@
 corepack enable          # یک‌بار: فعال‌سازی نسخه pnpm مهارشده در package.json
 pnpm install             # نصب وابستگی‌ها (lockfile قفل‌شده؛ ساخت خودکار Prisma Client)
 copy .env.example .env   # سپس مقادیر مستند‌شده در آن را پر کنید
-pnpm run db:push         # ساخت/به‌روزرسانی دیتابیس SQLite (Prisma)
+node scripts/db-migrate.mjs  # اعمال مایگریشن‌های Drizzle (فقط افزایشی)
 pnpm run dev             # اجرای سرور توسعه روی http://localhost:3000
 pnpm run lint            # ESLint
 ```
 
 فایل دیتابیس SQLite در مسیر `db/custom.db` قرار دارد (محتوای نمونه seed شده؛
-خود فایل در git-ignore است و در اولین `db:push` ساخته می‌شود).
+خود فایل در git-ignore است و در اولین اجرای مایگریشن ساخته می‌شود).
 `DATABASE_URL` از متغیرهای محیطی خوانده می‌شود؛ `.env.example` تک‌تک متغیرهای
 لازم را مستند می‌کند.
 
@@ -178,9 +178,10 @@ docker compose up --build
   اولین راه‌اندازی خودکار (AutoSetup) از متغیر محیطی
   `OrchardCore__OrchardCore_AutoSetup__Tenants__0__AdminPassword` خوانده می‌شود
   (نمونه در `.env.example`)؛ هیچ گذرواژه‌ای در این مخزن هاردکد نشده است.
-- داده‌ها در والیوم‌های نام‌دار `web-db` (SQLite با Prisma) و `orchard-data`
-  (`App_Data` در Orchard) ذخیره می‌شوند؛ اسکریپت ورود سرویس وب در هر بار اجرا
-  `prisma db push` را می‌زند تا اسکیما همیشه همگام باشد.
+- داده‌ها در والیوم‌های نام‌دار `web-db` (SQLite) و `orchard-data`
+  (`App_Data` در Orchard) ذخیره می‌شوند؛ ورود سرویس وب از هوک مایگریشن Drizzle
+  (`src/instrumentation.ts`) می‌گذرد که فقط مایگریشن‌های در انتظارِ افزایشی را
+  اعمال می‌کند — بدون بازسازی هر بوت.
 - فایل‌های حساس/اجرایی (`.env`، `db/*.db`، `.dotnet`، `backend/publish-*`،
   `download/`، `upload/`، `tool-results/`) در گیت نادیده گرفته شده و از کانتکست
   بیلد داکر خارج‌اند؛ در صورت نیاز `.env.example` را به `.env` کپی کنید.

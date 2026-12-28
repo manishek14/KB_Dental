@@ -15,9 +15,34 @@
  *
  * Run: DEMO_SEED=true node scripts/seed-content.mjs
  */
-import { PrismaClient } from "@prisma/client";
+import path from "node:path";
+import process from "node:process";
+import { fileURLToPath } from "node:url";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
+import { and, count, eq } from "drizzle-orm";
+import {
+  contentArticle,
+  contentDoctor,
+  contentGallery,
+  contentService,
+  contactMessage,
+  heroSlide,
+} from "../src/db/schema";
 
-const db = new PrismaClient();
+// Task 0 (Prisma → Drizzle): same repo-root-anchored file URL the runtime
+// client (src/lib/db.ts) resolves.
+const repoRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  ".."
+);
+let dbUrl = process.env.DATABASE_URL || "file:./db/custom.db";
+if (dbUrl.startsWith("file:") && !path.isAbsolute(dbUrl.slice(5))) {
+  dbUrl = `file:${path.resolve(repoRoot, dbUrl.slice(5))}`;
+}
+const client = createClient({ url: dbUrl });
+await client.execute("PRAGMA foreign_keys = ON");
+const db = drizzle(client);
 
 /* ------------------------------------------------------------------ */
 /* Types                                                               */
@@ -418,7 +443,10 @@ const gallery = [
     descEn: "A zirconia crown on a root-treated tooth and a three-unit fixed bridge; fabricated in the clinic's in-house laboratory.",
     descAr: "تاج زركونيا على سنّ خضع لعلاج الجذر وجسر ثابت من ثلاث وحدات؛ صُنع الترميم في مختبر العيادة الداخلي.",
     categoryKey: "restorative",
-    image: "/images/news-3.png",
+    // §10 audit follow-up — the previous cover (news-3.png) was a rejected
+    // pediatric stock scene with foreign text, not a clinical close-up. The
+    // corrected cover is the generated clinical crown close-up below.
+    image: "/images/case-after-3.png",
     order: 3,
   },
 ];
@@ -435,16 +463,27 @@ const retiredStockGallerySamples = [
   { titleEn: "Whitening & Smile Redesign", image: "/images/hero-2.png" },
   { titleEn: "Single-Tooth Implant in the Anterior Zone", image: "/images/news-1.png" },
   { titleEn: "Full-Arch Implant Reconstruction", image: "/images/news-2.png" },
+  // §10 audit follow-up — the zirconia row shipped with a rejected
+  // pediatric stock cover (news-3.png); retire the unedited pair so the
+  // corrected clinical cover (case-after-3.png) replaces it on re-seed.
+  { titleEn: "Zirconia Crown & Fixed Prosthesis", image: "/images/news-3.png" },
 ];
 
 async function retireStockGallerySamples() {
   let removed = 0;
   for (const retired of retiredStockGallerySamples) {
-    const existing = await db.contentGallery.findFirst({
-      where: { titleEn: retired.titleEn, image: retired.image },
-    });
+    const existing = await db
+      .select({ id: contentGallery.id })
+      .from(contentGallery)
+      .where(
+        and(
+          eq(contentGallery.titleEn, retired.titleEn),
+          eq(contentGallery.image, retired.image)
+        )
+      )
+      .get();
     if (!existing) continue;
-    await db.contentGallery.delete({ where: { id: existing.id } });
+    await db.delete(contentGallery).where(eq(contentGallery.id, existing.id));
     removed++;
   }
   return removed;
@@ -461,34 +500,53 @@ async function retireStockGallerySamples() {
  * production content can never be overwritten.
  */
 async function ensureService(seed) {
-  const existing = await db.contentService.findUnique({ where: { slug: seed.slug } });
+  const existing = await db
+    .select({ id: contentService.id })
+    .from(contentService)
+    .where(eq(contentService.slug, seed.slug))
+    .get();
   if (existing) return "skipped";
-  await db.contentService.create({ data: { ...seed, published: true } });
+  await db.insert(contentService).values({ ...seed, published: true });
   return "created";
 }
 
 async function ensureDoctor(seed) {
-  const existing = await db.contentDoctor.findUnique({ where: { slug: seed.slug } });
+  const existing = await db
+    .select({ id: contentDoctor.id })
+    .from(contentDoctor)
+    .where(eq(contentDoctor.slug, seed.slug))
+    .get();
   if (existing) return "skipped";
-  await db.contentDoctor.create({ data: { ...seed, published: true } });
+  await db.insert(contentDoctor).values({ ...seed, published: true });
   return "created";
 }
 
 async function ensureArticle(seed) {
-  const existing = await db.contentArticle.findUnique({ where: { slug: seed.slug } });
+  const existing = await db
+    .select({ id: contentArticle.id })
+    .from(contentArticle)
+    .where(eq(contentArticle.slug, seed.slug))
+    .get();
   if (existing) return "skipped";
-  await db.contentArticle.create({ data: { ...seed, published: true } });
+  await db.insert(contentArticle).values({ ...seed, published: true });
   return "created";
 }
 
 async function ensureGalleryItem(seed) {
   // ContentGallery has no unique constraint; the (titleEn, categoryKey) pair
   // is the stable natural key used for idempotency.
-  const existing = await db.contentGallery.findFirst({
-    where: { titleEn: seed.titleEn, categoryKey: seed.categoryKey },
-  });
+  const existing = await db
+    .select({ id: contentGallery.id })
+    .from(contentGallery)
+    .where(
+      and(
+        eq(contentGallery.titleEn, seed.titleEn),
+        eq(contentGallery.categoryKey, seed.categoryKey)
+      )
+    )
+    .get();
   if (existing) return "skipped";
-  await db.contentGallery.create({ data: { ...seed, published: true } });
+  await db.insert(contentGallery).values({ ...seed, published: true });
   return "created";
 }
 
@@ -514,10 +572,62 @@ function requireDemoSeedAllowed() {
   }
 }
 
+const HERO_SEED = [
+  {
+    image: "/images/hero-1.png",
+    titleStartFa: "لبخندی درخشان،",
+    titleHighlightFa: "اعتمادی ماندگار",
+    subtitleFa: "در کلینیک بنفشه، سلامت و زیبایی دندان‌های شما را با جدیدترین تجهیزات، مواد درجه یک و متخصصان باتجربه به سرانجام می‌رسانیم. نوبت خود را در چند ثانیه رزرو کنید.",
+    titleStartEn: "A radiant smile,",
+    titleHighlightEn: "lasting confidence",
+    subtitleEn: "At Banafsheh Clinic we restore the health and beauty of your teeth with state-of-the-art equipment, premium materials and experienced specialists. Book your appointment in seconds.",
+    titleStartAr: "ابتسامة مشرقة،",
+    titleHighlightAr: "ثقة دائمة",
+    subtitleAr: "في عيادة بنفشه نعيد لأسنانك صحتها وجمالها بأحدث الأجهزة وأجود المواد وكوادر متخصصة بخبرة طويلة. احجز موعدك في ثوانٍ معدودة.",
+  },
+  {
+    image: "/images/hero-2.png",
+    titleStartFa: "ایمپلنت دندان با",
+    titleHighlightFa: "استاندارد جهانی",
+    subtitleFa: "جایگزینی دائمی و طبیعی دندان‌های از دست‌رفته با سیستم‌های ایمپلنت معتبر، جراحی دقیق و کم‌تهاجم و پشتیبانی کامل پس از درمان.",
+    titleStartEn: "Dental implants with",
+    titleHighlightEn: "world-class standards",
+    subtitleEn: "A permanent, natural replacement for missing teeth using trusted implant systems, precise minimally invasive surgery and complete after-treatment support.",
+    titleStartAr: "زراعة الأسنان",
+    titleHighlightAr: "بمعايير عالمية",
+    subtitleAr: "بديل دائم وطبيعي للأسنان المفقودة بأنظمة زراعة موثوقة وجراحة دقيقة قليلة التوغل ورعاية كاملة بعد العلاج.",
+  },
+  {
+    image: "/images/hero-3.png",
+    titleStartFa: "ارتودنسی مدرن برای",
+    titleHighlightFa: "لبخندی متقارن",
+    subtitleFa: "اصلاح ناهنجاری فک و ردیف‌سازی دندان‌ها با جدیدترین روش‌های ثابت و نامرئی، تحت نظر متخصصان با سال‌ها تجربه.",
+    titleStartEn: "Modern orthodontics for a",
+    titleHighlightEn: "harmonious smile",
+    subtitleEn: "Correcting jaw irregularities and aligning teeth with the latest fixed and invisible techniques, supervised by highly experienced specialists.",
+    titleStartAr: "تقويم حديث من أجل",
+    titleHighlightAr: "ابتسامة متناسقة",
+    subtitleAr: "تصحيح تشوهات الفك واصطفاف الأسنان بأحدث التقنيات الثابتة وغير المرئية بإشراف متخصصين ذوي خبرة طويلة.",
+  }
+];
+
+async function ensureHeroSlide(seed) {
+  const existing = await db
+    .select({ id: heroSlide.id })
+    .from(heroSlide)
+    .where(and(eq(heroSlide.image, seed.image), eq(heroSlide.titleStartFa, seed.titleStartFa)))
+    .get();
+  if (existing) return "skipped";
+  await db.insert(heroSlide).values(seed);
+  return "created";
+}
+
 async function main() {
   requireDemoSeedAllowed();
 
-  const contactInboxBefore = await db.contactMessage.count();
+  const contactInboxBefore = (
+    await db.select({ value: count() }).from(contactMessage)
+  )[0].value;
 
   let created = { service: 0, doctor: 0, article: 0, gallery: 0 };
   let skipped = { service: 0, doctor: 0, article: 0, gallery: 0 };
@@ -542,6 +652,15 @@ async function main() {
   // Owner round §10 — retire the rejected lobby/stock portfolio rows.
   const retiredGallery = await retireStockGallerySamples();
 
+  // Owner round §8 — Hero Slider CMS: seed the 3 existing slides (idempotent
+  // ensure-exists) so the admin manager starts from today's content.
+  let heroCreated = 0;
+  let heroSkipped = 0;
+  for (const [index, seed] of HERO_SEED.entries()) {
+    if ((await ensureHeroSlide({ ...seed, sort: index })) === "created") heroCreated++;
+    else heroSkipped++;
+  }
+
   console.log("Demo content seed complete (ensure-exists, nothing overwritten):");
   console.log(
     `  ContentService: ${created.service} created, ${skipped.service} already present`
@@ -561,6 +680,9 @@ async function main() {
     );
   }
   console.log(
+    `  HeroSlide: ${heroCreated} created, ${heroSkipped} already present`
+  );
+  console.log(
     `  ContactMessage: untouched (${contactInboxBefore} existing rows preserved)`
   );
 }
@@ -570,4 +692,4 @@ main()
     console.error(err);
     process.exit(1);
   })
-  .finally(() => db.$disconnect());
+  .finally(() => client.close());

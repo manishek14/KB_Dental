@@ -15,15 +15,15 @@ want to run the Orchard Core backend.
 
 ```bash
 corepack enable          # one-time: activates the pnpm version pinned in package.json
-pnpm install             # install dependencies (frozen lockfile; generates the Prisma client)
+pnpm install             # install dependencies (frozen lockfile)
 copy .env.example .env   # then fill in the values documented inside it
-pnpm run db:push         # create/update the SQLite database (Prisma)
+node scripts/db-migrate.mjs  # apply pending Drizzle migrations (additive only)
 pnpm run dev             # start the dev server on http://localhost:3000
 pnpm run lint            # ESLint
 ```
 
 The SQLite database file lives at `db/custom.db` (seeded demo content included;
-the file itself is git-ignored and created on the first `db:push`).
+the file itself is git-ignored and created on the first migration run).
 `DATABASE_URL` is resolved from the environment; `.env.example` documents every
 required variable.
 
@@ -190,9 +190,10 @@ docker compose up --build
   comes from the environment on first AutoSetup (`OrchardCore__OrchardCore_…
   Tenants__0__AdminPassword`; see `.env.example`). It is never hard-coded in
   this repository.
-- Data persists in the `web-db` (Prisma SQLite) and `orchard-data` (Orchard
-  `App_Data`) named volumes; the web entrypoint runs `prisma db push` on every
-  boot so the schema stays in sync.
+- Data persists in the `web-db` (SQLite) and `orchard-data` (Orchard
+  `App_Data`) named volumes; the web entrypoint boots through the Drizzle
+  migration hook (`src/instrumentation.ts`) which applies only PENDING,
+  additive migrations — no recreate-on-boot.
 - Sensitive/runtime files (`.env`, `db/*.db`, `.dotnet`, `backend/publish-*`,
   `download/`, `upload/`, `tool-results/`) are git-ignored and excluded from
   the Docker build contexts; copy `.env.example` to `.env` locally when needed.

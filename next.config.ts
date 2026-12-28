@@ -5,6 +5,9 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Task 0 (Prisma → Drizzle): @libsql/client carries a native .node binding
+  // that must stay a runtime require (never bundled by Turbopack/webpack).
+  serverExternalPackages: ["@libsql/client"],
   // irani-calendar v1.0.2 ships its stylesheet as
   // `src/JalaliDatePicker.js.css` while the component internally imports
   // `./JalaliDatePicker.css` (the docs' path). Alias the broken internal

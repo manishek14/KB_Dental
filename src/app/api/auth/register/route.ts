@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   mapOrchardStatusError,
   orchardFetch,
 } from "@/lib/api/orchard-server";
 import { normalizePhone } from "@/lib/auth/phone";
 import { db } from "@/lib/db";
+import { panelPatient } from "@/db/schema";
 import {
   isValidIranianNationalId,
   normalizeDigits,
@@ -52,7 +54,14 @@ const registerSchema = z
     // created. The answer is consumed on success — one challenge, one
     // registration attempt.
     captchaRefId: z.string().min(5).max(256),
-    captchaAnswer: z.string().trim().min(3).max(8),
+    // Owner round §3 — EXACTLY FOUR characters: the Orchard backend mints a
+    // 4-char Diamond.Captcha code (ambiguous glyphs O/0/I/1/l removed) and
+    // Validate compares the retyped answer literally; this 4-char shape rule
+    // keeps wrong-length answers from ever reaching the backend.
+    captchaAnswer: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z0-9]{4}$/, "AUTH_CAPTCHA_SHAPE"),
     locale: z.enum(["fa", "en", "ar"]).default("fa"),
   })
   .strict();
@@ -133,25 +142,28 @@ export async function POST(request: Request) {
   // because the store is unavailable; the panel's phone-claim backfill
   // attaches the row to the Orchard account on first authenticated visit.
   try {
-    const existing = await db.panelPatient.findFirst({
-      where: { phone, orchardUserId: null },
-      select: { id: true },
-    });
+    const existing = await db
+      .select({ id: panelPatient.id })
+      .from(panelPatient)
+      .where(and(eq(panelPatient.phone, phone), isNull(panelPatient.orchardUserId)))
+      .get();
     if (existing) {
-      await db.panelPatient.update({
-        where: { id: existing.id },
-        data: { nationalId, fullName, ...(email ? { email } : {}) },
-      });
-    } else {
-      await db.panelPatient.create({
-        data: {
-          fullName,
-          phone,
-          email: email ?? "",
+      await db
+        .update(panelPatient)
+        .set({
           nationalId,
-          // clinic-managed extras start empty; the panel profile shows them
-          birthDate: "",
-        },
+          fullName,
+          ...(email ? { email } : {}),
+        })
+        .where(eq(panelPatient.id, existing.id));
+    } else {
+      await db.insert(panelPatient).values({
+        fullName,
+        phone,
+        email: email ?? "",
+        nationalId,
+        // clinic-managed extras start empty; the panel profile shows them
+        birthDate: "",
       });
     }
   } catch (persistError) {

@@ -179,7 +179,32 @@ export function AppointmentForm() {
         holidays: Record<string, string>;
         source: string;
         fetchedAt: string | null;
+        coverage?: { solarYears?: string; lunarWindow?: string[] };
       }>("/api/holidays"),
+    staleTime: 30 * 60_000,
+    retry: 1,
+  });
+
+  // Owner round §9 — LAZY per-month scope: the calendar reports its visible
+  // (Jalali year, month); each month fetches /api/holidays?year&month
+  // (react-query caches by year/month) so far-future years are covered even
+  // beyond the engine's solar window — missing dataset years degrade
+  // honestly (coverage metadata) and never fabricate lunar closures.
+  const [visibleMonth, setVisibleMonth] = useState<{
+    jy: number;
+    jm: number;
+  } | null>(null);
+  const monthHolidaysQuery = useQuery({
+    queryKey: ["booking-holidays-month", visibleMonth?.jy, visibleMonth?.jm],
+    queryFn: () =>
+      getJson<{
+        holidays: Record<string, string>;
+        source: string;
+        coverage?: { solarYears?: string; lunarWindow?: string[] };
+      }>(
+        `/api/holidays?year=${visibleMonth!.jy}&month=${visibleMonth!.jm}`,
+      ),
+    enabled: Boolean(visibleMonth),
     staleTime: 30 * 60_000,
     retry: 1,
   });
@@ -602,6 +627,9 @@ export function AppointmentForm() {
                         minDateIso={todayIso}
                         aria-label={t("date")}
                         mode="booking"
+                        onVisibleMonthChange={(jy, jm) =>
+                          setVisibleMonth({ jy, jm })
+                        }
                         isBlockedIso={isBlockedDay}
                         getBlockedMessage={(iso) => {
                           const holiday = closedDayName(iso);

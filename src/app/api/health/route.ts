@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { db } from "@/lib/db";
+import { rawClient } from "@/lib/db";
 import { ORCHARD_BASE, orchardFetch } from "@/lib/api/orchard-server";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export async function GET() {
 
   // Database (content path) — cheapest possible round-trip.
   try {
-    await db.$queryRaw`SELECT 1`;
+    await rawClient().execute("SELECT 1");
     checks.database = { ok: true, detail: "sqlite reachable" };
   } catch (error) {
     checks.database = {

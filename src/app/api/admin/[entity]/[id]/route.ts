@@ -31,10 +31,10 @@ export async function PATCH(request: Request, ctx: Ctx) {
   }
 
   try {
-    const updated = await config.delegate.update({
-      where: { id },
-      data: parsed.data,
-    });
+    const updated = await config.handlers.update(
+      id,
+      parsed.data as Record<string, unknown>
+    );
     return NextResponse.json(updated);
   } catch (error) {
     console.error(`[admin] update "${entity}/${id}" failed`, error);
@@ -54,7 +54,7 @@ export async function DELETE(_request: Request, ctx: Ctx) {
   }
 
   try {
-    await config.delegate.delete({ where: { id } });
+    await config.handlers.delete(id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error(`[admin] delete "${entity}/${id}" failed`, error);

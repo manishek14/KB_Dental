@@ -12,9 +12,11 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { getLocale, getTranslations, setRequestLocale } from "next-intl/server";
+import { desc, eq } from "drizzle-orm";
 import { Link } from "@/i18n/navigation";
 import { getDirection } from "@/i18n/routing";
 import { db } from "@/lib/db";
+import { contactMessage, contentArticle, contentGallery } from "@/db/schema";
 import {
   getOrchardAdminDoctors,
   getOrchardAdminServices,
@@ -59,16 +61,17 @@ export default async function AdminDashboardPage({
     orchardDoctors,
     orchard,
   ] = await Promise.all([
-    db.contentArticle.count(),
-    db.contentGallery.count(),
-    db.contactMessage.count(),
-    db.contactMessage.count({ where: { isRead: false } }),
-    db.contentArticle.count({ where: { published: true } }),
-    db.contentGallery.count({ where: { published: true } }),
-    db.contactMessage.findMany({
-      orderBy: { createdAt: "desc" },
-      take: 4,
-    }),
+    db.$count(contentArticle),
+    db.$count(contentGallery),
+    db.$count(contactMessage),
+    db.$count(contactMessage, eq(contactMessage.isRead, false)),
+    db.$count(contentArticle, eq(contentArticle.published, true)),
+    db.$count(contentGallery, eq(contentGallery.published, true)),
+    db
+      .select()
+      .from(contactMessage)
+      .orderBy(desc(contactMessage.createdAt))
+      .limit(4),
     // Audit §3: services/doctors counters come from the SAME Orchard admin
     // lists (drafts included) the admin panel and booking form use — never
     // from a second local copy of clinic content.
