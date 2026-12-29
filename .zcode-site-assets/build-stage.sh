@@ -148,41 +148,22 @@ rm -f "$STAGE/AGENTS.md" "$STAGE/README.md" "$STAGE/README.fa.md" \
   "$STAGE/tsconfig.json" "$STAGE/tsconfig.tsbuildinfo" \
   "$STAGE/bun.lock" "$STAGE/pnpm-lock.yaml"
 
-# Prisma runtime files: the query engine binary is required at runtime.
-# The GENERATED client dir is resolved dynamically (2026-12-15): under pnpm
-# the top-level node_modules/.prisma does NOT exist — the generated client
-# sits next to the real @prisma/client package inside the .pnpm virtual
-# store (…/@prisma+client@…/node_modules/.prisma/client). require.resolve
-# returns the realpath (symlinks dereferenced), whose grandparent node_modules
-# always contains .prisma/client — under npm AND pnpm layouts alike.
-# base is the package DIR (dirname strips the package.json filename segment),
-# then ../.. climbs @prisma/client -> node_modules of the pnpm virtual store.
-PRISMA_REAL_PKG="$(node -e 'console.log(require.resolve("@prisma/client/package.json"))')"
-PRISMA_GEN_DIR="$(node -e 'const p=require("path");console.log(p.resolve(p.dirname(process.argv[1]),"../../.prisma/client"))' "$PRISMA_REAL_PKG")"
-test -f "$PRISMA_GEN_DIR/index.js" || { echo "FATAL: generated prisma client not found at $PRISMA_GEN_DIR"; exit 1; }
-echo "prisma gen dir: $PRISMA_GEN_DIR"
-mkdir -p "$STAGE/node_modules/.prisma/client"
-cp -rL "$PRISMA_GEN_DIR/." "$STAGE/node_modules/.prisma/client/"
-mkdir -p "$STAGE/node_modules/@prisma/engines"
-cp -rL node_modules/@prisma/engines/. "$STAGE/node_modules/@prisma/engines/" 2>/dev/null || true
-rm -f "$STAGE/node_modules/@prisma/engines/libschema_engine"*
-# The generated client require()s @prisma/client/runtime/library.js at RUNTIME
-# — a dynamically loaded file the tracer does not reliably include. Ship the
-# full real package (deterministic; ~2 MB) instead of trusting the trace.
-rm -rf "$STAGE/node_modules/@prisma/client"
-mkdir -p "$STAGE/node_modules/@prisma/client"
-cp -rL node_modules/@prisma/client/. "$STAGE/node_modules/@prisma/client/"
+# Prisma is GONE from the runtime (2026-12-29): Task 0 moved the data layer
+# to Drizzle + @libsql — src/ has ZERO @prisma/client imports and the compiled
+# server chunks reference neither @prisma nor .prisma (verified by grep before
+# each deploy). The 41 MB of generated client + query engine + @prisma package
+# is dead weight that pushed the 504 MB instance disk over the edge together
+# with the 126 MB reassembled backend exe (the 2026-12-29 ENOSPC incident).
+# The stage's own package.json postinstall ("prisma generate") is still
+# stripped below — the cloud unpack must never run generators.
+rm -rf "$STAGE/node_modules/@prisma" "$STAGE/node_modules/.prisma"
+test ! -d "$STAGE/node_modules/.prisma" || { echo "FATAL: .prisma still present"; exit 1; }
 
 # Lifecycle-script neutralization (WARMUP_FAILED root cause #2, 2026-12-12):
 # the cloud unpack executes install lifecycle scripts against /app. The app
-# package ships "postinstall": "prisma generate", and @prisma/client carries
-# its own postinstall generator. Both call `prisma generate`, which needs the
-# prisma/ schema folder — pruned from the package by design. The generate
-# fails and npm ROLLS BACK node_modules/@prisma/client entirely (observed:
-# /app/node_modules/@prisma/client missing in the deployed container), so the
-# pre-generated client cannot resolve its runtime and every server render
-# 500s. The client is fully pre-generated and shipped below; no generate may
-# ever run in the cloud.
+# package ships "postinstall": "prisma generate" — pruned from the package by
+# design, so the generate would fail and npm would roll back the whole
+# node_modules tree. No install lifecycle script may ever run in the cloud.
 node -e '
 const fs = require("fs");
 for (const p of process.argv.slice(1)) {
@@ -197,24 +178,7 @@ for (const p of process.argv.slice(1)) {
     console.log("WARN: could not patch " + p + ": " + e.message);
   }
 }
-' "$STAGE/package.json" "$STAGE/node_modules/@prisma/client/package.json"
-
-# Self-contained generated client (WARMUP_FAILED root cause #3, 2026-12-12):
-# the cloud deployment drops node_modules/@prisma/client ENTIRELY (observed
-# via a temporary diag fs probe on every deploy, independent of the
-# lifecycle scripts above), while node_modules/.prisma/client survives. The
-# generated index.js/edge.js/wasm.js require('@prisma/client/runtime/...') —
-# unresolvable without the package. Vendor the full @prisma/client INSIDE
-# the surviving .prisma/client dir and rewrite the generated requires to
-# relative paths so the client needs nothing outside its own directory.
-VENDOR="$STAGE/node_modules/.prisma/client/vendor-prisma"
-rm -rf "$VENDOR"
-mkdir -p "$VENDOR"
-cp -rL node_modules/@prisma/client/. "$VENDOR/"
-for _f in "$STAGE/node_modules/.prisma/client"/*.js; do
-  sed -i "s|require('@prisma/client/|require('./vendor-prisma/|g; s|require(\"@prisma/client/|require(\"./vendor-prisma/|g" "$_f"
-done
-echo "vendored prisma client into .prisma/client/vendor-prisma"
+' "$STAGE/package.json"
 
 # Package completeness guard (WARMUP_FAILED root cause, 2026-12-12):
 # Turbopack's file tracer emits PARTIAL packages for anything loaded through
@@ -543,7 +507,8 @@ test -f "$STAGE/orchard/icu/libicudata.so.72.part-00"
 test -f "$STAGE/orchard-recipe/Banafsheh.Setup.recipe.json"
 test -f "$STAGE/node_modules/next/dist/server/next-server.js"
 test -f "$STAGE/node_modules/@swc/helpers/esm/_interop_require_default.js"
-test -f "$STAGE/node_modules/.prisma/client/libquery_engine-debian-openssl-3.0.x.so.node"
+# Prisma runtime is intentionally absent (Drizzle owns the data layer since
+# Task 0) — its absence is asserted above, not tested here.
 test -f "$STAGE/node_modules/sharp/lib/index.js"
 # Turbopack hashed externals must exist as real dirs in node_modules.
 HASHED=$(find "$STAGE/node_modules" -maxdepth 2 -type d -name "*-[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]" | wc -l)
