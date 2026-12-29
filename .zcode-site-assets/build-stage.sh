@@ -380,9 +380,24 @@ fi
 cp -L "$ICU72_DIR/libicui18n.so.72" "$STAGE/orchard/icu/libicui18n.so.72"
 cp -L "$ICU72_DIR/libicuuc.so.72" "$STAGE/orchard/icu/libicuuc.so.72"
 cp -L "$ICU72_DIR/libicudata.so.72" "$STAGE/orchard/icu/libicudata.so.72"
-split -b 20m -d "$STAGE/orchard/icu/libicudata.so.72" "$STAGE/orchard/icu/libicudata.so.72.part-"
-rm -f "$STAGE/orchard/icu/libicudata.so.72"
-echo "icu libs shipped: $(ls "$STAGE/orchard/icu" | tr '\n' ' ')"
+# 2026-12-29 incident: the cloud /tmp/orchard-runtime ended up with 0-BYTE
+# libicui18n.so.72 + libicuuc.so.72 while the 31 MB libicudata (shipped as
+# split parts) reassembled perfectly — .NET then FailFasts at host init
+# ("Couldn't find a valid ICU package") and every shell-scoped API 500s.
+# Whole-file copies are therefore BANNED from the package: all three ICU
+# libraries ship as 20 MB parts and start.sh reassembles + size-verifies
+# each one, so a truncated package can never boot half-dead again.
+for icu_lib in libicudata.so.72 libicui18n.so.72 libicuuc.so.72; do
+  split -b 20m -d "$STAGE/orchard/icu/$icu_lib" "$STAGE/orchard/icu/$icu_lib.part-"
+  rm -f "$STAGE/orchard/icu/$icu_lib"
+done
+ICU_PARTS=$(find "$STAGE/orchard/icu" -name '*.so.72.part-*' | wc -l)
+[ "$ICU_PARTS" -ge 4 ] || { echo "FATAL: ICU split produced $ICU_PARTS parts"; exit 1; }
+# Guard: every staged ICU part must be non-empty (the 2026-12-29 failure mode).
+for p in "$STAGE"/orchard/icu/*.part-*; do
+  [ -s "$p" ] || { echo "FATAL: zero-byte ICU part $p"; exit 1; }
+done
+echo "icu libs shipped as $ICU_PARTS parts: $(ls "$STAGE/orchard/icu" | tr '\n' ' ')"
 # Package-budget fix (2026-12-17): wwwroot (36K) + Localization (45M) are NOT
 # used at runtime — start.sh stages ONLY appsettings + the recipe into the
 # content root and the public clinic APIs never serve Orchard static assets
@@ -522,8 +537,8 @@ test -f "$STAGE/server.js"
 test -f "$STAGE/supervisor.mjs"
 test -f "$STAGE/orchard/Banafsheh.Web.part-00"
 test -f "$STAGE/orchard/appsettings.json"
-test -f "$STAGE/orchard/icu/libicui18n.so.72"
-test -f "$STAGE/orchard/icu/libicuuc.so.72"
+test -f "$STAGE/orchard/icu/libicui18n.so.72.part-00"
+test -f "$STAGE/orchard/icu/libicuuc.so.72.part-00"
 test -f "$STAGE/orchard/icu/libicudata.so.72.part-00"
 test -f "$STAGE/orchard-recipe/Banafsheh.Setup.recipe.json"
 test -f "$STAGE/node_modules/next/dist/server/next-server.js"

@@ -306,30 +306,69 @@ ORCHARD_LOG="$DATA_DIR/orchard.log"
 prepare_orchard_runtime() {
   local T="$1"
   mkdir -p "$T/icu"
-  if [ ! -x "$T/Banafsheh.Web" ]; then
-    cat "$ORCHARD_DIR"/Banafsheh.Web.part-* > "$T/Banafsheh.Web" \
-      && chmod +x "$T/Banafsheh.Web" \
-      || echo "[start] WARN: orchard reassembly failed — clinic features will degrade"
+  # 2026-12-29 hardening: the runtime is reassembled VERSION-AWARE and
+  # SIZE-VERIFIED. Previously a stale /tmp/orchard-runtime from a previous
+  # function version survived (exe kept via the [ ! -x ] guard) while a
+  # truncated whole-file ICU copy produced 0-byte libicui18n/libicuuc —
+  # .NET FailFasts at host init ("Couldn't find a valid ICU package") and
+  # every clinic route 500s with an EMPTY orchard.log. Now: the exe is
+  # reassembled whenever its size diverges from the packaged parts, every
+  # ICU library is reassembled from parts on EVERY boot, and each result is
+  # size-checked with the packaged source listing logged on failure.
+  local exe_parts_bytes
+  exe_parts_bytes=$(cat "$ORCHARD_DIR"/Banafsheh.Web.part-* 2>/dev/null | wc -c)
+  local exe_current_bytes=0
+  [ -f "$T/Banafsheh.Web" ] && exe_current_bytes=$(wc -c < "$T/Banafsheh.Web")
+  if [ ! -x "$T/Banafsheh.Web" ] || [ "$exe_parts_bytes" != "$exe_current_bytes" ]; then
+    if cat "$ORCHARD_DIR"/Banafsheh.Web.part-* > "$T/Banafsheh.Web" \
+      && chmod +x "$T/Banafsheh.Web"; then
+      echo "[start] orchard exe reassembled ($exe_parts_bytes bytes)"
+    else
+      echo "[start] WARN: orchard reassembly failed — clinic features will degrade"
+    fi
+  else
+    echo "[start] orchard exe matches packaged parts ($exe_current_bytes bytes) — reusing"
   fi
   [ -f "$ORCHARD_DIR/libe_sqlite3.so" ] && cp "$ORCHARD_DIR/libe_sqlite3.so" "$T/" 2>/dev/null
+
+  # ICU: every library ships as 20 MB parts (uniform since 2026-12-29);
+  # reassemble on every boot and verify. Legacy whole-file packages still
+  # copy through the fallback loop below.
   local lib
   for lib in libicudata libicui18n libicuuc; do
-    # split parts first (libicudata ~31 MB ships as 20 MB parts)
     if ls "$ORCHARD_DIR/icu/${lib}.so"*part-* >/dev/null 2>&1; then
       cat "$ORCHARD_DIR/icu/${lib}.so"*part-* > "$T/icu/${lib}.so.72"
     fi
   done
-  # copy every whole ICU file (.72 names: .NET probe + DT_NEEDED chain)
-  # individually — never as one multi-source cp (a missing source fails the
-  # whole command)
   for f in "$ORCHARD_DIR/icu/"*.so.7[0-9]; do
     [ -f "$f" ] && cp "$f" "$T/icu/" 2>/dev/null || true
   done
+  # Size verification: .NET needs REAL ICU — a 0-byte lib means the FailFast
+  # boot death seen on 2026-12-29. Log the packaged listing so the diag
+  # route can tell a truncated package from a reassembly bug.
+  local bad_icu=""
+  for f in "$T/icu/"libicu*.so.72; do
+    [ -f "$f" ] || continue
+    if [ "$(wc -c < "$f")" -lt 1000000 ]; then
+      bad_icu="$bad_icu $(basename "$f")($(wc -c < "$f")b)"
+    fi
+  done
+  if [ -n "$bad_icu" ]; then
+    echo "[start] FATAL-WARN: undersized ICU libs:$bad_icu — .NET will fail to boot"
+    echo "[start] packaged ICU sources:"
+    ls -la "$ORCHARD_DIR/icu/" 2>/dev/null || echo "(no packaged icu dir)"
+  else
+    echo "[start] icu verified: $(ls -la "$T/icu/" | grep -oE 'libicu[a-z]*\.so\.72' | tr '\n' ' ')"
+  fi
 }
 
 echo "[start] preparing Orchard runtime in /tmp (tmpfs — 512 MB disk cannot hold package + runtime)"
-prepare_orchard_runtime "/tmp/orchard-runtime"
+# Truncate FIRST and mirror the runtime-preparation diagnostics into
+# orchard.log: the /api/diag/orchard route reads THIS file, and the
+# 2026-12-29 incident left it empty (fail-fast death wrote nothing) — now
+# the ICU verification result is always in the log tail.
 : > "$ORCHARD_LOG"
+prepare_orchard_runtime "/tmp/orchard-runtime" 2>&1 | tee -a "$ORCHARD_LOG"
 
 # 2026-12-15 (root cause of the silent backend deaths): background children of
 # start.sh get ORPHANED by `exec node server.js` and the cloud runtime reaps
