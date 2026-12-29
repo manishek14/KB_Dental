@@ -128,7 +128,17 @@ rm -rf "$STAGE/.next/cache" \
   "$STAGE/db/custom.db" "$STAGE/db/custom.db-journal" \
   "$STAGE/docs" "$STAGE/skills" "$STAGE/src" \
   "$STAGE/tests" "$STAGE/probe-real.js" "$STAGE/hello2.js" "$STAGE/dev.log" \
-  "$STAGE/screenshots"
+  "$STAGE/screenshots" \
+  "$STAGE/tool-results"
+# Workspace plumbing the whole-project trace sweeps in (2026-12-29): the
+# dynamic path.resolve in src/lib/db.ts traces EVERY file under the project
+# root — including the .git object store (~243 MB), the deploy tooling dirs
+# and this session's tool outputs. None of it is reachable at runtime and
+# .git alone blew the 400 MB unpacked package contract.
+rm -rf "$STAGE/.git" "$STAGE/.github" "$STAGE/.zscripts" \
+  "$STAGE/.zcode-site-assets" "$STAGE/.zcode-site.json" \
+  "$STAGE/.certs" "$STAGE/.dockerignore" "$STAGE/.dotnet-install.sh" \
+  "$STAGE/.env.example"
 find "$STAGE" -maxdepth 2 \( -name ".env" -o -name ".env.*" \) ! -name "*.example" -delete
 rm -f "$STAGE/AGENTS.md" "$STAGE/README.md" "$STAGE/README.fa.md" \
   "$STAGE/Caddyfile" "$STAGE/Dockerfile" "$STAGE/docker-compose.yml" \
@@ -529,4 +539,6 @@ done
 if find "$STAGE" \( -name ".env" -o -name ".env.*" \) ! -name "*.example" | grep -q .; then
   echo "FATAL: .env leaked into stage"; exit 1
 fi
+test ! -e "$STAGE/.git" || { echo "FATAL: .git leaked into stage (package contract)"; exit 1; }
+test ! -e "$STAGE/.zcode-site.json" || { echo "FATAL: .zcode-site.json leaked into stage"; exit 1; }
 echo "=== STAGE OK ==="
