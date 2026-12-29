@@ -21,11 +21,16 @@ function deepMerge<T extends JsonObject>(base: T, patch: JsonObject): T {
   const out: JsonObject = { ...base };
   for (const [key, value] of Object.entries(patch)) {
     const prev = out[key];
+    // Arrays replace WHOLESALE (slide lists, FAQ items, checklist steps…):
+    // merging them object-style would spread them into {0:…,1:…} maps and
+    // break every .map() consumer. Only PLAIN objects recurse.
     out[key] =
       value !== null &&
       prev !== null &&
       typeof value === "object" &&
-      typeof prev === "object"
+      typeof prev === "object" &&
+      !Array.isArray(value) &&
+      !Array.isArray(prev)
         ? deepMerge(prev as JsonObject, value as JsonObject)
         : value;
   }
