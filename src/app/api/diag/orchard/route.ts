@@ -20,38 +20,77 @@ export async function GET() {
   const dataDir = process.env.DATA_DIR || `${process.cwd()}/data`;
   const fs = await import("fs/promises");
 
+  // 2026-12-29: start.sh reassembles the runtime into /tmp/orchard-runtime
+  // (tmpfs) — the old $DATA_DIR/orchard-runtime path only exists on legacy
+  // instances. Report BOTH locations plus the raw DATA_DIR value so a
+  // failed boot can be localized without guessing.
+  const runtimeDir =
+    process.env.ORCHARD_RUNTIME_DIR || "/tmp/orchard-runtime";
+
   let logTail = "";
   let logHead = "";
   try {
     const log = await fs.readFile(`${dataDir}/orchard.log`, "utf8");
     logHead = log.slice(0, 2500);
-    logTail = log.slice(-2500);
+    logTail = log.slice(-4000);
   } catch {
     logHead = "(no orchard.log)";
   }
 
-  let exeState = "missing";
-  try {
-    const st = await fs.stat(`${dataDir}/orchard-runtime/Banafsheh.Web`);
-    exeState = `present size=${st.size}`;
-  } catch {
-    exeState = "missing";
+  async function dirList(p: string): Promise<string> {
+    try {
+      const entries = await fs.readdir(p, { withFileTypes: true });
+      const out: string[] = [];
+      for (const e of entries.slice(0, 40)) {
+        if (e.isFile()) {
+          try {
+            const st = await fs.stat(`${p}/${e.name}`);
+            out.push(`${e.name} (${st.size}b)`);
+          } catch {
+            out.push(e.name);
+          }
+        } else {
+          out.push(`${e.name}/`);
+        }
+      }
+      return out.join("\n");
+    } catch (e) {
+      return `(no ${p}: ${String(e).slice(0, 80)})`;
+    }
   }
 
-  let icuFiles = "";
-  try {
-    icuFiles = (await fs.readdir(`${dataDir}/orchard-runtime/icu`)).sort().join(",");
-  } catch {
-    icuFiles = "(no icu dir)";
+  async function stat(p: string): Promise<string> {
+    try {
+      const st = await fs.stat(p);
+      return `present size=${st.size}`;
+    } catch {
+      return "missing";
+    }
   }
 
-  let soState = "missing";
+  const exeState = await stat(`${runtimeDir}/Banafsheh.Web`);
+  const icuFiles = await dirList(`${runtimeDir}/icu`);
+  const soState = await stat(`${runtimeDir}/libe_sqlite3.so`);
+  const dataDirList = await dirList(dataDir);
+  const tmpRuntimeList = await dirList(runtimeDir);
+
+  let mem = "(unknown)";
+  let disk = "(unknown)";
   try {
-    await fs.stat(`${dataDir}/orchard-runtime/libe_sqlite3.so`);
-    soState = "present";
-  } catch {
-    soState = "missing";
-  }
+    mem = (await fs.readFile("/proc/meminfo", "utf8"))
+      .split("\n")
+      .filter((l) => /^MemTotal|^MemAvailable|^MemFree/.test(l))
+      .join(" | ");
+  } catch {}
+  try {
+    disk = await fs.readFile("/proc/mounts", "utf8").then((m) =>
+      m
+        .split("\n")
+        .filter((l) => / \/data | \/ | tmpfs .* \/tmp /.test(` ${l} `) || /\/data|\/tmp/.test(l.split(" ")[1] ?? ""))
+        .slice(0, 6)
+        .join("\n")
+    );
+  } catch {}
 
   let orchardHttp = "unreachable";
   try {
@@ -75,6 +114,11 @@ export async function GET() {
     orchardHttp,
     orchardBase: process.env.ORCHARD_BASE_URL || null,
     dataDir,
+    dataDirList,
+    runtimeDir,
+    tmpRuntimeList,
+    mem,
+    disk,
     logHead,
     logTail,
   });
