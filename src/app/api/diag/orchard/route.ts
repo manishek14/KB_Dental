@@ -26,6 +26,10 @@ export async function GET() {
   // failed boot can be localized without guessing.
   const runtimeDir =
     process.env.ORCHARD_RUNTIME_DIR || "/tmp/orchard-runtime";
+  // ICU reassembly target (2026-12-29): $DATA_DIR/orchard-icu (disk) with
+  // the legacy tmpfs location as fallback.
+  const icuDir =
+    process.env.ORCHARD_ICU_DIR || `${runtimeDir}/icu`;
 
   let logTail = "";
   let logHead = "";
@@ -69,7 +73,7 @@ export async function GET() {
   }
 
   const exeState = await stat(`${runtimeDir}/Banafsheh.Web`);
-  const icuFiles = await dirList(`${runtimeDir}/icu`);
+  const icuFiles = await dirList(icuDir);
   const soState = await stat(`${runtimeDir}/libe_sqlite3.so`);
   const dataDirList = await dirList(dataDir);
   const tmpRuntimeList = await dirList(runtimeDir);
@@ -116,6 +120,7 @@ export async function GET() {
     dataDir,
     dataDirList,
     runtimeDir,
+    icuDir,
     tmpRuntimeList,
     mem,
     disk,

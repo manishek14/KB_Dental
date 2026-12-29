@@ -332,42 +332,66 @@ prepare_orchard_runtime() {
   [ -f "$ORCHARD_DIR/libe_sqlite3.so" ] && cp "$ORCHARD_DIR/libe_sqlite3.so" "$T/" 2>/dev/null
 
   # ICU: every library ships as 20 MB parts (uniform since 2026-12-29);
-  # reassemble on every boot and verify. Legacy whole-file packages still
-  # copy through the fallback loop below.
+  # reassemble into $ORCHARD_ICU_DIR (disk-backed $DATA_DIR; tmpfs fallback)
+  # on every boot and verify. Legacy whole-file packages still copy through
+  # the fallback loop below.
+  local ICU_T="$ORCHARD_ICU_DIR"
+  mkdir -p "$ICU_T" 2>/dev/null
   local lib
   for lib in libicudata libicui18n libicuuc; do
     if ls "$ORCHARD_DIR/icu/${lib}.so"*part-* >/dev/null 2>&1; then
-      cat "$ORCHARD_DIR/icu/${lib}.so"*part-* > "$T/icu/${lib}.so.72"
+      cat "$ORCHARD_DIR/icu/${lib}.so"*part-* > "$ICU_T/${lib}.so.72" \
+        || echo "[start] WARN: ICU reassembly of ${lib} failed ($(du -sh "$ICU_T" 2>/dev/null | cut -f1) used)"
     fi
   done
   for f in "$ORCHARD_DIR/icu/"*.so.7[0-9]; do
-    [ -f "$f" ] && cp "$f" "$T/icu/" 2>/dev/null || true
+    [ -f "$f" ] && cp "$f" "$ICU_T/" 2>/dev/null || true
   done
   # Size verification: .NET needs REAL ICU — a 0-byte lib means the FailFast
   # boot death seen on 2026-12-29. Log the packaged listing so the diag
   # route can tell a truncated package from a reassembly bug.
   local bad_icu=""
-  for f in "$T/icu/"libicu*.so.72; do
+  for f in "$ICU_T/"libicu*.so.72; do
     [ -f "$f" ] || continue
     if [ "$(wc -c < "$f")" -lt 1000000 ]; then
       bad_icu="$bad_icu $(basename "$f")($(wc -c < "$f")b)"
     fi
   done
   if [ -n "$bad_icu" ]; then
-    echo "[start] FATAL-WARN: undersized ICU libs:$bad_icu — .NET will fail to boot"
+    echo "[start] FATAL-WARN: undersized ICU libs in $ICU_T:$bad_icu — .NET will fail to boot"
     echo "[start] packaged ICU sources:"
     ls -la "$ORCHARD_DIR/icu/" 2>/dev/null || echo "(no packaged icu dir)"
+    echo "[start] ICU target space:"
+    df -h "$ICU_T" 2>/dev/null | tail -2
   else
-    echo "[start] icu verified: $(ls -la "$T/icu/" | grep -oE 'libicu[a-z]*\.so\.72' | tr '\n' ' ')"
+    echo "[start] icu verified in $ICU_T: $(ls -la "$ICU_T/" | grep -oE 'libicu[a-z]*\.so\.72' | tr '\n' ' ')"
   fi
 }
 
-echo "[start] preparing Orchard runtime in /tmp (tmpfs — 512 MB disk cannot hold package + runtime)"
+echo "[start] preparing Orchard runtime (exe -> /tmp tmpfs, ICU -> \$DATA_DIR disk)"
 # Truncate FIRST and mirror the runtime-preparation diagnostics into
 # orchard.log: the /api/diag/orchard route reads THIS file, and the
 # 2026-12-29 incident left it empty (fail-fast death wrote nothing) — now
 # the ICU verification result is always in the log tail.
 : > "$ORCHARD_LOG"
+# 2026-12-29 root cause (proven by boot log): the instance /tmp tmpfs holds
+# only ~155 MB. Reassembling the 126 MB single-file exe AND the 37 MB ICU
+# libraries there exceeded it — `cat: ...: No space left on device` left
+# 0-byte libicui18n/libicuuc behind and .NET FailFasted at host init
+# ("Couldn't find a valid ICU package"): every clinic route 500ed while the
+# site itself stayed healthy. The previous deployment booted only because
+# its exe was ~4 MB smaller. Fix: the exe stays in /tmp (mounts deny EXEC on
+# $DATA_DIR), but the ICU libraries — which only need to be dlopen-able —
+# are reassembled on the DISK-backed $DATA_DIR with a tmpfs fallback.
+ORCHARD_ICU_DIR="$DATA_DIR/orchard-icu"
+if ! mkdir -p "$ORCHARD_ICU_DIR" 2>/dev/null \
+   || ! touch "$ORCHARD_ICU_DIR/.writable" 2>/dev/null; then
+  ORCHARD_ICU_DIR="/tmp/orchard-runtime/icu"
+  echo "[start] WARN: \$DATA_DIR not writable for ICU — falling back to tmpfs (memory pressure risk)"
+fi
+rm -f "$ORCHARD_ICU_DIR/.writable" 2>/dev/null
+export ORCHARD_ICU_DIR
+rm -rf /tmp/orchard-runtime/icu 2>/dev/null
 prepare_orchard_runtime "/tmp/orchard-runtime" 2>&1 | tee -a "$ORCHARD_LOG"
 
 # 2026-12-15 (root cause of the silent backend deaths): background children of

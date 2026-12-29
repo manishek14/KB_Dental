@@ -57,7 +57,15 @@ function launchOrchard() {
   }
   orchardLaunches += 1;
   log(`launching orchard (attempt ${orchardLaunches})`);
-  const ld = path.join(ORCHARD_RUNTIME, "icu");
+  // ICU lives wherever start.sh reassembled it: $DATA_DIR/orchard-icu (disk,
+  // 2026-12-29 — the /tmp tmpfs cannot hold exe + ICU together) with the
+  // runtime's own icu/ dir as a legacy fallback.
+  const ld = [
+    process.env.ORCHARD_ICU_DIR || "",
+    path.join(ORCHARD_RUNTIME, "icu"),
+  ]
+    .filter(Boolean)
+    .join(":");
   const child = spawn(EXE, ["--contentRoot", ORCHARD_CONTENT], {
     cwd: ORCHARD_CONTENT,
     env: {
