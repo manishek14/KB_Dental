@@ -116,16 +116,13 @@ export const clinicContact = {
   lat: 36.325040705039186,
   lng: 59.55613415823595,
   /**
-   * Owner round §4/§5 — COORDINATE deep links. The old free-text search
-   * links (`neshan.org/maps/search/{address}`, `balad.ir/search?q=`) landed
-   * on a random Mashhad pin, not the clinic. Both services document
-   * coordinate URL forms that open the EXACT point:
-   *   Neshan  https://neshan.org/maps/@{lat},{lng},{zoom}z  (share-URL form)
-   *   Balad   https://balad.ir/{lat},{lng}                  (point-path form)
-   * The click target and the in-page /api/map/static pin therefore always
-   * resolve to the same coordinates — بلوار فرامرز عباسی, not a search guess.
+   * Owner round (2026-12-29) — the navigation deep link is the owner's
+   * EXACT Neshan short link (owner-provided, verbatim): every Neshan
+   * navigation surface (footer, contact page, maps route CTA) must open
+   * THIS URL and nothing else. The in-page /api/map/static pin still uses
+   * the exact coordinates below; Balad may remain as a secondary link.
    */
-  neshanMapsUrl: `https://neshan.org/maps/@36.325040705039186,59.55613415823595,17z`,
+  neshanMapsUrl: `https://nshn.ir/bf_b1MT3PJGo--`,
   baladMapsUrl: `https://balad.ir/36.325040705039186,59.55613415823595`,
   /**
    * Owner round §15 — the two doctors' contact e-mails (owner-supplied),

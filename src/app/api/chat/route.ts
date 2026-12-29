@@ -23,12 +23,14 @@ const FALLBACK_REPLIES: Record<string, string> = {
   fa: "دستیار هوشمند فعلاً در دسترس نیست. لطفاً چند لحظه دیگر تلاش کنید یا با ما تماس بگیرید.",
   en: "The AI assistant is temporarily unavailable. Please try again shortly or contact us directly.",
   ar: "المساعد الذكي غير متاح حاليًا. يرجى المحاولة بعد قليل أو الاتصال بنا مباشرة.",
+  de: "Der KI-Assistent ist vorübergehend nicht verfügbar. Bitte versuchen Sie es in Kürze erneut oder kontaktieren Sie uns direkt.",
 };
 
 const LIMIT_REPLIES: Record<string, string> = {
   fa: "برای این ساعت سؤال‌های شما به حد مجاز رسید. لطفاً کمی بعد دوباره تلاش کنید.",
   en: "You've reached the question limit for now. Please try again a bit later.",
   ar: "لقد وصلتَ إلى الحد المسموح من الأسئلة الآن. يرجى المحاولة لاحقًا.",
+  de: "Sie haben vorerst das Fragenlimit erreicht. Bitte versuchen Sie es etwas später erneut.",
 };
 
 /** In-memory sliding-window rate limit: 20 questions / hour / IP. */
@@ -50,11 +52,15 @@ function rateLimited(ip: string): boolean {
   return false;
 }
 
-function safeLocale(value: unknown): "fa" | "en" | "ar" {
-  return value === "en" || value === "ar" ? value : "fa";
+type ChatLocale = "fa" | "en" | "ar" | "de";
+
+function safeLocale(value: unknown): ChatLocale {
+  return value === "en" || value === "ar" || value === "de"
+    ? value
+    : "fa";
 }
 
-async function systemPrompt(locale: "fa" | "en" | "ar"): Promise<string> {
+async function systemPrompt(locale: ChatLocale): Promise<string> {
   // Grounding: live clinic directory (same source the site renders). Any
   // failure degrades to "ask the visitor to call" instead of fabricating.
   const [services, doctors] = await Promise.all([
@@ -84,7 +90,7 @@ async function systemPrompt(locale: "fa" | "en" | "ar"): Promise<string> {
     })
     .join("\n");
 
-  const facts: Record<"fa" | "en" | "ar", string> = {
+  const facts: Record<ChatLocale, string> = {
     fa: `درباره کلینیک: کلینیک دندانپزشکی بنفشه در مشهد.
 آدرس: ${clinicContact.addressFa}
 تلفن: ${clinicContact.phoneDisplay}
@@ -106,11 +112,18 @@ Support messages: patient panel → Support.`,
 الحجز: زر «رزرو نوبت» في الصفحة الرئيسية، أو من لوحة المريض بعد تسجيل الدخول.
 الفواتير: لوحة المريض ← الفواتير.
 الدعم: لوحة المريض ← الدعم.`,
+    de: `Über uns: Zahnklinik Banafsheh, Mashhad, Iran.
+Adresse: ${clinicContact.addressFa}
+Telefon: ${clinicContact.phoneDisplay}
+Öffnungszeiten: Sa–Do, 9:00–21:00 Uhr (freitags geschlossen)
+Buchung: über die Schaltfläche „Termin buchen“ auf der Startseite oder nach der Anmeldung im Patientenportal (Termine).
+Rechnungen & Zahlungen: Patientenportal → Rechnungen.
+Support & Nachrichten: Patientenportal → Support.`,
   };
 
   return [
     "You are the friendly AI assistant of Banafsheh Dental Clinic (کلینیک دندانپزشکی بنفشه) on the clinic's public website.",
-    `Answer in the site locale: ${locale === "fa" ? "Persian (Farsi)" : locale === "ar" ? "Arabic" : "English"}. Be warm, concise (2–5 sentences) and practical.`,
+    `Answer in the site locale: ${locale === "fa" ? "Persian (Farsi)" : locale === "ar" ? "Arabic" : locale === "de" ? "German (Deutsch)" : "English"}. Be warm, concise (2–5 sentences) and practical.`,
     "HARD LIMITS:",
     "- You are a clinic GUIDE, not a medical professional. NEVER diagnose, NEVER give treatment/medical advice, NEVER interpret pain or symptoms as a diagnosis.",
     "- For anything clinical (pain, swelling, emergency, medication, treatment choice): advise contacting the clinic directly or booking a visit — politely and briefly.",

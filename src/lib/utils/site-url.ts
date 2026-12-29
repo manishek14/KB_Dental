@@ -35,6 +35,7 @@ export function localeAlternates(locale: string, path = "") {
       fa: `/fa${path}`,
       en: `/en${path}`,
       ar: `/ar${path}`,
+      de: `/de${path}`,
       // Non-matching-language visitors: Persian is the clinic default.
       "x-default": `/fa${path}`,
     },

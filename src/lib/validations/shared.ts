@@ -14,7 +14,7 @@
  * `z.string().regex(IR_MOBILE_PATTERN, ...)`.
  */
 
-export type ValidationLocale = "fa" | "en" | "ar";
+export type ValidationLocale = "fa" | "en" | "ar" | "de";
 
 /** Persian (۰-۹) and Arabic (٠-٩) digits -> ASCII 0-9. */
 export function normalizeDigits(value: string): string {
@@ -95,6 +95,14 @@ export const VALIDATION_MESSAGES: Record<ValidationLocale, ValidationMessages> =
     passwordWeak:
       "يجب أن تكون كلمة المرور 8 أحرف على الأقل وتتضمن حرفًا كبيرًا وحرفًا صغيرًا ورمزًا.",
     name: "يجب أن يتكون الاسم من 3 أحرف على الأقل.",
+  },
+  de: {
+    required: "Dieses Feld ist erforderlich.",
+    email: "Geben Sie eine gültige E-Mail-Adresse ein.",
+    phone: "Geben Sie eine gültige iranische Mobilnummer ein (z. B. 09123456789).",
+    passwordWeak:
+      "Das Passwort muss mindestens 8 Zeichen mit einem Großbuchstaben, einem Kleinbuchstaben und einem Symbol enthalten.",
+    name: "Der Name muss mindestens 3 Zeichen lang sein.",
   },
 };
 

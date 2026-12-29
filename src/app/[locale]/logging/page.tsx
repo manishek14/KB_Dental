@@ -17,13 +17,37 @@ import { routing, rtlLocales } from "@/i18n/routing";
  *     (requireAdminUser), or when ENABLE_DEV_LOGGING=1 is set on the host
  *
  * Needs the request cookies (admin session check), so the page is dynamic.
+ *
+ * Owner round (2026-12-29, §4): the 404 shell must never advertise the
+ * gated route. The document title is gate-aware — the «لاگ‌های توسعه»
+ * title renders ONLY when the gate would actually pass (dev build, env
+ * unlock, or a real admin session); anonymous production visitors get the
+ * neutral localized «یافت نشد» title while the body renders the standard
+ * not-found page. The title check runs the same predicates as the page
+ * itself (cookies() is available in generateMetadata), so the tab can no
+ * longer disagree with the body.
  */
 export const dynamic = "force-dynamic";
 
-export const metadata: Metadata = {
-  title: "لاگ‌های توسعه",
-  robots: { index: false, follow: false },
-};
+async function loggingGateOpen(locale: string): Promise<boolean> {
+  if (!routing.locales.includes(locale as "fa")) return false;
+  if (process.env.DISABLE_DEV_LOGGING === "1") return false;
+  if (isDevPhase() || isViewerEnvUnlocked()) return true;
+  return (await requireAdminUser()) !== null;
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const open = await loggingGateOpen(locale);
+  return {
+    title: open ? "لاگ‌های توسعه" : "۴۰۴ — یافت نشد",
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function LoggingPage({
   params,
@@ -31,11 +55,7 @@ export default async function LoggingPage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  if (!routing.locales.includes(locale as "fa")) notFound();
-  if (process.env.DISABLE_DEV_LOGGING === "1") notFound();
-
-  const devOpen = isDevPhase() || isViewerEnvUnlocked();
-  if (!devOpen && (await requireAdminUser()) === null) notFound();
+  if (!(await loggingGateOpen(locale))) notFound();
 
   const dir = (rtlLocales as readonly string[]).includes(locale) ? "rtl" : "ltr";
 

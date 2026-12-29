@@ -2,10 +2,10 @@ import { defineRouting } from "next-intl/routing";
 
 /**
  * Banafsheh Dental Clinic i18n routing configuration.
- * Locales: fa (default, RTL), en (LTR), ar (RTL).
+ * Locales: fa (default, RTL), en (LTR), ar (RTL), de (LTR).
  */
 export const routing = defineRouting({
-  locales: ["fa", "en", "ar"],
+  locales: ["fa", "en", "ar", "de"],
   defaultLocale: "fa",
   localePrefix: "always",
 });
@@ -22,4 +22,5 @@ export const localeNames: Record<Locale, string> = {
   fa: "فارسی",
   en: "English",
   ar: "العربية",
+  de: "Deutsch",
 };

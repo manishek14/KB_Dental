@@ -32,7 +32,6 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
-  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -477,9 +476,11 @@ export function RegisterForm() {
                         />
                       </div>
                     </FormControl>
-                    <FormDescription className="text-xs">
-                      {t("register.nationalIdHint")}
-                    </FormDescription>
+                    {/* Owner round (2026-12-29) — the helper sentence
+                        («۱۰ رقم، بدون خط تیره؛ اعداد فارسی هم پذیرفته
+                        می‌شود.») is REMOVED entirely per the owner: the field
+                        renders label → input → validation message only.
+                        Inline FormMessage still reports an invalid checksum. */}
                     <FormMessage />
                   </FormItem>
                 )}

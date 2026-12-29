@@ -7,6 +7,7 @@ const localeTags: Record<string, string> = {
   fa: "fa-IR",
   en: "en-US",
   ar: "ar",
+  de: "de-DE",
 };
 
 function tag(locale: string): string {

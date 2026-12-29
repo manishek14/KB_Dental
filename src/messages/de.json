@@ -1,0 +1,1341 @@
+{
+  "meta": {
+    "title": "Zahnklinik Banafsheh",
+    "description": "Zahnarzttermine online buchen. Modernste Implantate, Kieferorthopädie und Smile-Design in der Zahnklinik Banafsheh."
+  },
+  "common": {
+    "appName": "Klinik Banafsheh",
+    "brandSuffix": "Dental",
+    "loading": "Wird geladen...",
+    "submit": "Absenden",
+    "cancel": "Abbrechen",
+    "save": "Speichern",
+    "search": "Suchen",
+    "backHome": "Zurück zur Startseite",
+    "comingSoon": "Demnächst verfügbar",
+    "learnMore": "Mehr erfahren",
+    "viewAll": "Alle ansehen"
+  },
+  "nav": {
+    "home": "Startseite",
+    "services": "Leistungen",
+    "doctors": "Ärzte",
+    "about": "Über uns",
+    "gallery": "Smile-Galerie",
+    "testimonials": "Bewertungen",
+    "news": "Aktuelles",
+    "contact": "Kontakt",
+    "book": "Termin buchen",
+    "login": "Anmelden",
+    "register": "Registrieren",
+    "openMenu": "Menü öffnen",
+    "closeMenu": "Menü schließen",
+    "panel": "Patientenportal"
+  },
+  "theme": {
+    "toggle": "Hell- und Dunkelmodus umschalten"
+  },
+  "localeSwitcher": {
+    "label": "Sprache wechseln"
+  },
+  "home": {
+    "hero": {
+      "slides": [
+        {
+          "eyebrow": "Zahnklinik Banafsheh – on Fachzahnarzt-Niveau",
+          "titleStart": "Ein strahlendes Lächeln,",
+          "titleHighlight": "dauerhaftes Selbstbewusstsein",
+          "subtitle": "In der Klinik Banafsheh stellen wir die Gesundheit und Schönheit Ihrer Zähne mit modernster Ausstattung, Premium-Materialien und erfahrenen Fachärzten wieder her. Buchen Sie Ihren Termin in Sekunden."
+        },
+        {
+          "eyebrow": "Implantate führender Weltmarken",
+          "titleStart": "Zahnimplantate nach",
+          "titleHighlight": "weltklassigen Standards",
+          "subtitle": "Ein dauerhafter, natürlicher Ersatz für fehlende Zähne mit erprobten Implantatsystemen, präziser, minimalinvasiver Chirurgie und umfassender Nachsorge."
+        },
+        {
+          "eyebrow": "Kieferorthopädie & Smile-Design",
+          "titleStart": "Moderne Kieferorthopädie für ein",
+          "titleHighlight": "harmonisches Lächeln",
+          "subtitle": "Korrektur von Kieferfehlstellungen und Zahnregulierung mit den neuesten festen und unsichtbaren Techniken – betreut von hocherfahrenen Fachärzten."
+        }
+      ],
+      "slideAlts": [
+        "Edler Innenraum der Zahnklinik Banafsheh",
+        "Strahlendes, gesundes Lächeln nach der Behandlung in der Klinik Banafsheh",
+        "Moderner Behandlungsraum der Zahnklinik Banafsheh"
+      ],
+      "ctaPrimary": "Termin buchen",
+      "ctaSecondary": "Leistungen entdecken",
+      "prevSlide": "Vorheriger Slide",
+      "nextSlide": "Nächster Slide",
+      "controls": "Slider-Steuerung",
+      "pauseAutoplay": "Autoplay pausieren",
+      "playAutoplay": "Autoplay starten",
+      "goToSlide": "Zu Slide {n} wechseln"
+    },
+    "services": {
+      "eyebrow": "Unsere Leistungen",
+      "title": "Unsere Fachleistungen",
+      "subtitle": "Ein komplettes Spektrum zahnärztlicher Leistungen – von der Vorsorge bis zur fortgeschrittenen und ästhetischen Behandlung – unter einem Dach mit höchsten Standards"
+    },
+    "about": {
+      "eyebrow": "Über Banafsheh",
+      "title": "Warum Klinik Banafsheh?",
+      "subtitle": "Wir gestalten für Sie ein ruhiges und vertrauensvolles Zahnarzt-Erlebnis",
+      "text1": "Die Zahnklinik Banafsheh eröffnet mit einem Team erfahrener Fachärzte, einem edlen und beruhigenden Umfeld und der neuesten Zahntechnik ein neues Fenster für die Gesundheit und Schönheit Ihres Mundes.",
+      "text2": "Jede Behandlung in Banafsheh beginnt mit einer genauen Untersuchung, einem transparenten Behandlungsplan und einem ausführlichen Beratungsgespräch – damit Sie mit voller Ruhe die beste Entscheidung für Ihr Lächeln treffen können.",
+      "badgeTitle": "15+ Jahre Exzellenz",
+      "badgeSubtitle": "Strahlend in der Zahnmedizin",
+      "cta": "Beratung buchen"
+    },
+    "stats": {
+      "patients": {
+        "label": "Zufriedene Patienten"
+      },
+      "experience": {
+        "label": "Jahre Erfahrung"
+      },
+      "specialists": {
+        "label": "Fachärzte"
+      },
+      "satisfaction": {
+        "label": "Zufriedenheitsquote"
+      }
+    },
+    "statsSuffix": {
+      "plus": "+",
+      "percent": "%",
+      "none": ""
+    },
+    "doctors": {
+      "eyebrow": "Unser Team",
+      "title": "Lernen Sie unsere Ärzte kennen",
+      "subtitle": "Lernen Sie die Fachärzte von Banafsheh kennen – jeder mit Jahren an Erfahrung und hunderten erfolgreicher Behandlungen in seinem Fachgebiet",
+      "items": [
+        {
+          "name": "Dr. Amirhossein Rezaei",
+          "specialty": "Implantologe & Mund-Kiefer-Gesichtschirurg",
+          "bio": "Über 12 Jahre Erfahrung in komplexen Implantaten und fortgeschrittenen Operationen mit internationalem Fellowship."
+        },
+        {
+          "name": "Dr. Sara Mohammadi",
+          "specialty": "Kieferorthopädin",
+          "bio": "Smile-Design sowie feste und unsichtbare kieferorthopädische Behandlungen mit präzisem, einfühlsamem Ansatz."
+        },
+        {
+          "name": "Dr. Kian Vahdati",
+          "specialty": "Zahnarzt für Ästhetik & Restaurierung",
+          "bio": "Spezialist für Keramik-Veneers, Composite-Bonding und Bleaching mit minimalinvasiver Philosophie."
+        },
+        {
+          "name": "Dr. Negar Hosseini",
+          "specialty": "Zahnärztin für Kinderzahnheilkunde",
+          "bio": "Angstfreie Zahnmedizin für Kinder mit modernen VerhaltensTechniken in einem freundlichen Umfeld."
+        }
+      ]
+    },
+    "portfolio": {
+      "eyebrow": "Smile-Galerie",
+      "title": "Die Ergebnisse sprechen für sich",
+      "subtitle": "Ziehen Sie den Regler, um echte Vorher-Nachher-Verwandlungen zu sehen",
+      "before": "Vorher",
+      "after": "Nachher",
+      "dragHint": "Regler ziehen zum Vergleichen",
+      "items": [
+        {
+          "title": "Bleaching & Keramik-Veneers",
+          "description": "Ein strahlendes Lächeln in drei Sitzungen – kombiniert mit professionellem Bleaching und dünnen Veneers."
+        },
+        {
+          "title": "Feste Zahnspange & Regulierung",
+          "description": "Engstand und Lücken wurden innerhalb von 18 Monaten mit zahnfarbenen Keramik-Brackets korrigiert."
+        },
+        {
+          "title": "Einzelzahn-Implantat, Frontzahngebiet",
+          "description": "Ein oberer Frontzahn wurde durch ein Implantat mit Zirkonkrone ersetzt; Farbe und Form passen exakt zu den Nachbarzähnen."
+        }
+      ],
+      "videoBadge": "Video",
+      "prevCase": "Vorheriger Fall",
+      "nextCase": "Nächster Fall",
+      "goToCase": "Fall {n} anzeigen"
+    },
+    "testimonials": {
+      "eyebrow": "Patientenbewertungen",
+      "title": "Was sagen unsere Patienten?",
+      "subtitle": "Ihr Vertrauen ist unser wertvollstes Gut; lesen Sie einen Ausschnitt der Erfahrungen unserer Patienten",
+      "items": [
+        {
+          "name": "Maryam Ahmadi",
+          "role": "Implantat-Patientin",
+          "text": "Vom ersten Anruf bis zum Ende der Behandlung war alles professionell. Mein Implantat wurde schmerzfrei eingesetzt und fühlt sich jetzt genau wie mein eigener Zahn an."
+        },
+        {
+          "name": "Ali Karimi",
+          "role": "Kieferorthopädie-Patient",
+          "text": "Ich habe rund zwei Jahre eine kieferorthopädische Behandlung gemacht, und das Ergebnis hat alle meine Erwartungen übertroffen. Termine waren immer pünktlich, und das Team ist unglaublich geduldig und präzise."
+        },
+        {
+          "name": "Zahra Mousavi",
+          "role": "Keramik-Veneers",
+          "text": "Ich habe mehrere Kliniken für Veneers verglichen, doch das Vertrauensgefühl bei Banafsheh war schon beim ersten Beratungsgespräch einzigartig. Das Ergebnis ist natürlich und genau das, was ich wollte."
+        },
+        {
+          "name": "Hossein Sharifi",
+          "role": "Wurzelbehandlungs-Patient",
+          "text": "Ich hatte jahrelang Angst vor Wurzelbehandlungen! Meine Sitzung in Banafsheh war völlig schmerzfrei, und jeder Schritt wurde geduldig erklärt."
+        },
+        {
+          "name": "Shima Rahimi",
+          "role": "Kinderzahnheilkunde",
+          "text": "Mein sechsjähriger Sohnt freut sich jetzt auf den Zahnarztbesuch! Wie das Team mit Kindern umgeht, ist wirklich bewundernswert."
+        }
+      ],
+      "addReview": "Teilen Sie Ihre eigene Erfahrung",
+      "dialogTitle": "Ihre Bewertung abgeben",
+      "dialogIntro": "Bewertungen sind nur für Patienten mit einem abgeschlossenen Besuch in der Klinik Banafsheh offen. Geben Sie die Mobilnummer ein, mit der Ihr Termin gebucht wurde.",
+      "phoneLabel": "Mobilnummer",
+      "phoneHint": "Dieselbe Nummer, mit der Ihr Termin gebucht wurde",
+      "checkHistory": "Besuchshistorie prüfen",
+      "notEligible": "Sie haben keinen abgeschlossenen Besuch in der Klinik, daher kann keine Bewertung abgegeben werden.",
+      "tryAnotherNumber": "Andere Nummer versuchen",
+      "verifiedPhoneLabel": "Bestätigte Nummer",
+      "patientNameLabel": "Ihr vollständiger Name",
+      "ratingLabel": "Ihre Bewertung",
+      "ratingValue": "{value} Sterne",
+      "commentLabel": "Ihre Bewertung",
+      "commentHint": "Mindestens 10 Zeichen",
+      "commentMin": "Ihre Bewertung muss mindestens 10 Zeichen lang sein.",
+      "commentMax": "Ihre Bewertung darf höchstens 1000 Zeichen lang sein.",
+      "submitReview": "Bewertung absenden",
+      "successPending": "Ihre Bewertung wurde eingereicht und wird nach Freigabe angezeigt.",
+      "verifiedPatient": "Patient der Klinik Banafsheh",
+      "errorGeneric": "Das Absenden der Bewertung ist fehlgeschlagen; bitte versuchen Sie es erneut."
+    },
+    "news": {
+      "eyebrow": "Neuigkeiten & Veranstaltungen",
+      "title": "Aktuelles aus Banafsheh",
+      "subtitle": "Bleiben Sie über Veranstaltungen, neue Technologien und Gesundheitskampagnen der Klinik auf dem Laufenden",
+      "readMore": "Weiterlesen",
+      "items": [
+        {
+          "category": "Veranstaltung",
+          "date": "1. Dezember 2024",
+          "title": "Neuer Bereich für Smile-Design & Ästhetik eröffnet",
+          "excerpt": "Wir freuen uns, unseren neuen Smile-Design-Bereich mit digitaler Fotografie und Smile-Simulationssoftware ankündigen zu dürfen."
+        },
+        {
+          "category": "Technologie",
+          "date": "12. November 2024",
+          "title": "Neuer 3D-Digitalscanner in der Klinik",
+          "excerpt": "Unser Intraoralscanner der nächsten Generation verabschiedet sich von klassischen Abformungen; Ihr Behandlungsplan steht jetzt in Minuten mit beeindruckender Präzision bereit."
+        },
+        {
+          "category": "Gesundheit",
+          "date": "6. Oktober 2024",
+          "title": "Kostenlose Vorsorgeuntersuchung für Kinder",
+          "excerpt": "Zur Unterstützung der Mundgesundheit von Kindern sind Kinderzahn-Untersuchungen und Beratungen in der Klinik Banafsheh bis Monatsende kostenlos."
+        }
+      ]
+    },
+    "cta": {
+      "eyebrow": "Starten Sie heute",
+      "title": "Ihr neues Lächeln ist nur wenige Klicks entfernt",
+      "subtitle": "Füllen Sie das Buchungsformular aus, und das Team von Banafsheh meldet sich in Kürze zur Terminbestätigung bei Ihnen.",
+      "guarantees": [
+        "Kostenlose Erstberatung",
+        "Schriftliche Leistungsgarantie",
+        "Zinsfreie Ratenzahlung"
+      ]
+    }
+  },
+  "services": {
+    "implant": {
+      "name": "Zahnimplantate",
+      "description": "Ein dauerhafter und natürlicher Ersatz für fehlende Zähne mit Implantaten führender Weltmarken."
+    },
+    "orthodontics": {
+      "name": "Kieferorthopädie",
+      "description": "Korrektur von Kieferfehlstellungen und Zahnregulierung mit modernen festen und herausnehmbaren Methoden."
+    },
+    "endodontics": {
+      "name": "Wurzelbehandlung",
+      "description": "Schmerzfreie Wurzelbehandlung mit Rotationsinstrumenten und aktuellen Protokollen."
+    },
+    "cosmetic": {
+      "name": "Ästhetik & Bleaching",
+      "description": "Veneers, Composite-Bonding und Zahnaufhellung, damit Ihr Lächeln strahlt."
+    },
+    "pediatric": {
+      "name": "Kinderzahnheilkunde",
+      "description": "Ein freundliches, angstfreies Umfeld für die Zahngesundheit Ihres Kindes."
+    },
+    "preventive": {
+      "name": "Zahnsteinentfernung & Vorsorge",
+      "description": "Zahnsteinentfernung, Fluoridierung und regelmäßige Kontrollen für dauerhafte Mundgesundheit."
+    },
+    "unavailable": "Die Leistungsliste ist vorübergehend nicht verfügbar – die Klinik-Backend ist nicht erreichbar oder es wurde noch keine Leistung veröffentlicht. Bitte versuchen Sie es später erneut."
+  },
+  "why": {
+    "experts": {
+      "title": "Erfahrene Fachärzte",
+      "description": "Unser Team besteht aus Fachärzten mit jahrelanger Erfahrung in allen zahnmedizinischen Fachgebieten."
+    },
+    "equipment": {
+      "title": "Moderne Ausstattung",
+      "description": "Wir nutzen die neueste Diagnostik- und Behandlungstechnologie für höhere Präzision und Qualität."
+    },
+    "booking": {
+      "title": "Einfache Online-Buchung",
+      "description": "Buchen Sie Ihren Termin online in Sekunden – ganz ohne Telefonate."
+    },
+    "aftercare": {
+      "title": "Nachsorge nach der Behandlung",
+      "description": "Wir begleiten Ihre Behandlung und beantworten Ihre Fragen auch nach der Sitzung."
+    }
+  },
+  "appointment": {
+    "name": "Vollständiger Name",
+    "namePlaceholder": "z. B. Sara Mohammadi",
+    "phone": "Telefonnummer",
+    "phonePlaceholder": "09123456789",
+    "service": "Leistung",
+    "servicePlaceholder": "Leistung auswählen",
+    "preferredDate": "Wunschtermin",
+    "notes": "Anmerkungen (optional)",
+    "notesPlaceholder": "Teilen Sie uns alles zu Ihren Zähnen mit...",
+    "submit": "Termin anfragen",
+    "submitting": "Wird gesendet...",
+    "successTitle": "Ihre Anfrage ist eingegangen",
+    "successMessage": "Unser Team meldet sich in Kürze bei Ihnen, um den endgültigen Termin zu bestätigen.",
+    "reference": "Tracking-Code",
+    "another": "Weiteren Termin buchen",
+    "errorTitle": "Senden fehlgeschlagen",
+    "errorMessage": "Bitte versuchen Sie es erneut oder kontaktieren Sie unser Support-Team.",
+    "validation": {
+      "nameRequired": "Bitte geben Sie Ihren vollständigen Namen ein (mindestens 3 Zeichen).",
+      "phoneInvalid": "Geben Sie eine gültige Mobilnummer ein (z. B. 09123456789).",
+      "serviceRequired": "Bitte wählen Sie eine Leistung aus.",
+      "notesTooLong": "Anmerkungen dürfen höchstens 500 Zeichen lang sein.",
+      "doctorRequired": "Bitte wählen Sie einen Arzt aus.",
+      "dateRequired": "Bitte wählen Sie einen Termin aus.",
+      "emailInvalid": "Die E-Mail-Adresse ist nicht gültig.",
+      "datePast": "Der Termin kann nicht in der Vergangenheit liegen.",
+      "dateClosedDay": "Die Klinik ist freitags und an offiziellen Feiertagen geschlossen. Bitte wählen Sie einen anderen Tag."
+    },
+    "doctor": "Arzt",
+    "doctorPlaceholder": "Arzt auswählen",
+    "date": "Termin",
+    "datePlaceholder": "Datum auswählen",
+    "closedDayHint": "Geschlossen – an diesem Tag ist keine Buchung möglich.",
+    "loading": "Wird geladen...",
+    "slotsTitle": "Vorgeschlagene Zeiten",
+    "noSlots": "Für dieses Datum sind keine Termine frei. Bitte wählen Sie einen anderen Tag.",
+    "slotUnavailable": "Diese Zeit ist nicht mehr verfügbar.",
+    "slotsLoadError": "Verfügbare Zeiten konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "reloadSlots": "Verfügbare Zeiten anzeigen",
+    "confirmBooking": "Buchen um {time}",
+    "servicesError": "Leistungen konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "doctorsError": "Ärzte konnten nicht geladen werden. Bitte versuchen Sie es erneut.",
+    "retry": "Erneut versuchen"
+  },
+  "contact": {
+    "title": "Kontaktinformationen",
+    "phone": "Klinik-Telefon",
+    "phoneValue": "+98 915 477 1175",
+    "address": "Adresse",
+    "addressValue": "Khorasan Razavi, Mashhad, Gebiet Farāmārz Abbasi, zwischen Mehdi und Samaneh, Nr. 203",
+    "hours": "Öffnungszeiten",
+    "hoursValue": "Sa – Do | 9 – 21 Uhr",
+    "emailValue": "bahar.sepehr98898@gmail.com"
+  },
+  "pages": {
+    "common": {
+      "breadcrumbHome": "Startseite",
+      "bookCta": {
+        "eyebrow": "Starten Sie noch heute",
+        "title": "Ihr neues Lächeln ist nur einen Anruf entfernt",
+        "subtitle": "Für eine Terminbuchung oder eine kostenlose Erstberatung kontaktieren Sie noch heute Banafsheh.",
+        "button": "Termin buchen",
+        "call": "Klinik anrufen"
+      }
+    },
+    "services": {
+      "title": "Fachleistungen",
+      "subtitle": "Das gesamte Spektrum der Zahnleistungen von Banafsheh – von der Vorsorge und konservierenden Behandlung bis zur Ästhetik und Implantologie – mit höchsten Standards und modernster Ausstattung",
+      "duration": "Etwa {n} Minuten",
+      "book": "Diese Leistung buchen",
+      "empty": "Es wurden noch keine Leistungen veröffentlicht – wir sind bald wieder für Sie da.",
+      "process": {
+        "eyebrow": "Ihr Behandlungsweg",
+        "title": "Wie sieht Ihr Weg bei Banafsheh aus?",
+        "subtitle": "Vier transparente Schritte zu dem Lächeln, das Sie sich wünschen",
+        "steps": [
+          {
+            "title": "Beratung & Untersuchung",
+            "description": "Beim ersten Besuch wird Ihre Mund- und Zahngesundheit gründlich untersucht – bei Bedarf mit Bildgebung."
+          },
+          {
+            "title": "Ein transparenter Behandlungsplan",
+            "description": "Behandlungsoptionen, Zeitplan und Kosten werden klar und vollständig dargelegt, damit Sie souverän wählen können."
+          },
+          {
+            "title": "Behandlung mit moderner Ausstattung",
+            "description": "Ihre Behandlung erfolgt in sorgfältig geplanten Sitzungen mit minimalinvasivem Ansatz durch eine Fachkraft des jeweiligen Fachgebiets."
+          },
+          {
+            "title": "Nachsorge & Begleitung",
+            "description": "Nach der Behandlung beobachten wir Ihren Fortschritt und stellen Ihnen eine persönliche Pflegerichtlinie bereit."
+          }
+        ]
+      },
+      "unavailable": "Die Leistungsliste ist vorübergehend nicht verfügbar; bitte versuchen Sie es später erneut."
+    },
+    "about": {
+      "title": "Über die Klinik Banafsheh",
+      "subtitle": "Eine Geschichte von fünfzehn Jahren Exzellenz in der Zahnmedizin von Mashhad",
+      "introEyebrow": "Unsere Geschichte",
+      "introTitle": "Wo Gesundheit und Schönheit sich begegnen",
+      "p1": "Die Zahnklinik Banafsheh wurde 1388 mit einem klaren Ziel gegründet: einem besonderen Zahnarzt-Erlebnis – in dem Behandlungsqualität, Patientenkomfort und transparente Kommunikation zusammenkommen. Heute heißen wir mit einem Facharztteam über alle Fachgebiete der Zahnmedizin, einem edlen Raum und modernster Ausstattung tausende treue Patienten willkommen.",
+      "p2": "Wir glauben, dass ein schönes Lächeln mit einer informierten Entscheidung beginnt; deshalb beginnt in Banafsheh alles mit einer genauen Untersuchung und einem transparenten Behandlungsplan, und in jeder Phase treffen Sie die Entscheidung gemeinsam mit Ihrem Zahnarzt.",
+      "values": {
+        "eyebrow": "Unsere Werte",
+        "title": "Was hebt Banafsheh ab?",
+        "items": [
+          {
+            "title": "Qualität ohne Kompromisse",
+            "description": "Von Materialien bis zur Ausstattung wählen wir immer seriöse, standardkonforme Optionen."
+          },
+          {
+            "title": "Volle Transparenz",
+            "description": "Ihr Behandlungsplan und die Kosten sind vom ersten Tag an klar – keine versteckten Gebühren, keine Überraschungen."
+          },
+          {
+            "title": "Patientenkomfort",
+            "description": "Eine beruhigende Umgebung, ein geduldiges Team und schonende Protokolle gehören zu unserer Identität."
+          },
+          {
+            "title": "Nachsorge nach der Behandlung",
+            "description": "Unsere Beziehung endet nicht mit der Sitzung; wir kümmern uns weiter um Ihr Lächeln."
+          }
+        ]
+      },
+      "timeline": {
+        "eyebrow": "Unser Weg",
+        "title": "Von der Gründung bis heute",
+        "items": [
+          {
+            "year": "1388",
+            "title": "Gründung der Klinik Banafsheh",
+            "description": "Die Klinik eröffnet mit drei Behandlungseinheiten und einem kleinen, energiegeladenen Team."
+          },
+          {
+            "year": "1392",
+            "title": "Start der Abteilung für Kieferorthopädie",
+            "description": "Das Leistungsangebot wächst mit dem Zuwachs an Fachärzten für Kieferorthopädie und neuer Ausstattung."
+          },
+          {
+            "year": "1396",
+            "title": "Abteilung für Implantologie & Chirurgie",
+            "description": "Ein voll ausgestatteter OP-Raum wird eröffnet und die Implantatbehandlung beginnt mit führenden Weltmarken."
+          },
+          {
+            "year": "1400",
+            "title": "Digitales Smile-Design",
+            "description": "Einführung eines 3D-Scanners und einer Smile-Simulationssoftware."
+          },
+          {
+            "year": "1403",
+            "title": "Vollständiges Redesign & Patientenportal",
+            "description": "Ein komplett neuer, edler Klinikbereich sowie Online-Buchung und Patientenportal."
+          }
+        ]
+      },
+      "teamCtaTitle": "Lernen Sie die Fachärzte von Banafsheh kennen",
+      "teamCtaSub": "Hinter jeder erfolgreichen Behandlung steht ein qualifiziertes, erfahrenes Team.",
+      "teamCtaButton": "Unsere Ärzte ansehen"
+    },
+    "doctors": {
+      "title": "Ärzte von Banafsheh",
+      "subtitle": "Unsere Fachärzte über die vielen Fachgebiete der Zahnmedizin – jeder mit Jahren an Erfahrung und hunderten erfolgreicher Behandlungen",
+      "book": "Termin buchen",
+      "empty": "Es wurden noch keine Profile veröffentlicht.",
+      "unavailable": "Die Ärzte-Liste ist vorübergehend nicht verfügbar; bitte versuchen Sie es später erneut."
+    },
+    "gallery": {
+      "title": "Smile-Galerie",
+      "subtitle": "Echte Ergebnisse aus Behandlungen bei Banafsheh; filtern Sie nach Kategorie und entdecken Sie die Fälle, die Sie interessieren",
+      "filterAll": "Alle",
+      "categories": {
+        "cosmetic": "Veneers & Ästhetik",
+        "orthodontics": "Kieferorthopädie",
+        "implant": "Implantate",
+        "restorative": "Restaurierung & Prothetik",
+        "clinic": "Klinikrundgang"
+      },
+      "empty": "In dieser Kategorie wurden noch keine Fälle veröffentlicht.",
+      "note": "Zum Schutz der Privatsphäre unserer Patienten werden Bilder ausschließlich mit schriftlicher Zustimmung und ohne identifizierende Details veröffentlicht.",
+      "beforeAfterBadge": "Vorher / Nachher"
+    },
+    "news": {
+      "title": "Neuigkeiten & Artikel",
+      "subtitle": "Das Neueste zu Veranstaltungen, Ausstattung und Tipps zur Mundgesundheit aus der Klinik Banafsheh",
+      "filterAll": "Alle",
+      "categories": {
+        "events": "Veranstaltung",
+        "equipment": "Technologie",
+        "health": "Gesundheit",
+        "tips": "Ratgeber & Tipps"
+      },
+      "featured": "Ausgewählter Artikel",
+      "readMore": "Weiterlesen",
+      "back": "Zurück zu den Neuigkeiten",
+      "related": "Ähnliche Artikel",
+      "empty": "Es wurden noch keine Artikel veröffentlicht.",
+      "notFound": "Der gesuchte Artikel konnte nicht gefunden werden.",
+      "dateLabel": "Veröffentlicht am"
+    },
+    "contact": {
+      "title": "Kontakt",
+      "subtitle": "Für Termine, Beratungen oder jede Frage – das Team von Banafsheh ist für Sie da",
+      "infoTitle": "Kontaktinformationen",
+      "form": {
+        "eyebrow": "Kontaktformular",
+        "title": "Ihre Nachricht geht direkt an das Team von Banafsheh",
+        "subtitle": "Füllen Sie das untenstehende Formular aus, und wir melden uns so schnell wie möglich bei Ihnen – in der Regel innerhalb eines Werktags.",
+        "name": "Vollständiger Name",
+        "namePlaceholder": "z. B. Maryam Ahmadi",
+        "phone": "Telefonnummer",
+        "phonePlaceholder": "09123456789",
+        "email": "E-Mail (optional)",
+        "emailPlaceholder": "sie@example.com",
+        "subject": "Betreff",
+        "subjectPlaceholder": "z. B. Implantat-Beratung",
+        "message": "Ihre Nachricht",
+        "messagePlaceholder": "Schreiben Sie Ihre Nachricht...",
+        "submit": "Nachricht senden",
+        "submitting": "Wird gesendet...",
+        "success": "Ihre Nachricht wurde erfolgreich gesendet. Vielen Dank!",
+        "error": "Das Senden Ihrer Nachricht ist fehlgeschlagen; bitte versuchen Sie es erneut.",
+        "validation": {
+          "name": "Bitte geben Sie Ihren Namen ein (mindestens 3 Zeichen).",
+          "phone": "Geben Sie eine gültige Telefonnummer ein (z. B. 09123456789).",
+          "subject": "Bitte geben Sie einen Betreff für Ihre Nachricht an.",
+          "message": "Ihre Nachricht muss mindestens 10 Zeichen lang sein.",
+          "emailInvalid": "Geben Sie eine gültige E-Mail-Adresse ein."
+        }
+      },
+      "map": {
+        "title": "Anfahrt zur Klinik",
+        "button": "Auf der Karte ansehen",
+        "balad": "Balad"
+      },
+      "faq": {
+        "eyebrow": "Häufig gestellte Fragen",
+        "title": "Vielleicht steht die Antwort auf Ihre Frage bereits hier",
+        "items": [
+          {
+            "q": "Wie buche ich einen Termin?",
+            "a": "Nutzen Sie das Online-Buchungsformular auf unserer Startseite oder rufen Sie die Rezeption während der Öffnungszeiten an; unsere Koordinatoren bestätigen den endgültigen Termin mit Ihnen."
+          },
+          {
+            "q": "Wie lange dauert der erste Besuch?",
+            "a": "Die erste Untersuchung und Beratung dauert etwa 30 bis 45 Minuten und umfasst bei Bedarf eine Bildgebung."
+          },
+          {
+            "q": "Gibt es Ratenzahlung?",
+            "a": "Ja – für große Behandlungen wie Implantate und Kieferorthopädie sind zinsfreie Ratenzahlungspläne verfügbar."
+          },
+          {
+            "q": "Wie werden zahnärztliche Notfälle behandelt?",
+            "a": "Bei akuten Schmerzen oder Verletzungen rufen Sie die Prioritätsleitung der Klinik an; ein Notfalltermin wird so früh wie möglich vereinbart."
+          }
+        ]
+      }
+    },
+    "review": {
+      "title": "Teilen Sie Ihre Erfahrung",
+      "subtitle": "Dieser persönliche Link wurde nach Ihrem Besuch ausgestellt; bitte teilen Sie Ihre Behandlungserfahrung in der Klinik Banafsheh.",
+      "patientNameLabel": "Ihr vollständiger Name",
+      "ratingLabel": "Ihre Bewertung",
+      "ratingValue": "{value} Sterne",
+      "commentLabel": "Ihre Bewertung",
+      "commentHint": "Mindestens 10 Zeichen",
+      "commentMin": "Ihre Bewertung muss mindestens 10 Zeichen lang sein.",
+      "commentMax": "Ihre Bewertung darf höchstens 1000 Zeichen lang sein.",
+      "submitReview": "Bewertung absenden",
+      "successPending": "Ihre Bewertung wurde eingereicht und wird nach Freigabe angezeigt.",
+      "backHome": "Zur Startseite",
+      "invalidToken": "Dieser Bewertungs-Link ist nicht gültig.",
+      "usedToken": "Dieser Bewertungs-Link wurde bereits verwendet.",
+      "expiredToken": "Dieser Bewertungs-Link ist abgelaufen.",
+      "errorGeneric": "Das Absenden der Bewertung ist fehlgeschlagen; bitte versuchen Sie es erneut.",
+      "errorBackend": "Die Besuchshistorie kann gerade nicht verifiziert werden – bitte versuchen Sie es in Kürze erneut."
+    }
+  },
+  "patient": {
+    "area": "Patientenbereich",
+    "dashboardTitle": "Patientenportal",
+    "dashboardDescription": "Dieser Bereich zur Verwaltung Ihrer Termine, Behandlungsdaten und Nachrichten befindet sich in Entwicklung.",
+    "features": {
+      "appointments": "Meine Termine",
+      "records": "Behandlungsdaten",
+      "invoices": "Rechnungen & Zahlungen",
+      "messages": "Nachrichten & Support"
+    }
+  },
+  "admin": {
+    "area": "Admin-Bereich",
+    "openMenu": "Admin-Menü öffnen",
+    "closeMenu": "Admin-Menü schließen",
+    "viewSite": "Website ansehen",
+    "orchardBadge": "Basiert auf Orchard Core",
+    "nav": {
+      "sectionMain": "Haupt",
+      "sectionContent": "Inhalte",
+      "sectionInbox": "Kommunikation",
+      "dashboard": "Dashboard",
+      "services": "Leistungen",
+      "doctors": "Ärzte",
+      "news": "Neuigkeiten",
+      "gallery": "Smile-Galerie",
+      "messages": "Kontaktnachrichten",
+      "messaging": "Nachrichtencentter"
+    },
+    "system": {
+      "title": "Systemstatus",
+      "cms": "Content-Management-System",
+      "version": "Modulversion",
+      "versionValue": "1.0.0",
+      "status": "Status",
+      "statusValue": "Online",
+      "contentItems": "Inhaltselemente",
+      "unreadMessages": "Ungelesene Nachrichten",
+      "orchard": "Orchard-Core-Backend",
+      "connected": "Verbunden (echt)",
+      "disconnected": "Getrennt",
+      "appointments": "Termine gesamt",
+      "pendingAppointments": "Ausstehende Termine",
+      "openTickets": "Offene Tickets",
+      "unpaidInvoices": "Unbezahlte Rechnungen",
+      "openOrchardAdmin": "Orchard-Admin-Panel öffnen"
+    },
+    "dashboard": {
+      "title": "Admin-Dashboard",
+      "subtitle": "Ein Überblick über Klinikinhalte, Kontaktnachrichten und Systemstatus",
+      "stats": {
+        "services": "Leistungen",
+        "doctors": "Ärzte",
+        "news": "Neuigkeiten & Artikel",
+        "gallery": "Smile-Galerie",
+        "messages": "Ungelesene Nachrichten"
+      },
+      "publishedHint": "{count} veröffentlicht",
+      "itemsHint": "{count} Inhaltselemente",
+      "quick": {
+        "title": "Schnellaktionen",
+        "newService": "Neue Leistung",
+        "newDoctor": "Arztprofil",
+        "newArticle": "Neuer Artikel",
+        "newGallery": "Neuer Fall"
+      },
+      "recent": {
+        "title": "Neueste Kontaktnachrichten",
+        "empty": "Es wurden keine Nachrichten empfangen.",
+        "viewAll": "Nachrichteneingang öffnen"
+      }
+    },
+    "list": {
+      "servicesTitle": "Leistungen verwalten",
+      "servicesSub": "Leistungen der Klinik anlegen, bearbeiten und sortieren – so wie sie auf der Leistungsseite der Website erscheinen.",
+      "doctorsTitle": "Ärzte verwalten",
+      "doctorsSub": "Arztprofile und ihre Reihenfolge auf der Ärzte-Seite der Website.",
+      "newsTitle": "Neuigkeiten & Artikel verwalten",
+      "newsSub": "Der Klinik-Blog; veröffentlichte Artikel erscheinen auf der Neuigkeiten-Seite.",
+      "galleryTitle": "Smile-Galerie verwalten",
+      "gallerySub": "Behandlungsfälle mit Kategorien, angezeigt auf der Smile-Galerie-Seite.",
+      "newService": "Neue Leistung",
+      "newDoctor": "Neuer Arzt",
+      "newArticle": "Neuer Artikel",
+      "newGallery": "Neuer Fall",
+      "edit": "Bearbeiten",
+      "delete": "Löschen",
+      "published": "Veröffentlichen",
+      "publishedYes": "Veröffentlicht",
+      "publishedNo": "Entwurf",
+      "order": "Reihenfolge",
+      "slug": "Slug",
+      "title": "Titel",
+      "category": "Kategorie",
+      "date": "Datum",
+      "status": "Status",
+      "actions": "Aktionen",
+      "empty": "Es wurde noch nichts angelegt; erstellen Sie Ihr erstes Inhaltselement.",
+      "emptyCta": "Erstes Element anlegen",
+      "deleteConfirmTitle": "Dieses Element löschen?",
+      "deleteConfirmBody": "Diese Aktion kann nicht rückgängig gemacht werden; das ausgewählte Inhaltselement wird endgültig gelöscht.",
+      "deletedToast": "Das Element wurde erfolgreich gelöscht.",
+      "deleteFailed": "Löschen fehlgeschlagen; bitte versuchen Sie es erneut.",
+      "publishFailed": "Das Ändern des Veröffentlichungsstatus ist fehlgeschlagen.",
+      "durationPrice": "Dauer & Preis",
+      "bookable": "Buchbar",
+      "bookableYes": "Mit Konto verknüpft",
+      "bookableNo": "Kein Konto – nicht buchbar",
+      "orchardUnavailable": "Die Klinik-Backend ist nicht erreichbar; die Leistungs- und Ärzte-Liste ist vorübergehend nicht verfügbar."
+    },
+    "editor": {
+      "newServiceTitle": "Neue Leistung anlegen",
+      "editServiceTitle": "Leistung bearbeiten",
+      "newDoctorTitle": "Arztprofil anlegen",
+      "editDoctorTitle": "Arztprofil bearbeiten",
+      "newArticleTitle": "Neuen Artikel anlegen",
+      "editArticleTitle": "Artikel bearbeiten",
+      "newGalleryTitle": "Neuen Fall anlegen",
+      "editGalleryTitle": "Fall bearbeiten",
+      "generalTitle": "Allgemeine Informationen",
+      "localizedTitle": "Lokalisierte Inhalte",
+      "subtitle": "Vervollständigen Sie die Inhalte in allen drei Sprachen; sie werden direkt auf den Website-Seiten angezeigt.",
+      "tabFa": "Persisch",
+      "tabEn": "Englisch",
+      "tabAr": "Arabisch",
+      "slug": "Slug",
+      "slugHint": "Eine eindeutige englische URL, z. B. dental-implant",
+      "order": "Anzeigereihenfolge",
+      "published": "Veröffentlicht",
+      "publishedHint": "Veröffentlichte Elemente werden auf den Website-Seiten angezeigt.",
+      "icon": "Leistungs-Icon",
+      "duration": "Sitzungslänge (Minuten)",
+      "image": "Bild",
+      "imageHint": "Aus der Medienbibliothek der Klinik wählen",
+      "category": "Kategorie",
+      "publishedAt": "Veröffentlichungsdatum",
+      "publishedAtPlaceholder": "Veröffentlichungsdatum & -zeit wählen (Jalali-Kalender)",
+      "timeHour": "Stunde",
+      "timeMinute": "Minute",
+      "title": "Titel",
+      "specialty": "Fachgebiet",
+      "description": "Kurze Beschreibung",
+      "excerpt": "Auszug",
+      "body": "Volltext (Absätze mit einer Leerzeile trennen)",
+      "bio": "Kurzer Lebenslauf",
+      "save": "Speichern",
+      "saving": "Wird gespeichert...",
+      "fieldRequired": "Dieses Feld ist erforderlich.",
+      "savedToast": "Ihre Änderungen wurden erfolgreich gespeichert.",
+      "saveFailed": "Speichern fehlgeschlagen; bitte prüfen Sie die Pflichtfelder.",
+      "cancel": "Abbrechen",
+      "backToList": "Zurück zur Liste",
+      "price": "Leistungspreis (Toman)",
+      "subSpecialty": "Subspezialität",
+      "experienceYears": "Erfahrung (Jahre)",
+      "pricePerVisit": "Preis pro Besuch (Toman)",
+      "linkedUserId": "Verknüpfte Orchard-Benutzer-ID",
+      "linkedUserIdHint": "Ein nicht-leerer Wert macht den Arzt buchbar; leer bedeutet, der Arzt wird nur zur Vorstellung gelistet.",
+      "media": {
+        "mediaTitle": "Neuigkeiten-Bilder (Cover & Galerie)",
+        "mediaHint": "Das erste Bild wird das Haupt-Cover; die restlichen erscheinen der Reihe nach im Galerie-Slider auf der Neuigkeiten-Seite. Bilder zum Umsortieren ziehen.",
+        "dropzone": "Bilder hierher ziehen oder klicken, um sie vom Gerät auszuwählen",
+        "dropzoneHint": "Mehrere Dateien erlaubt – die Auswahlreihenfolge ist die Anzeigereihenfolge (PNG/JPG/WebP, max. 8 MB je Datei)",
+        "uploadFailed": "Bild-Upload fehlgeschlagen. Bitte versuchen Sie es erneut.",
+        "unsupportedType": "Nur Bilddateien sind erlaubt.",
+        "uploading": "{n} Bild(er) werden hochgeladen…",
+        "maxImages": "Bis zu {n} Bilder pro Neuigkeitsartikel.",
+        "addFromLibrary": "Aus Medienbibliothek hinzufügen",
+        "libraryTitle": "Medienbibliothek",
+        "libraryEmpty": "Es wurden noch keine Medien hochgeladen.",
+        "inGallery": "In der Galerie",
+        "coverBadge": "Cover",
+        "removeImage": "Bild entfernen",
+        "moveUp": "Eine Position nach vorn",
+        "moveDown": "Eine Position nach hinten",
+        "reorderHint": "Bilder ziehen (oder die Pfeile nutzen), um sie zu sortieren.",
+        "mediaAlt": "Neuigkeiten-Bild {n}"
+      },
+      "autoTranslate": "Automatisch übersetzen",
+      "translating": "Wird übersetzt…",
+      "autoTranslateHint": "Die anderen Tabs werden aus dem aktiven Sprachraum gefüllt und bleiben bearbeitbar (das Free-Tier-Modell kann 1–2 Minuten brauchen).",
+      "translateEmpty": "Füllen Sie zuerst den Titel in dieser Sprache aus, dann übersetzen Sie automatisch.",
+      "translateDone": "Übersetzungen wurden zu den anderen Tabs hinzugefügt; Sie können sie gerne bearbeiten.",
+      "translateFailed": "Der Übersetzungsdienst ist nicht verfügbar. Bitte versuchen Sie es später erneut.",
+      "translateRate": "Zu viele Übersetzungsanfragen; bitte versuchen Sie es etwas später erneut.",
+      "translateNoKey": "Übersetzungsdienst ist nicht konfiguriert (kein API-Schlüssel).",
+      "mediaTitle": "Neuigkeiten-Bilder (Cover & Galerie)",
+      "mediaHint": "Das erste Bild wird das Haupt-Cover; die restlichen erscheinen der Reihe nach im Galerie-Slider auf der Neuigkeiten-Seite. Bilder zum Umsortieren ziehen.",
+      "iconNames": {
+        "Activity": "Allgemeine Behandlungen",
+        "Baby": "Kinderzahnheilkunde",
+        "Gem": "Ästhetik & Veneers",
+        "HeartPulse": "Mundgesundheit",
+        "ScanLine": "Bildgebung & Radiologie",
+        "ShieldCheck": "Vorsorge & Fluorid",
+        "Smile": "Kieferorthopädie & Lächeln",
+        "Sparkles": "Bleaching & Glanz",
+        "Stethoscope": "Untersuchung & Beratung",
+        "Syringe": "Wurzelbehandlung"
+      },
+      "iconHint": "Icon, das für diese Leistung auf der Leistungsseite und im Buchungsformular angezeigt wird.",
+      "categoryHint": "Anzeigekategorie; die Filter der zugehörigen Seite lesen diesen Wert.",
+      "durationHint": "Sitzungslänge in Minuten. Optional – leer lassen für die Standardeinstellung.",
+      "priceHint": "Preis in Toman. Optional – leer bedeutet „in der Klinik erfragen“.",
+      "orderHint": "Anzeigereihenfolge; kleinere Zahlen erscheinen zuerst.",
+      "subSpecialtyHint": "Subspezialität oder Zusatzausbildung, eine kurze Zeile. Optional.",
+      "experienceHint": "Jahre an Erfahrung als Zahl. Optional.",
+      "visitPriceHint": "Besuchsgebühr in Toman. Optional.",
+      "titleHint": "Titel in dieser Sprache; in allen drei Sprachen erforderlich.",
+      "descriptionHint": "Kurze Beschreibung (1–2 Sätze) in dieser Sprache.",
+      "nameHint": "Name des Arztes in dieser Sprache; in allen drei Sprachen erforderlich.",
+      "specialtyHint": "Hauptfachgebiet in dieser Sprache.",
+      "bioHint": "Kurzer Lebenslauf in dieser Sprache (2–3 Sätze).",
+      "excerptHint": "Auszug für die Neuigkeiten-Karte in dieser Sprache.",
+      "bodyHint": "Vollständiger Neuigkeiten-Text in dieser Sprache.",
+      "beforeImage": "Vorher-Bild",
+      "afterImage": "Nachher-Bild",
+      "videoToggle": "Ist dieses Beispiel ein Video?",
+      "videoToggleHint": "Ein = Video hochladen; Vorher/Nachher nicht erforderlich – wird im Video erklärt.",
+      "videoFile": "Videodatei",
+      "confirmSaveTitle": "Diese Änderungen speichern?",
+      "confirmSaveBody": "Nach der Bestätigung werden die Änderungen gespeichert und sind sofort live.",
+      "confirmYes": "Ja, speichern",
+      "confirmNo": "Abbrechen",
+      "unsavedTitle": "Sind Sie sicher?",
+      "unsavedBody": "Nicht gespeicherte Änderungen gehen verloren.",
+      "unsavedLeave": "Ohne Speichern verlassen",
+      "unsavedStay": "Auf dieser Seite bleiben"
+    },
+    "messages": {
+      "title": "Kontaktnachrichten",
+      "subtitle": "Nachrichten aus dem Kontaktformular der Website werden hier gesammelt.",
+      "cols": {
+        "name": "Absender",
+        "subject": "Betreff",
+        "date": "Datum",
+        "status": "Status",
+        "actions": "Aktionen"
+      },
+      "new": "Neu",
+      "read": "Gelesen",
+      "view": "Ansehen",
+      "dialogTitle": "Nachricht ansehen",
+      "phone": "Telefonnummer",
+      "markRead": "Als gelesen markieren",
+      "deletedToast": "Die Nachricht wurde erfolgreich gelöscht.",
+      "empty": "Der Nachrichteneingang ist leer."
+    },
+    "messaging": {
+      "title": "Nachricht senden",
+      "subtitle": "E-Mail, SMS und In-App-Benachrichtigungen an die Benutzer der Klinik – aus derselben echten Kontenliste",
+      "tabEmail": "E-Mail",
+      "tabSms": "SMS",
+      "tabNotify": "Benachrichtigung",
+      "recipientsLabel": "Empfänger",
+      "selectAll": "Alle auswählen",
+      "clearAll": "Auswahl aufheben",
+      "searchPlaceholder": "Name, E-Mail oder Telefon suchen…",
+      "selectedCount": "{n} ausgewählt",
+      "loadingUsers": "Konten werden geladen…",
+      "usersUnavailable": "Die Kontenliste ist vorübergehend nicht verfügbar; versuchen Sie es erneut.",
+      "noUsers": "Noch keine Konten.",
+      "subject": "Betreff",
+      "body": "Nachrichtentext",
+      "emailSubjectPlaceholder": "E-Mail-Betreff…",
+      "emailBodyPlaceholder": "E-Mail-Text…",
+      "smsBodyPlaceholder": "SMS-Text… (max. 600 Zeichen)",
+      "notifySubjectPlaceholder": "Betreff der Benachrichtigung…",
+      "notifyBodyPlaceholder": "Text der Benachrichtigung, angezeigt im Panel des Benutzers…",
+      "htmlMode": "Als HTML senden",
+      "htmlModeHint": "Für formatierte E-Mails aktivieren; andernfalls wird Nur-Text gesendet.",
+      "autoTranslate": "Automatisch übersetzen",
+      "translating": "Wird übersetzt…",
+      "translateEmpty": "Schreiben Sie zuerst den Nachrichtentext.",
+      "translateRate": "Der Übersetzungsdienst ist ausgelastet; versuchen Sie es in Kürze erneut.",
+      "translateNoKey": "Übersetzungsschlüssel (OpenRouter) nicht konfiguriert; Auto-Übersetzung ist nicht verfügbar.",
+      "translateFailed": "Auto-Übersetzung fehlgeschlagen.",
+      "ghalatyabHint": "",
+      "sendEmail": "E-Mail senden",
+      "sendSms": "SMS senden",
+      "sendNotify": "Benachrichtigung senden",
+      "sending": "Wird gesendet…",
+      "emailDisabledHint": "SMTP ist noch nicht konfiguriert. Fügen Sie SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS und SMTP_FROM in sms.env (oder die Plattform-Umgebung) ein, und der Senden-Button wird freigeschaltet – bis dahin wird nichts simuliert.",
+      "smtpReadyFrom": "Bereit zum Senden von: {from}",
+      "smsMissingKey": "Der sms.ir-API-Schlüssel (Banafsheh__Sms__ApiKey) ist nicht gesetzt; der SMS-Versand bleibt nicht verfügbar und wird nie simuliert.",
+      "smsMissingLine": "Für den Massenversand wird die sms.ir-Sendeleitung (SMSIR_SEND_LINE) in sms.env benötigt – die OTP-Vorlage kann keinen beliebigen Text tragen.",
+      "smsReadyHint": "Der Versand läuft über sms.ir mit dem konfigurierten Schlüssel und der Sendeleitung.",
+      "notifyHint": "Jede Benachrichtigung landet im Nachrichten-Tab des Empfänger-Panels.",
+      "resultSent": "An {n} Empfänger gesendet.",
+      "resultNotified": "{n} Benutzer benachrichtigt.",
+      "emailChecklistTitle": "Checkliste „Best Practices für Google-Sender“",
+      "emailChecklist": [
+        "Schreiben Sie nie irreführende Betreffs; der Betreff muss zum E-Mail-Inhalt passen.",
+        "Die Absenderadresse muss zur echten Domain der Klinik gehören, mit konfiguriertem SPF und DKIM.",
+        "Mailen Sie nie gekaufte Listen oder Personen ohne Einwilligung – der schnellste Weg in den Spam-Ordner.",
+        "Fügen Sie für Newsletter einen funktionierenden Abmeldelink hinzu und beachten Sie ihn.",
+        "Fahren Sie das Volumen schrittweise hoch; plötzlicher Massenversand von einer neuen Domain gilt als Spam-Signal.",
+        "Achten Sie auf ein gesundes Verhältnis von Text, Links und Bildern; nur-Bild- oder nur-Link-E-Mails wirken verdächtig."
+      ],
+      "smsRulesTitle": "sms.ir-Regeln – was Limitierungen oder Leitungs-Sperren auslöst?",
+      "smsRules": [
+        "Massen-Werbe-SMS ohne Einwilligung der Empfänger verstößt gegen nationale SMS-Regeln und sperrt die Leitung.",
+        "Eine Serviceleitung ist dafür da, die EIGENEN Benutzer Ihrer Klinik zu erreichen; allgemeine Werbung braucht eine eigene Werbeleitung.",
+        "Verbotene Inhalte (illegales Material, Beleidigungen, gefälschte Zahlungsaufforderungen) sperren das Konto sofort.",
+        "Senden Sie innerhalb der erlaubten Zeiten; Mitternachts-SMS erhöht die Beschwerderate drastisch.",
+        "Beachten die Tages-/Ratenlimits in Ihrem sms.ir-Panel; Schwallversand führt zu temporärer Drosselung.",
+        "Verwenden Sie Verify-Vorlagen AUSSCHLIESSLICH für Einmalcodes; Vorlagen müssen vor dem Versand freigegeben sein."
+      ],
+      "acknowledgeSend": "Gelesen – senden",
+      "errors": {
+        "MESSAGING_VALIDATION_FAILED": "Eingaben unvollständig; füllen Sie alle Felder aus.",
+        "SMTP_NOT_CONFIGURED": "SMTP ist nicht konfiguriert; fügen Sie zuerst die Werte in sms.env ein.",
+        "SMS_API_KEY_MISSING": "Der sms.ir-API-Schlüssel ist nicht konfiguriert.",
+        "SMS_SEND_LINE_MISSING": "Die sms.ir-Sendeleitung (SMSIR_SEND_LINE) ist nicht konfiguriert.",
+        "MESSAGING_NO_EMAIL_RECIPIENTS": "Keiner der ausgewählten Empfänger hat eine registrierte E-Mail.",
+        "MESSAGING_NO_SMS_RECIPIENTS": "Keiner der ausgewählten Empfänger hat eine registrierte Mobilnummer.",
+        "MESSAGING_NO_RECIPIENTS": "Keine Empfänger ausgewählt.",
+        "MESSAGING_SEND_FAILED": "Senden fehlgeschlagen; versuchen Sie es in Kürze erneut."
+      },
+      "resultNotifiedPartial": "Teilversand: {delivered} zugestellt, {failedCount} fehlgeschlagen, {skippedCount} nicht auflösbar.",
+      "resultNotifiedFailed": "Keine Benachrichtigung wurde zugestellt – {failedCount} fehlgeschlagen, {skippedCount} nicht auflösbar."
+    },
+    "hero": {
+      "title": "Verwaltung des Startseiten-Sliders",
+      "subtitle": "Bilder, dreisprachige Texte, CTA-Schalter und Reihenfolge der Hero-Slides",
+      "newSlide": "Neuer Slide",
+      "pickFromLibrary": "Aus Medienbibliothek wählen",
+      "mediaEmpty": "Die Medienbibliothek ist leer – laden Sie zuerst im Medienbereich hoch",
+      "image": "Bild (URL der Medienbibliothek)",
+      "imageHint": "Querformat ~16:9, min. 1920×1080 – der Server prüft die Abmessungen",
+      "imageAlt": "Alt-Text des Bildes",
+      "titleStart": {
+        "fa": "Titel (Persisch)",
+        "en": "Titel (Englisch)",
+        "ar": "Titel (Arabisch)"
+      },
+      "titleHighlightPlaceholder": "Goldener Hervorhebungsteil",
+      "subtitlePlaceholder": "Slide-Beschreibung",
+      "ctaVisible": "Buchungs-/Leistungs-CTAs anzeigen",
+      "textVisible": "Slide-Text anzeigen",
+      "published": "Veröffentlicht",
+      "sort": "Sortieren",
+      "create": "Slide hinzufügen",
+      "loading": "Wird geladen…",
+      "delete": "Löschen",
+      "created": "Slide erstellt.",
+      "errorGeneric": "Aktion fehlgeschlagen.",
+      "errorValidation": "Vervollständigen Sie die Pflichtfelder.",
+      "errorImageSource": "Das Bild muss aus der Medienbibliothek stammen (PNG/JPG).",
+      "errorImageDimensions": "Das Bild muss im Querformat ~16:9, min. 1920×1080 sein.",
+      "errorImageMissing": "Die Bilddatei ist nicht in der Medienbibliothek.",
+      "errorImageUnreadable": "Die Bildabmessungen konnten nicht gelesen werden."
+    }
+  },
+  "footer": {
+    "aboutTitle": "Über Banafsheh",
+    "aboutText": "Die Zahnklinik Banafsheh eröffnet mit sicheren, hochwertigen und angenehmen Leistungen ein neues Fenster für die Mundgesundheit.",
+    "quickLinks": "Schnelllinks",
+    "servicesTitle": "Klinikleistungen",
+    "contactTitle": "Kontakt",
+    "hoursTitle": "Öffnungszeiten",
+    "hoursValue": "Sa – Do | 9 – 21 Uhr",
+    "newsletterTitle": "Banafsheh-Newsletter",
+    "newsletterText": "Erfahren Sie mehr über Kampagnen, saisonale Angebote und Tipps zur Mundgesundheit.",
+    "newsletterPlaceholder": "Ihre E-Mail-Adresse",
+    "newsletterButton": "Abonnieren",
+    "newsletterSuccess": "Ihr Abonnement wurde registriert. Vielen Dank!",
+    "newsletterInvalid": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+    "followUs": "Folgen Sie uns",
+    "patientPanel": "Patientenportal",
+    "adminPanel": "Admin-Panel",
+    "rights": "Alle Rechte vorbehalten bei der Zahnklinik Banafsheh.",
+    "newsletterUnavailable": "Der Newsletter-Dienst ist noch nicht mit dem Speicher verbunden; es wurde nichts gespeichert.",
+    "newsletterRateLimited": "Zu viele Versuche in kurzer Zeit; bitte versuchen Sie es etwas später erneut.",
+    "mapRoute": "Route auf Neshan",
+    "mapAlt": "Lageplan der Zahnklinik Banafsheh auf Neshan"
+  },
+  "errors": {
+    "notFoundTitle": "Seite nicht gefunden",
+    "notFoundDescription": "Entschuldigung! Die von Ihnen eingegebene Adresse existiert nicht oder wurde verschoben."
+  },
+  "panel": {
+    "tag": "Patiententermin-Portal",
+    "version": "Version {v}",
+    "backToSite": "Zurück zur Website",
+    "logout": "Abmelden",
+    "openMenu": "Panel-Menü öffnen",
+    "closeMenu": "Panel-Menü schließen",
+    "notifications": "Benachrichtigungen",
+    "account": "Konto",
+    "patientArea": "Patientenbereich",
+    "nav": {
+      "dashboard": "Dashboard",
+      "appointments": "Meine Termine",
+      "treatment": "Mein Behandlungsplan",
+      "invoices": "Zahlungen & Rechnungen",
+      "messages": "Nachrichten",
+      "profile": "Profil",
+      "settings": "Einstellungen",
+      "support": "Support & Kontakt"
+    },
+    "status": {
+      "confirmed": "Bestätigt",
+      "pending_payment": "Zahlung ausstehend",
+      "completed": "Abgeschlossen",
+      "cancelled": "Storniert",
+      "paid": "Bezahlt",
+      "unpaid": "Unbezahlt",
+      "done": "Abgeschlossen",
+      "upcoming": "Geplant",
+      "planned": "Wartet auf Terminplanung"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "welcome": "Hallo {name}, willkommen zurück!",
+      "welcomeSub": "Termine, Behandlungsplan und Rechnungen – alles auf einen Blick.",
+      "stats": {
+        "upcoming": "Kommende Termine",
+        "upcomingHint": "Nächster: {date}",
+        "sessions": "Behandlungssitzungen",
+        "sessionsHint": "{done} Sitzungen abgeschlossen",
+        "balance": "Offener Betrag",
+        "balanceHint": "{count} offene Rechnungen",
+        "allSettled": "Ihr Konto ist ausgeglichen",
+        "unread": "Neue Nachrichten",
+        "unreadHint": "Antworten des Arztes und Erinnerungen"
+      },
+      "next": {
+        "title": "Ihr nächster Termin",
+        "service": "Leistung",
+        "doctor": "Arzt",
+        "duration": "Sitzungslänge",
+        "durationValue": "{n} Minuten",
+        "address": "Klinikadresse",
+        "until": "Noch {d} Tage und {h} Stunden",
+        "soon": "Weniger als eine Stunde",
+        "today": "Ihre Sitzung ist heute",
+        "change": "Termin verschieben",
+        "route": "Anfahrt",
+        "routeBalad": "Balad",
+        "changeHint": "Zum Verschieben rufen Sie die Rezeption an oder senden Sie eine Nachricht über den Support-Bereich.",
+        "noUpcoming": "Kein kommender Termin – buchen Sie einen neuen über die Schnellaktionen.",
+        "changeBook": "Neue Zeit buchen",
+        "changeSupport": "Verschiebeanfrage über den Support senden",
+        "changeConfirmTitle": "Termin verschieben",
+        "changeConfirmBody": "Zum Verschieben wird der aktuelle Termin storniert (die Stornierungs- und Erstattungsregeln der Klinik gelten) und Sie gelangen zum Buchungsformular für den neuen Termin. Fortfahren?",
+        "changeConfirmCancel": "Termin behalten",
+        "changeConfirmAccept": "Stornieren & neu buchen",
+        "changeCancelledToast": "Aktueller Termin storniert; wählen Sie jetzt Ihren neuen Termin.",
+        "changeFailed": "Das Stornieren des Termins ist fehlgeschlagen; bitte versuchen Sie es erneut oder kontaktieren Sie die Rezeption.",
+        "changeTooLate": "Es bleiben weniger als 60 Minuten bis zu diesem Termin – er kann nicht mehr online storniert werden; bitte rufen Sie die Rezeption an."
+      },
+      "quick": {
+        "title": "Schnellaktionen",
+        "book": "Termin buchen",
+        "pay": "Online bezahlen",
+        "plan": "Behandlungsplan",
+        "message": "Klinik anschreiben",
+        "records": "Terminhistorie",
+        "emergency": "Notfallanruf"
+      },
+      "recent": {
+        "title": "Neueste Termine",
+        "tabAll": "Alle",
+        "tabUpcoming": "Kommende",
+        "tabPast": "Vergangene",
+        "empty": "Keine Termine in dieser Kategorie.",
+        "viewAll": "Alle ansehen"
+      },
+      "messagesCard": {
+        "title": "Neueste Nachrichten",
+        "empty": "Keine ungelesenen Nachrichten.",
+        "emptyAll": "Noch keine Nachrichten empfangen.",
+        "more": "{count} weitere ungelesene Nachrichten"
+      },
+      "cols": {
+        "code": "Buchungsnr.",
+        "service": "Leistung",
+        "doctor": "Arzt",
+        "date": "Datum",
+        "time": "Zeit",
+        "status": "Status"
+      },
+      "footer": "© {year} Zahnklinik Banafsheh – Alle Rechte vorbehalten."
+    },
+    "appointments": {
+      "title": "Meine Termine",
+      "subtitle": "Vollständige Historie Ihrer Besuche und deren Status.",
+      "new": "Neuen Termin buchen",
+      "filterAll": "Alle",
+      "filterUpcoming": "Kommende",
+      "filterPast": "Vergangene",
+      "empty": "Keine Termine in dieser Kategorie.",
+      "durationValue": "{n} Minuten",
+      "cols": {
+        "code": "Buchungsnr.",
+        "service": "Leistung",
+        "doctor": "Arzt",
+        "date": "Datum",
+        "time": "Zeit",
+        "duration": "Dauer",
+        "status": "Status"
+      },
+      "cancel": "Stornieren",
+      "cancelTitle": "Diesen Termin stornieren?",
+      "cancelDescription": "Termin {code} wird storniert. Gemäß Klinikrichtlinie fallen bei bezahlten Terminen 15% Gebühr an (85% werden erstattet). Eine Stornierung ist bis eine Stunde vor dem Termin möglich.",
+      "cancelKeep": "Termin behalten",
+      "cancelConfirm": "Ja, stornieren",
+      "cancelSuccess": "Der Termin wurde storniert.",
+      "cancelTooLate": "Eine Stornierung ist nicht mehr möglich; es bleiben weniger als eine Stunde.",
+      "cancelInvalidStatus": "Dieser Termin kann nicht storniert werden.",
+      "cancelFailed": "Stornierung fehlgeschlagen. Bitte versuchen Sie es erneut."
+    },
+    "treatment": {
+      "title": "Mein Behandlungsplan",
+      "subtitle": "Phasen Ihrer aktiven Behandlung und deren Fortschritt.",
+      "progress": "Behandlungsfortschritt",
+      "sessionsDone": "{done} von {total} Sitzungen abgeschlossen",
+      "specialist": "Behandelnder Facharzt",
+      "session": "Sitzung {n}",
+      "nextSession": "Nächste Sitzung",
+      "note": "Die Terminplanung der Sitzungen übernimmt Ihr Arzt; nach jedem Besuch erscheint hier die nächste Phase."
+    },
+    "invoices": {
+      "title": "Zahlungen & Rechnungen",
+      "subtitle": "Ihre Rechnungen und die sichere Online-Zahlung.",
+      "paidSum": "Insgesamt bezahlt",
+      "dueSum": "Offener Betrag",
+      "dueCount": "{count} offene Rechnungen",
+      "noDue": "Keine offenen Rechnungen – Ihr Konto ist ausgeglichen.",
+      "cols": {
+        "code": "Rechnungsnr.",
+        "title": "Beschreibung",
+        "amount": "Betrag",
+        "due": "Fällig am",
+        "paidDate": "Bezahlt am",
+        "status": "Status",
+        "action": "Aktion"
+      },
+      "pay": "Bezahlen",
+      "paying": "Wird bezahlt...",
+      "payToast": "Rechnung {code} erfolgreich bezahlt.",
+      "payError": "Zahlung fehlgeschlagen; bitte versuchen Sie es erneut."
+    },
+    "messages": {
+      "title": "Nachrichten",
+      "subtitle": "Klinike-Nachrichten und Antworten Ihres Arztes.",
+      "markRead": "Als gelesen markieren",
+      "reply": "Schnellantwort",
+      "replyToast": "Online-Antworten kommen bald; bitte rufen Sie vorerst die Rezeption an.",
+      "empty": "Noch keine Nachrichten empfangen.",
+      "sender": "Absender",
+      "unread": "Ungelesen"
+    },
+    "profile": {
+      "title": "Profil",
+      "subtitle": "Kontodaten und der Treueclub.",
+      "loyalty": "Treuepunkte",
+      "loyaltyHint": "Sammeln Sie Punkte mit jeder Zahlung und schalten Sie besondere Leistungen frei.",
+      "pointsValue": "{n} Punkte",
+      "edit": "Daten bearbeiten",
+      "save": "Änderungen speichern",
+      "savedToast": "Profiländerungen gespeichert.",
+      "fields": {
+        "fullName": "Vollständiger Name",
+        "phone": "Mobilnummer",
+        "email": "E-Mail",
+        "nationalId": "National-ID",
+        "birthDate": "Geburtsdatum"
+      },
+      "saving": "Wird gespeichert…",
+      "saveFailed": "Das Speichern Ihres Profils ist fehlgeschlagen; Änderungen wurden NICHT gespeichert.",
+      "invalidEmail": "Die E-Mail-Adresse ist nicht gültig.",
+      "emailTaken": "Diese E-Mail wird bereits von einem anderen Konto verwendet.",
+      "phoneTaken": "Diese Telefonnummer wird bereits verwendet.",
+      "readonlyHint": "Telefonänderungen erfordern eine erneute SMS-Verifizierung; National-ID und Geburtsdatum können nur von der Klinik-Rezeption bearbeitet werden."
+    },
+    "settings": {
+      "title": "Einstellungen",
+      "subtitle": "Benachrichtigungseinstellungen und das Erscheinungsbild des Panels.",
+      "sms": "SMS-Terminerinnerungen",
+      "smsHint": "Sie erhalten 24 Stunden vor jedem Termin eine Erinnerung.",
+      "email": "E-Mail-Benachrichtigungen",
+      "emailHint": "Rechnungen und Antworten des Arztes werden an Ihre E-Mail gesendet.",
+      "savedToast": "Einstellungen gespeichert.",
+      "dark": "Dunkles Erscheinungsbild",
+      "darkHint": "Website und Panel zwischen Dunkel- und Hellmodus umschalten.",
+      "password": {
+        "title": "Passwort ändern",
+        "subtitle": "Rotieren Sie dieses Kontopasswort jederzeit; die Änderung meldet jede aktive Sitzung ab.",
+        "current": "Aktuelles Passwort",
+        "new": "Neues Passwort",
+        "confirm": "Neues Passwort wiederholen",
+        "submit": "Passwort ändern",
+        "submitting": "Wird geändert…",
+        "hint": "Mindestens 8 Zeichen mit Groß- und Kleinbuchstaben, einer Ziffer und einem Symbol.",
+        "mismatch": "Das wiederholte Passwort stimmt nicht mit dem neuen überein.",
+        "successToast": "Passwort geändert. Bitte melden Sie sich erneut an.",
+        "errors": {
+          "wrongCurrent": "Das aktuelle Passwort ist nicht korrekt.",
+          "fallback": "Das Passwort konnte nicht geändert werden. Bitte versuchen Sie es erneut."
+        }
+      }
+    },
+    "support": {
+      "title": "Support & Kontakt",
+      "subtitle": "Was auch immer Ihre Frage ist – unser Team ist an Ihrer Seite.",
+      "callTitle": "Rezeption anrufen",
+      "callHint": "Während der Öffnungszeiten besetzt",
+      "emergencyTitle": "Zahnärztlicher Notfall",
+      "emergencyHint": "Akute Schmerzen, Bruch oder Verletzung – Prioritätsleitung",
+      "hoursTitle": "Öffnungszeiten",
+      "addressTitle": "Klinikadresse",
+      "route": "Anfahrt auf der Karte",
+      "routeBalad": "Balad"
+    },
+    "common": {
+      "loading": "Panel wird geladen...",
+      "error": "Panel-Daten konnten nicht geladen werden.",
+      "retry": "Erneut versuchen"
+    },
+    "root": "Patientenportal"
+  },
+  "auth": {
+    "brand": {
+      "headline": "Willkommen in der Familie der Zahnklinik Banafsheh",
+      "subline": "Ein Konto für Termine, Behandlungsplan und Zahlungen – alles an einem Ort.",
+      "bullet1": "Sichere Anmeldung mit Passwort oder Einmalcode",
+      "bullet2": "Live-Verfolgung von Terminen und Ihrem Behandlungsplan",
+      "bullet3": "Rechnungen und Zahlungshistorie griffbereit",
+      "footer": "Zahnklinik Banafsheh – ein luxuriöses Zahnpflege-Erlebnis"
+    },
+    "common": {
+      "devCodeTitle": "Demo-Modus",
+      "devCodeNote": "Dieser Code wird nur in der Demo-Umgebung angezeigt."
+    },
+    "login": {
+      "title": "In Ihr Konto anmelden",
+      "subtitle": "Geben Sie Ihre E-Mail oder Mobilnummer ein – wir erkennen den Typ automatisch.",
+      "identifierLabel": "E-Mail oder Mobilnummer",
+      "identifierPlaceholder": "0912 345 6789 | name@example.com",
+      "continue": "Weiter",
+      "identifiedAs": "Anmeldung mit <ltr>{identifier}</ltr>",
+      "changeIdentifier": "Kennung ändern",
+      "editPhoneNumber": "Mobilnummer bearbeiten",
+      "passwordLabel": "Passwort",
+      "passwordPlaceholder": "••••••••",
+      "showPassword": "Passwort anzeigen",
+      "hidePassword": "Passwort verbergen",
+      "loginWithPassword": "Mit Passwort anmelden",
+      "loginWithOtp": "Mit Einmalcode anmelden",
+      "otpTitle": "Anmeldung mit Einmalcode",
+      "otpHint": "Ein 6-stelliger Code wurde an <ltr>{phone}</ltr> gesendet.",
+      "otpAutoHint": "Die Verifizierung läuft automatisch, sobald der Code vollständig ist.",
+      "verify": "Verifizieren und anmelden",
+      "resendCode": "Code erneut senden",
+      "resendIn": "Erneutes Senden möglich in {seconds}s",
+      "success": "Willkommen zurück, {name}!",
+      "noAccount": "Noch kein Konto?",
+      "goToRegister": "Konto erstellen"
+    },
+    "register": {
+      "title": "Konto erstellen",
+      "stepInfo": "Daten",
+      "stepVerify": "Mobilverifizierung",
+      "fullName": "Vollständiger Name",
+      "fullNamePlaceholder": "z. B. Sara Mohammadi",
+      "phone": "Mobilnummer",
+      "email": "E-Mail",
+      "emailOptional": "optional",
+      "password": "Passwort",
+      "confirmPassword": "Passwort bestätigen",
+      "showPassword": "Passwort anzeigen",
+      "hidePassword": "Passwort verbergen",
+      "continue": "Weiter und Code senden",
+      "editInfo": "Daten bearbeiten",
+      "verifyTitle": "Mobilnummer verifizieren",
+      "verifyHint": "Ein 6-stelliger Code wurde an {phone} gesendet.",
+      "verify": "Verifizieren und Portal öffnen",
+      "resend": "Code erneut senden",
+      "resendIn": "Erneutes Senden möglich in {seconds}s",
+      "success": "Ihr Konto wurde erstellt!",
+      "haveAccount": "Bereits registriert?",
+      "goToLogin": "Anmelden",
+      "nationalId": "National-ID",
+      "ruleLength": "Mindestens 8 Zeichen",
+      "ruleUpper": "Ein Großbuchstabe",
+      "ruleLower": "Ein Kleinbuchstabe",
+      "ruleSymbol": "Ein Symbol (wie ! oder #)",
+      "passwordRulesAria": "Passwortanforderungen",
+      "captchaLabel": "Sicherheitscode",
+      "captchaChallengeAria": "Vierstellige Sicherheitscode-Herausforderung",
+      "captchaPlaceholder": "4 Zeichen",
+      "captchaRefresh": "Neuer Code"
+    },
+    "errors": {
+      "AUTH_IDENTIFIER_REQUIRED": "E-Mail oder Mobilnummer ist erforderlich.",
+      "AUTH_INVALID_IDENTIFIER": "Das E-Mail- oder Mobilnummern-Format ist nicht gültig.",
+      "AUTH_INVALID_PHONE": "Die Mobilnummer ist nicht gültig. Beispiel: 09123456789",
+      "AUTH_INVALID_EMAIL": "Das E-Mail-Format ist nicht gültig.",
+      "AUTH_NAME_TOO_SHORT": "Der vollständige Name muss mindestens 3 Zeichen lang sein.",
+      "AUTH_NAME_TOO_LONG": "Der vollständige Name ist zu lang.",
+      "AUTH_EMAIL_TOO_LONG": "Die E-Mail ist zu lang.",
+      "AUTH_PASSWORD_TOO_SHORT": "Das Passwort muss mindestens 8 Zeichen lang sein.",
+      "AUTH_PASSWORD_TOO_LONG": "Das Passwort ist zu lang.",
+      "AUTH_PASSWORD_MISMATCH": "Passwort und Bestätigung stimmen nicht überein.",
+      "AUTH_INVALID_CODE": "Der Verifizierungscode muss 6 Ziffern haben.",
+      "AUTH_VALIDATION_FAILED": "Die übermittelten Daten sind nicht gültig. Bitte überprüfen Sie sie.",
+      "AUTH_ACCOUNT_NOT_FOUND": "Kein Konto mit dieser E-Mail oder Mobilnummer gefunden.",
+      "AUTH_PHONE_TAKEN": "Diese Mobilnummer ist bereits registriert. Bitte melden Sie sich an.",
+      "AUTH_EMAIL_TAKEN": "Diese E-Mail ist bereits registriert.",
+      "AUTH_INVALID_CREDENTIALS": "Falsche Kennung oder falsches Passwort.",
+      "AUTH_NO_CODE": "Kein aktiver Code gefunden. Bitte fordern Sie einen neuen an.",
+      "AUTH_CODE_EXPIRED": "Der Verifizierungscode ist abgelaufen. Bitte fordern Sie einen neuen an.",
+      "AUTH_CODE_LOCKED": "Zu viele Versuche. Bitte versuchen Sie es später erneut.",
+      "AUTH_CODE_MISMATCH": "Der Verifizierungscode ist falsch.",
+      "AUTH_SERVER_ERROR": "Unerwarteter Serverfehler. Bitte versuchen Sie es erneut.",
+      "NETWORK": "Der Server konnte nicht erreicht werden. Prüfen Sie Ihre Verbindung.",
+      "AUTH_INVALID_OTP": "Der Verifizierungscode ist ungültig oder abgelaufen.",
+      "AUTH_OTP_RATE_LIMITED": "Zu viele Anfragen. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+      "AUTH_ACCOUNT_NOT_VERIFIED": "Ihr Konto ist noch nicht verifiziert; verifizieren Sie zuerst den Code.",
+      "AUTH_ALREADY_VERIFIED": "Dieses Konto ist bereits verifiziert; bitte melden Sie sich an.",
+      "AUTH_WEAK_PASSWORD": "Das Passwort muss einen Großbuchstaben, einen Kleinbuchstaben und ein Symbol enthalten.",
+      "SMS_API_KEY_INVALID": "Fehler: ungültiger api-key",
+      "SMS_SEND_FAILED": "SMS-Zustellung fehlgeschlagen. Bitte versuchen Sie es erneut.",
+      "SMS_NOT_CONFIGURED": "SMS ist nicht konfiguriert. Bitte kontaktieren Sie den Support.",
+      "AUTH_BACKEND_UNAVAILABLE": "Dienst nicht verfügbar. Bitte versuchen Sie es in Kürze erneut.",
+      "AUTH_INVALID_NATIONAL_ID": "Die National-ID muss eine gültige 10-stellige Nummer sein.",
+      "AUTH_WRONG_CURRENT_PASSWORD": "Das aktuelle Passwort ist nicht korrekt.",
+      "AUTH_CAPTCHA_FAILED": "Der Sicherheitscode ist falsch."
+    },
+    "backToHome": "Zurück zur Startseite"
+  },
+  "doctors": {
+    "unavailable": "Die Ärzte-Liste ist vorübergehend nicht verfügbar – die Klinik-Backend ist nicht erreichbar oder es wurde noch kein Arzt veröffentlicht. Bitte versuchen Sie es später erneut.",
+    "experienceYears": "Jahre an Erfahrung",
+    "instagram": "Instagram",
+    "authenticity": "Authentizitätsseite (Medizinischer Rat)",
+    "irimcNo": "Medizinischer-Rat-Nr.",
+    "viewProfile": "Profil ansehen",
+    "backToDoctors": "Zurück zu allen Ärzten",
+    "visitProfile": "Arztprofil",
+    "clinicAddress": "Klinikadresse",
+    "phoneLabel": "Klinik-Telefon",
+    "emailLabel": "E-Mail",
+    "detailNote": "Um einen Termin bei diesem Arzt zu buchen, nutzen Sie das Online-Buchungsformular."
+  },
+  "aiAssistant": {
+    "open": "Mit dem KI-Assistenten chatten",
+    "title": "Banafsheh-Assistent",
+    "subtitle": "Ihr Wegweiser durch die Zahnklinik Banafsheh",
+    "close": "Schließen",
+    "welcome": "Hallo! Fragen Sie alles zu unseren Leistungen, Ärzten, Öffnungszeiten oder der Terminbuchung.",
+    "placeholder": "Ihre Frage eingeben…",
+    "send": "Senden",
+    "thinking": "Schreibt",
+    "errorNotice": "Der KI-Assistent ist vorübergehend nicht verfügbar. Bitte rufen Sie die Klinik an oder nutzen Sie das Buchungsformular.",
+    "limitReached": "Sie haben vorerst das Fragenlimit erreicht. Bitte versuchen Sie es etwas später erneut.",
+    "suggestions": [
+      "Welche Leistungen bietet die Klinik an?",
+      "Wie buche ich einen Termin?",
+      "Welche Öffnungszeiten und Adresse gelten?"
+    ]
+  }
+}

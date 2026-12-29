@@ -38,11 +38,18 @@ export default getRequestConfig(async ({ requestLocale }) => {
     ? requested
     : routing.defaultLocale;
 
-  const messages = (await import(`../messages/${locale}.json`)).default;
+  // German (2026-12-29 owner round §8) ships its catalog for the public
+  // surfaces, auth, booking and panel chrome; any key the German catalog
+  // does not cover yet falls back to the ENGLISH message instead of
+  // rendering a raw key. Merging the full en.json under every locale is a
+  // strict improvement for fa/ar too (a missing key previously rendered
+  // the raw key path); complete fa/en/ar catalogs are unaffected.
+  const english = (await import(`../messages/en.json`)).default;
+  const localized = (await import(`../messages/${locale}.json`)).default;
   const patch = (await import(`../messages/_patches/${locale}.json`)).default;
 
   return {
     locale,
-    messages: deepMerge(messages, patch),
+    messages: deepMerge(deepMerge(english, localized), patch),
   };
 });

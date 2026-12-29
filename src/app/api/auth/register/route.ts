@@ -62,7 +62,7 @@ const registerSchema = z
       .string()
       .trim()
       .regex(/^[A-Za-z0-9]{4}$/, "AUTH_CAPTCHA_SHAPE"),
-    locale: z.enum(["fa", "en", "ar"]).default("fa"),
+    locale: z.enum(["fa", "en", "ar", "de"]).default("fa"),
   })
   .strict();
 

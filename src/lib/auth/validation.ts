@@ -53,7 +53,7 @@ export const registerSchema = z
     phone: phoneSchema,
     email: emailSchema.optional().or(z.literal("").transform(() => undefined)),
     password: passwordSchema,
-    locale: z.enum(["fa", "en", "ar"]).default("fa"),
+    locale: z.enum(["fa", "en", "ar", "de"]).default("fa"),
   })
   .strict();
 

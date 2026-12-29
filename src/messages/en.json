@@ -1259,7 +1259,6 @@
       "haveAccount": "Already registered?",
       "goToLogin": "Sign in",
       "nationalId": "National ID",
-      "nationalIdHint": "10 digits, no dashes; Persian digits are accepted.",
       "ruleLength": "At least 8 characters",
       "ruleUpper": "An uppercase letter",
       "ruleLower": "A lowercase letter",

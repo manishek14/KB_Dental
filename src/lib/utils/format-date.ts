@@ -2,6 +2,7 @@ const localeTags: Record<string, string> = {
   fa: "fa-IR",
   en: "en-US",
   ar: "ar",
+  de: "de-DE",
 };
 
 /**
