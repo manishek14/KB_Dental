@@ -1,5 +1,6 @@
 import { Clock, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Logo } from "@/components/shared/logo";
 import { NewsletterForm } from "@/components/home/newsletter-form";
@@ -158,38 +159,22 @@ export function Footer() {
               </li>
             </ul>
 
-            {/* Owner round 7 §13 — Neshan location map (NOT Google). The
-                image is served by the server-only proxy /api/map/static
-                (NESHAN_API_KEY stays server-side in sms.env; the browser
-                sees only lat/lng/zoom/size). The proxy itself degrades to a
-                styled glass pin placeholder when the static API rejects, so
-                this card can never render broken. Clicking the card — and
-                the «مسیریابی» chip — opens the clinic on Neshan.
-                Owner round §4/§5 — the click target uses the COORDINATE
-                deep link (neshan.org/maps/@lat,lng,17z) from the same
-                constants the /api/map/static pin renders from, so the
-                opened point and the in-page image can never disagree
-                (the old free-text search link landed on a wrong pin). */}
-            <a
-              href={clinicContact.neshanMapsUrl}
-              target="_blank"
-              rel="noreferrer"
-              aria-label={t("mapRoute")}
-              className="group mt-4 block overflow-hidden rounded-card border border-gold/25 bg-primary/40 shadow-[var(--glass-shadow)] transition-[border-color,box-shadow] duration-300 hover:border-gold/50 hover:shadow-gold"
-            >
-              <img
-                src={`/api/map/static?lat=${clinicContact.lat}&lng=${clinicContact.lng}&zoom=15&width=560&height=280`}
-                alt={t("mapAlt")}
-                width={560}
-                height={280}
-                loading="lazy"
-                className="h-40 w-full object-cover transition-transform duration-500 ease-smooth group-hover:scale-[1.03]"
-              />
-              <span className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-gold">
-                <MapPin className="size-4" aria-hidden="true" />
-                {t("mapRoute")}
-              </span>
-            </a>
+            {/* Owner round 7 §13 — Neshan location map for fa (NOT Google);
+                non-fa locales deep-link Google Maps (§4) while the in-page
+                preview image stays the Neshan static render (same pin for
+                every locale). The image is served by the server-only proxy
+                /api/map/static (NESHAN_API_KEY stays server-side in sms.env;
+                the browser sees only lat/lng/zoom/size). The proxy itself
+                degrades to a styled glass pin placeholder when the static
+                API rejects, so this card can never render broken. Clicking
+                the card — and the «مسیریابی» chip — opens the locale's map
+                provider at the clinic's EXACT coordinates. */}
+            <FooterMapCard
+              mapRouteLabel={t("mapRoute")}
+              mapAlt={t("mapAlt")}
+              lat={clinicContact.lat}
+              lng={clinicContact.lng}
+            />
           </div>
         </div>
 
@@ -204,5 +189,56 @@ export function Footer() {
         </div>
       </div>
     </footer>
+  );
+}
+
+/**
+ * Owner round (2026-12-30 §4) — the maps deep link follows the locale:
+ * fa keeps the owner's EXACT Neshan short link, every other locale opens
+ * GOOGLE Maps at the exact clinic coordinates (stable `?api=1&destination=`
+ * directions URL). The in-page preview image stays the Neshan static render
+ * (same pin for every locale; NESHAN_API_KEY stays server-side in the
+ * /api/map/static proxy, which degrades to a styled glass pin placeholder
+ * when the static API rejects — this card can never render broken).
+ * Async server child so the sync parent keeps using useTranslations.
+ */
+async function FooterMapCard({
+  mapRouteLabel,
+  mapAlt,
+  lat,
+  lng,
+}: {
+  mapRouteLabel: string;
+  mapAlt: string;
+  lat: number;
+  lng: number;
+}) {
+  const locale = await getLocale();
+  const mapsUrl =
+    locale === "fa"
+      ? clinicContact.neshanMapsUrl
+      : clinicContact.googleMapsUrl;
+
+  return (
+    <a
+      href={mapsUrl}
+      target="_blank"
+      rel="noreferrer"
+      aria-label={mapRouteLabel}
+      className="group mt-4 block overflow-hidden rounded-card border border-gold/25 bg-primary/40 shadow-[var(--glass-shadow)] transition-[border-color,box-shadow] duration-300 hover:border-gold/50 hover:shadow-gold"
+    >
+      <img
+        src={`/api/map/static?lat=${lat}&lng=${lng}&zoom=15&width=560&height=280`}
+        alt={mapAlt}
+        width={560}
+        height={280}
+        loading="lazy"
+        className="h-40 w-full object-cover transition-transform duration-500 ease-smooth group-hover:scale-[1.03]"
+      />
+      <span className="flex items-center gap-2 px-4 py-2.5 text-sm font-bold text-gold">
+        <MapPin className="size-4" aria-hidden="true" />
+        {mapRouteLabel}
+      </span>
+    </a>
   );
 }

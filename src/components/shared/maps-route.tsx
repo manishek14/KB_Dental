@@ -1,33 +1,38 @@
 import { MapPin } from "lucide-react";
+import { getLocale } from "next-intl/server";
 import { clinicContact } from "@/lib/utils/constants";
 
 /**
- * Iranian navigation deep links (owner §4) — Google Maps is NEVER the
- * default. Primary: Neshan (نشان); secondary: Balad (بلد).
+ * Navigation deep links (owner §4, updated 2026-12-30) — locale-aware:
+ *   fa  → primary: the owner's EXACT Neshan short link; secondary: Balad.
+ *   en | ar | de → primary: GOOGLE Maps directions at the exact clinic
+ *         coordinates (stable `?api=1&destination=` format); secondary:
+ *         Neshan (Iranian users opening the non-fa pages still get an
+ *         Iranian map one click away).
  *
- * Owner round §4/§5 — COORDINATE URLs: the previous free-text search links
- * (`neshan.org/maps/search/…`, `balad.ir/search?q=…`) resolved to a wrong
- * Mashhad pin. Both buttons now open the clinic's EXACT point from the
- * shared contact constants (single source of truth — the same lat/lng the
- * in-page /api/map/static pin and the footer map image use), so the click
- * target can never disagree with the rendered map. Pure links —
- * server-component safe, glass hooks (data-mgb) keep them inside the
- * shared mobile Glass contract.
+ * COORDINATE URLs (owner round §4/§5): every link opens the clinic's EXACT
+ * point from the shared contact constants (single source of truth — the same
+ * lat/lng the /api/map/static pin renders from), so the click target can
+ * never disagree with the rendered map. Pure links — server-component safe,
+ * glass hooks (data-mgb) keep them inside the shared mobile Glass contract.
  */
-const neshanUrl = clinicContact.neshanMapsUrl;
-const baladUrl = clinicContact.baladMapsUrl;
-
-export function MapsRouteLinks({
+export async function MapsRouteLinks({
   primaryLabel,
   secondaryLabel,
 }: {
   primaryLabel: string;
   secondaryLabel: string;
 }) {
+  const locale = await getLocale();
+  const primaryUrl =
+    locale === "fa" ? clinicContact.neshanMapsUrl : clinicContact.googleMapsUrl;
+  const secondaryUrl =
+    locale === "fa" ? clinicContact.baladMapsUrl : clinicContact.neshanMapsUrl;
+
   return (
     <div className="flex flex-wrap items-center gap-2">
       <a
-        href={neshanUrl}
+        href={primaryUrl}
         target="_blank"
         rel="noreferrer"
         // Hooked into the shared mobile Glass system: anchor CTAs
@@ -41,7 +46,7 @@ export function MapsRouteLinks({
         {primaryLabel}
       </a>
       <a
-        href={baladUrl}
+        href={secondaryUrl}
         target="_blank"
         rel="noreferrer"
         data-mgb=""

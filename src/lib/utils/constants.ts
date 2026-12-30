@@ -122,6 +122,12 @@ export const clinicContact = {
    * THIS URL and nothing else. The in-page /api/map/static pin still uses
    * the exact coordinates below; Balad may remain as a secondary link.
    */
+  /**
+   * Owner round (2026-12-30 §4) — non-fa locales open GOOGLE Maps at the
+   * exact clinic coordinates (stable directions URL format); fa keeps the
+   * owner's exact Neshan short link. Balad stays the secondary everywhere.
+   */
+  googleMapsUrl: `https://www.google.com/maps/dir/?api=1&destination=36.325040705039186,59.55613415823595`,
   neshanMapsUrl: `https://nshn.ir/bf_b1MT3PJGo--`,
   baladMapsUrl: `https://balad.ir/36.325040705039186,59.55613415823595`,
   /**
