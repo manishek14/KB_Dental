@@ -501,11 +501,11 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
       {/* Controls */}
       <div className="flex items-center justify-center gap-3 sm:gap-4">
         <Button
-          variant="outline"
+          variant="gold"
           size="icon"
           aria-label={t("prev")}
           onClick={() => api?.scrollPrev()}
-          className="size-11 rounded-full border-border/70 transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast"
+          className="size-11 rounded-full"
         >
           <PrevIcon className="size-5" aria-hidden="true" />
         </Button>
@@ -528,21 +528,21 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
           ))}
         </div>
         <Button
-          variant="outline"
+          variant="gold"
           size="icon"
           aria-label={t("next")}
           onClick={() => api?.scrollNext()}
-          className="size-11 rounded-full border-border/70 transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast"
+          className="size-11 rounded-full"
         >
           <NextIcon className="size-5" aria-hidden="true" />
         </Button>
         <Button
-          variant="outline"
+          variant="gold"
           size="icon"
           aria-label={autoplayLabel}
           aria-pressed={autoplayOn}
           onClick={() => setAutoplayOn((v) => !v)}
-          className="size-11 rounded-full border-border/70 transition-[border-color,background-color,color] duration-300 ease-smooth hover:border-gold hover:bg-gold hover:text-gold-contrast"
+          className="size-11 rounded-full"
         >
           <PauseIcon className="size-4" aria-hidden="true" />
         </Button>
