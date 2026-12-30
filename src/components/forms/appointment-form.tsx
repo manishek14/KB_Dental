@@ -42,12 +42,18 @@ import {
 } from "@/components/ui/select";
 import { getDirection } from "@/i18n/routing";
 import { cn } from "@/lib/utils";
+import { pickLocalized } from "@/lib/utils/localize";
 import {
   isBlockedBookingDayIso,
   isFridayIso,
   holidayNameIso,
 } from "@/lib/iran-holidays";
 import { JalaliDateField } from "@/components/forms/jalali-date-field";
+import { GregorianDateField } from "@/components/forms/gregorian-date-field";
+import DateObject from "react-date-object";
+import persian from "react-date-object/calendars/persian";
+import gregorian from "react-date-object/calendars/gregorian";
+import gregorianEn from "react-date-object/locales/gregorian_en";
 import {
   createAppointmentSchema,
   type AppointmentFormValues,
@@ -76,6 +82,11 @@ interface OrchardService {
   title: string;
   durationMinutes: number;
   price: number | null;
+  // Full locale block from the Orchard DTO (owner round 2026-12-30 §3A):
+  // option labels must follow the active locale, never dump Persian.
+  titleEn?: string | null;
+  titleAr?: string | null;
+  titleDe?: string | null;
 }
 
 interface OrchardDoctor {
@@ -83,6 +94,12 @@ interface OrchardDoctor {
   doctorUserId: string | null;
   fullName: string;
   specialty?: string;
+  nameEn?: string | null;
+  nameAr?: string | null;
+  nameDe?: string | null;
+  specialtyEn?: string | null;
+  specialtyAr?: string | null;
+  specialtyDe?: string | null;
 }
 
 interface OrchardSlot {
@@ -212,6 +229,21 @@ export function AppointmentForm() {
   const services = servicesQuery.data ?? [];
   const bookableDoctors = (doctorsQuery.data ?? []).filter(
     (d) => Boolean(d.doctorUserId)
+  );
+
+  // Owner round 2026-12-30 §3A — option labels follow the ACTIVE locale:
+  // de → German service/doctor names, en/ar their own strings, fa Persian.
+  // Values stay the stable contentItemId / doctorUserId either way.
+  const serviceLabel = useCallback(
+    (service: OrchardService) => pickLocalized(service, "title", locale),
+    [locale]
+  );
+  const doctorLabel = useCallback(
+    (doctor: OrchardDoctor) => {
+      const name = pickLocalized(doctor, "name", locale);
+      return name || doctor.fullName;
+    },
+    [locale]
   );
 
   // Merged blocker: server-side the dataset wins over the engine map and the
@@ -555,7 +587,7 @@ export function AppointmentForm() {
                             key={service.contentItemId}
                             value={service.contentItemId}
                           >
-                            {service.title}
+                            {serviceLabel(service)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -593,7 +625,7 @@ export function AppointmentForm() {
                             key={doctor.doctorUserId ?? doctor.contentItemId}
                             value={doctor.doctorUserId ?? ""}
                           >
-                            {doctor.fullName}
+                            {doctorLabel(doctor)}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -612,32 +644,71 @@ export function AppointmentForm() {
                   <FormItem>
                     <FormLabel>{t("date")}</FormLabel>
                     <FormControl>
-                      {/* Jalali (Persian) calendar — the irani-calendar
-                          package (owner round: full calendar refactor).
-                          Persian month/day names, RTL, popup overlays without
-                          shifting the dialog. The field wrapper keeps the
-                          form contract (ISO Gregorian on the wire): past days
-                          are blocked by minDate, Fridays are muted + dead via
-                          the scoped CSS overlay, and holiday picks are
-                          intercepted with the registry's own name. */}
-                      <JalaliDateField
-                        value={field.value}
-                        onChange={field.onChange}
-                        placeholder={t("datePlaceholder")}
-                        minDateIso={todayIso}
-                        aria-label={t("date")}
-                        mode="booking"
-                        onVisibleMonthChange={(jy, jm) =>
-                          setVisibleMonth({ jy, jm })
-                        }
-                        isBlockedIso={isBlockedDay}
-                        getBlockedMessage={(iso) => {
-                          const holiday = closedDayName(iso);
-                          return holiday
-                            ? `${holiday} — ${t("closedDayHint")}`
-                            : t("closedDayHint");
-                        }}
-                      />
+                      {/* Owner round 2026-12-30 §3B — the calendar follows the
+                          LOCALE: fa keeps the irani-calendar (Jalali) picker;
+                          en | ar | de get the Gregorian month grid with
+                          locale month/weekday names. BOTH wrap the same
+                          contract (ISO Gregorian on the wire) and the same
+                          blocked-day predicate, so Fridays + official Iranian
+                          holidays are dead cells on the equivalent Gregorian
+                          dates too (16 Dey ≈ 6 January) — and the slots API
+                          + zod schema reject them server-side as before.
+                          Past days are blocked by minDate in both modes. */}
+                      {locale === "fa" ? (
+                        <JalaliDateField
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder={t("datePlaceholder")}
+                          minDateIso={todayIso}
+                          aria-label={t("date")}
+                          mode="booking"
+                          onVisibleMonthChange={(jy, jm) =>
+                            setVisibleMonth({ jy, jm })
+                          }
+                          isBlockedIso={isBlockedDay}
+                          getBlockedMessage={(iso) => {
+                            const holiday = closedDayName(iso);
+                            return holiday
+                              ? `${holiday} — ${t("closedDayHint")}`
+                              : t("closedDayHint");
+                          }}
+                        />
+                      ) : (
+                        <GregorianDateField
+                          locale={locale}
+                          value={field.value}
+                          onChange={field.onChange}
+                          placeholder={t("datePlaceholder")}
+                          minDateIso={todayIso}
+                          aria-label={t("date")}
+                          isBlockedIso={isBlockedDay}
+                          getBlockedMessage={(iso) => {
+                            const holiday = closedDayName(iso);
+                            return holiday
+                              ? `${holiday} — ${t("closedDayHint")}`
+                              : t("closedDayHint");
+                          }}
+                          onVisibleMonthChange={(gy, gm) => {
+                            // /api/holidays is keyed by JALALI year/month —
+                            // convert the visible Gregorian month through the
+                            // same react-date-object path the rest of the
+                            // booking stack uses (one conversion engine).
+                            const j = new DateObject({
+                              calendar: gregorian,
+                              year: gy,
+                              month: gm,
+                              day: 1,
+                            })
+                              .convert(persian, gregorianEn);
+                            // react-date-object types year/month as the
+                            // CalendarDate union — coerce to plain numbers.
+                            setVisibleMonth({
+                              jy: Number(j.year),
+                              jm: Number(j.month),
+                            });
+                          }}
+                        />
+                      )}
                     </FormControl>
                     <div className="min-h-10">
                       <FormMessage />
@@ -717,7 +788,7 @@ export function AppointmentForm() {
               <div className="rounded-input border border-border/60 bg-muted/30 p-4">
                 <p className="mb-3 text-sm font-bold">
                   {t("slotsTitle")}
-                  {selectedService ? ` — ${selectedService.title}` : ""}
+                  {selectedService ? ` — ${serviceLabel(selectedService)}` : ""}
                 </p>
                 {slotsLoading ? (
                   <p className="flex items-center gap-2 text-sm text-muted-foreground">

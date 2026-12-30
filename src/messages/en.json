@@ -338,14 +338,18 @@
     "confirmBooking": "Book at {time}",
     "servicesError": "Could not load services. Please try again.",
     "doctorsError": "Could not load doctors. Please try again.",
-    "retry": "Retry"
+    "retry": "Retry",
+    "clearDate": "Clear date",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "today": "Today"
   },
   "contact": {
     "title": "Contact information",
     "phone": "Clinic phone",
     "phoneValue": "+98 915 477 1175",
     "address": "Address",
-    "addressValue": "Khorasan Razavi, Mashhad, Farāmārz Abbasi area, between Mehdi and Samaneh, No. 203",
+    "addressValue": "Iran, Khorasan Razavi, Mashhad, Farāmārz Abbasi area, between Mehdi and Samaneh, No. 203",
     "hours": "Working hours",
     "hoursValue": "Sat – Thu | 9 AM – 9 PM",
     "emailValue": "bahar.sepehr98898@gmail.com"
