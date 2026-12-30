@@ -357,15 +357,17 @@ public class ClinicService : IClinicService
         ["ShortDescription"] = new JsonObject { ["Text"] = input.ShortDescription ?? string.Empty },
         ["Icon"] = new JsonObject { ["Text"] = input.Icon ?? string.Empty },
 
-        // Trilingual + ordering metadata stored as plain JSON keys (no content
-        // definition changes required; legacy items without them fall back to
-        // DisplayText / ShortDescription when mapped).
+        // Trilingual + German + ordering metadata stored as plain JSON keys
+        // (no content definition changes required; legacy items without them
+        // fall back to DisplayText / ShortDescription when mapped).
         ["TitleFa"] = input.Title,
         ["TitleEn"] = input.TitleEn ?? string.Empty,
         ["TitleAr"] = input.TitleAr ?? string.Empty,
+        ["TitleDe"] = input.TitleDe ?? string.Empty,
         ["DescFa"] = input.ShortDescription ?? string.Empty,
         ["DescEn"] = input.ShortDescriptionEn ?? string.Empty,
         ["DescAr"] = input.ShortDescriptionAr ?? string.Empty,
+        ["DescDe"] = input.ShortDescriptionDe ?? string.Empty,
         ["Order"] = input.Order,
 
         // Stable id of the SOURCE record (e.g. the legacy Prisma ContentService
@@ -387,12 +389,15 @@ public class ClinicService : IClinicService
             ["NameFa"] = input.FullName,
             ["NameEn"] = input.FullNameEn ?? string.Empty,
             ["NameAr"] = input.FullNameAr ?? string.Empty,
+            ["NameDe"] = input.FullNameDe ?? string.Empty,
             ["SpecialtyFa"] = input.Specialty ?? string.Empty,
             ["SpecialtyEn"] = input.SpecialtyEn ?? string.Empty,
             ["SpecialtyAr"] = input.SpecialtyAr ?? string.Empty,
+            ["SpecialtyDe"] = input.SpecialtyDe ?? string.Empty,
             ["BioFa"] = input.Bio ?? string.Empty,
             ["BioEn"] = input.BioEn ?? string.Empty,
             ["BioAr"] = input.BioAr ?? string.Empty,
+            ["BioDe"] = input.BioDe ?? string.Empty,
             ["Order"] = input.Order,
         };
 
@@ -496,9 +501,11 @@ public class ClinicService : IClinicService
         TitleFa: item.GetTextField("ServicePart", "TitleFa") ?? item.DisplayText,
         TitleEn: item.GetTextField("ServicePart", "TitleEn"),
         TitleAr: item.GetTextField("ServicePart", "TitleAr"),
+        TitleDe: item.GetTextField("ServicePart", "TitleDe"),
         DescFa: item.GetTextField("ServicePart", "DescFa") ?? item.GetTextField("ServicePart", "ShortDescription"),
         DescEn: item.GetTextField("ServicePart", "DescEn"),
         DescAr: item.GetTextField("ServicePart", "DescAr"),
+        DescDe: item.GetTextField("ServicePart", "DescDe"),
         Order: GetIntJson(item, "ServicePart", "Order"),
         Published: item.Published,
         LegacySourceId: GetStringJson(item, "ServicePart", "LegacySourceId"));
@@ -516,12 +523,15 @@ public class ClinicService : IClinicService
         NameFa: item.GetTextField("DoctorProfilePart", "NameFa") ?? item.DisplayText,
         NameEn: item.GetTextField("DoctorProfilePart", "NameEn"),
         NameAr: item.GetTextField("DoctorProfilePart", "NameAr"),
+        NameDe: item.GetTextField("DoctorProfilePart", "NameDe"),
         SpecialtyFa: item.GetTextField("DoctorProfilePart", "SpecialtyFa") ?? item.GetTextField("DoctorProfilePart", "Specialty"),
         SpecialtyEn: item.GetTextField("DoctorProfilePart", "SpecialtyEn"),
         SpecialtyAr: item.GetTextField("DoctorProfilePart", "SpecialtyAr"),
+        SpecialtyDe: item.GetTextField("DoctorProfilePart", "SpecialtyDe"),
         BioFa: item.GetTextField("DoctorProfilePart", "BioFa") ?? item.GetTextField("DoctorProfilePart", "Bio"),
         BioEn: item.GetTextField("DoctorProfilePart", "BioEn"),
         BioAr: item.GetTextField("DoctorProfilePart", "BioAr"),
+        BioDe: item.GetTextField("DoctorProfilePart", "BioDe"),
         Order: GetIntJson(item, "DoctorProfilePart", "Order"),
         Published: item.Published,
         LegacySourceId: GetStringJson(item, "DoctorProfilePart", "LegacySourceId"),

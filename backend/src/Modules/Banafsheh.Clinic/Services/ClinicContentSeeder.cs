@@ -118,21 +118,13 @@ public class ClinicContentSeeder : IModularTenantEvents
 
         try
         {
-            var hasServices = await _session.Query<ContentItem, ContentItemIndex>(x =>
-                    x.ContentType == ClinicConstants.ContentTypes.Service && x.Latest)
-                .CountAsync() > 0;
-
-            // Owner round §2B — the doctor roster is MAINTAINED (legacy demo
-            // items removed, the two real dentists ensured), independent of
-            // the "content already exists" shortcut: an idempotent
-            // reconciliation, not a first-boot-only demo fill. Existing real
-            // doctors are never rewritten, so admin edits survive restarts.
+            // Owner round (2026-12-30) — the doctor roster AND the service
+            // catalog are MAINTAINED syncs: an idempotent reconciliation per
+            // activation, not a first-boot-only demo fill. Existing real
+            // content is reconciled (locale copy refreshed), never duplicated.
             await SyncDoctorRosterAsync();
 
-            if (!hasServices)
-            {
-                await SeedServicesAsync();
-            }
+            await SyncServiceCatalogAsync();
 
             await _session.SaveChangesAsync();
         }
@@ -144,34 +136,166 @@ public class ClinicContentSeeder : IModularTenantEvents
         }
     }
 
-    private async Task SeedServicesAsync()
+    private sealed class ServiceSeed
     {
-        var services = new (string Title, int Duration, decimal Price, string Short, string Icon)[]
+        public string TitleFa { get; set; } = string.Empty;
+        public string TitleEn { get; set; } = string.Empty;
+        public string TitleAr { get; set; } = string.Empty;
+        public string TitleDe { get; set; } = string.Empty;
+        public string DescFa { get; set; } = string.Empty;
+        public string DescEn { get; set; } = string.Empty;
+        public string DescAr { get; set; } = string.Empty;
+        public string DescDe { get; set; } = string.Empty;
+        public int DurationMinutes { get; set; }
+        public decimal Price { get; set; }
+        public string Icon { get; set; } = string.Empty;
+        public int Order { get; set; }
+    }
+
+    /// <summary>
+    /// Maintained service catalog (owner round 2026-12-30): the six real
+    /// clinic services with COMPLETE fa/en/ar/de copy, reconciled by the
+    /// Persian title (the stable key every deployment shares). Existing items
+    /// get their ServicePart refreshed in place; missing ones are created —
+    /// so German/English/Arabic copy reaches BOTH fresh and long-lived
+    /// deployments without a manual migration step.
+    /// </summary>
+    private async Task SyncServiceCatalogAsync()
+    {
+        var services = new ServiceSeed[]
         {
-            ("ترمیم زیبایی کامپوزیت", 60, 2_500_000m, "بازسازی و زیباسازی دندان با کامپوزیت‌های هم‌رنگ دندان در یک جلسه.", "composite"),
-            ("درمان ریشه (عصب‌گیری)", 90, 3_800_000m, "درمان بی‌درد عصب دندان با تجهیزات روتاری و سیستم‌های پیشرفته.", "root-canal"),
-            ("کاشت ایمپلنت دندان", 120, 15_000_000m, "جایگزینی دندان از دست رفته با ایمپلنت‌های سوئیسی و کره‌ای با گارانتی.", "implant"),
-            ("بلیچینگ و روشن‌سازی", 45, 1_800_000m, "روشن‌سازی مطبوع دندان‌ها با ژل‌های حرفه‌ای و لیزر، ماندگاری بالا.", "whitening"),
-            ("ارتودنسی نامرئی", 60, 45_000_000m, "اصطفاف دندان‌ها با پلاک‌های شفاف و نامرئی بدون نیاز به براکت‌های فلزی.", "ortho"),
-            ("جرم‌گیری و بروساژ", 45, 950_000m, "پاک‌سازی کامل جرم و پلاک‌های دندانی همراه با پولیش و فلورایدتراپی.", "scaling"),
+            new ServiceSeed
+            {
+                TitleFa = "ترمیم زیبایی کامپوزیت",
+                TitleEn = "Composite Cosmetic Bonding",
+                TitleAr = "ترميم تجميلي بالكومبوزيت",
+                TitleDe = "Ästhetische Komposit-Bondings",
+                DescFa = "بازسازی و زیباسازی دندان با کامپوزیت‌های هم‌رنگ دندان در یک جلسه.",
+                DescEn = "Tooth-colored composite restorations that reshape and brighten your smile in a single visit.",
+                DescAr = "إعادة بناء وتجميل الأسنان بالكامبوزيت بلون السن في جلسة واحدة.",
+                DescDe = "Zahnfarbene Komposit-Restaurationen, die Ihr Lächeln in einer einzigen Sitzung formen und aufhellen.",
+                DurationMinutes = 60, Price = 2_500_000m, Icon = "composite", Order = 1,
+            },
+            new ServiceSeed
+            {
+                TitleFa = "درمان ریشه (عصب‌گیری)",
+                TitleEn = "Root Canal Treatment",
+                TitleAr = "علاج الجذور (علاج الأعصاب)",
+                TitleDe = "Wurzelkanalbehandlung",
+                DescFa = "درمان بی‌درد عصب دندان با تجهیزات روتاری و سیستم‌های پیشرفته.",
+                DescEn = "Painless endodontic therapy with rotary instrumentation and modern systems.",
+                DescAr = "علاج جذور بدون ألم بأجهزة دوّارة وأنظمة حديثة.",
+                DescDe = "Schmerzfreie endodontische Therapie mit rotierender NiTi-Instrumentierung und modernen Systemen.",
+                DurationMinutes = 90, Price = 3_800_000m, Icon = "root-canal", Order = 2,
+            },
+            new ServiceSeed
+            {
+                TitleFa = "کاشت ایمپلنت دندان",
+                TitleEn = "Dental Implants",
+                TitleAr = "زراعة الأسنان",
+                TitleDe = "Zahnimplantate",
+                DescFa = "جایگزینی دندان از دست رفته با ایمپلنت‌های سوئیسی و کره‌ای با گارانتی.",
+                DescEn = "Replace missing teeth with Swiss and Korean implant systems, fully warranted.",
+                DescAr = "تعويض الأسنان المفقودة بأنظمة زراعة سويسرية وكورية مع الضمان.",
+                DescDe = "Fehlende Zähne dauerhaft ersetzen — mit schweizerischen und koreanischen Implantatsystemen inklusive Garantie.",
+                DurationMinutes = 120, Price = 15_000_000m, Icon = "implant", Order = 3,
+            },
+            new ServiceSeed
+            {
+                TitleFa = "بلیچینگ و روشن‌سازی",
+                TitleEn = "Whitening & Polishing",
+                TitleAr = "تبييض وتلميع الأسنان",
+                TitleDe = "Bleaching & Aufhellung",
+                DescFa = "روشن‌سازی مطبوع دندان‌ها با ژل‌های حرفه‌ای و لیزر، ماندگاری بالا.",
+                DescEn = "Gentle professional bleaching with office-grade gels and laser for lasting brightness.",
+                DescAr = "تبييض لطيف باجل مهنية والليزر مع ثبات عالٍ للنتيجة.",
+                DescDe = "Schonende professionelle Aufhellung mit Praxisgelen und Laser für langanhaltende Helligkeit.",
+                DurationMinutes = 45, Price = 1_800_000m, Icon = "whitening", Order = 4,
+            },
+            new ServiceSeed
+            {
+                TitleFa = "ارتودنسی نامرئی",
+                TitleEn = "Invisible Orthodontics",
+                TitleAr = "تقويم الأسنان الشفاف",
+                TitleDe = "Unsichtbare Zahnregulierung",
+                DescFa = "اصطفاف دندان‌ها با پلاک‌های شفاف و نامرئی بدون نیاز به براکت‌های فلزی.",
+                DescEn = "Clear aligner therapy that straightens teeth without metal brackets.",
+                DescAr = "تقويم بالجبائر الشفافة لعلاج عدم انتظام الأسنان دون دعامات معدنية.",
+                DescDe = "Zahnregulierung mit transparenten Alignern — ganz ohne sichtbare Metallbrackets.",
+                DurationMinutes = 60, Price = 45_000_000m, Icon = "ortho", Order = 5,
+            },
+            new ServiceSeed
+            {
+                TitleFa = "جرم‌گیری و بروساژ",
+                TitleEn = "Scaling & Polishing",
+                TitleAr = "تنظيف الجير والتلميع",
+                TitleDe = "Zahnsteinentfernung & Politur",
+                DescFa = "پاک‌سازی کامل جرم و پلاک‌های دندانی همراه با پولیش و فلورایدتراپی.",
+                DescEn = "Complete tartar and plaque removal with polishing and fluoride treatment.",
+                DescAr = "إزالة كاملة للجير واللوائح مع التلميع وعلاج الفلورايد.",
+                DescDe = "Gründliche Entfernung von Zahnstein und Belägen inklusive Politur und Fluoridierung.",
+                DurationMinutes = 45, Price = 950_000m, Icon = "scaling", Order = 6,
+            },
         };
 
-        foreach (var (title, duration, price, shortDescription, icon) in services)
-        {
-            var item = await _contentManager.NewAsync(ClinicConstants.ContentTypes.Service);
-            item.DisplayText = title;
-            item.Content["ServicePart"] = new JsonObject
-            {
-                ["DurationMinutes"] = new JsonObject { ["Value"] = duration },
-                ["Price"] = new JsonObject { ["Value"] = price },
-                ["ShortDescription"] = new JsonObject { ["Text"] = shortDescription },
-                ["Icon"] = new JsonObject { ["Text"] = icon },
-            };
+        var existing = await _session.Query<ContentItem, ContentItemIndex>(x =>
+                x.ContentType == ClinicConstants.ContentTypes.Service && x.Latest)
+            .ListAsync();
 
-            await _contentManager.CreateAsync(item, VersionOptions.Published);
+        var byTitleFa = new Dictionary<string, ContentItem>(StringComparer.Ordinal);
+        foreach (var item in existing)
+        {
+            var titleFa = item.GetTextField("ServicePart", "TitleFa") ?? item.DisplayText;
+            if (!string.IsNullOrWhiteSpace(titleFa) && !byTitleFa.ContainsKey(titleFa))
+            {
+                byTitleFa[titleFa] = item;
+            }
         }
 
-        _logger.LogInformation("Seeded {Count} demo services", services.Length);
+        var created = 0;
+        var updated = 0;
+        foreach (var seed in services)
+        {
+            var part = new JsonObject
+            {
+                ["DurationMinutes"] = new JsonObject { ["Value"] = seed.DurationMinutes },
+                ["Price"] = new JsonObject { ["Value"] = seed.Price },
+                ["ShortDescription"] = new JsonObject { ["Text"] = seed.DescFa },
+                ["Icon"] = new JsonObject { ["Text"] = seed.Icon },
+                // Full locale block — plain JSON keys, the same contract the
+                // admin editor and the migration script write.
+                ["TitleFa"] = seed.TitleFa,
+                ["TitleEn"] = seed.TitleEn,
+                ["TitleAr"] = seed.TitleAr,
+                ["TitleDe"] = seed.TitleDe,
+                ["DescFa"] = seed.DescFa,
+                ["DescEn"] = seed.DescEn,
+                ["DescAr"] = seed.DescAr,
+                ["DescDe"] = seed.DescDe,
+                ["Order"] = seed.Order,
+                ["LegacySourceId"] = string.Empty,
+            };
+
+            if (byTitleFa.TryGetValue(seed.TitleFa, out var item))
+            {
+                item.DisplayText = seed.TitleFa;
+                item.Content["ServicePart"] = part;
+                await _contentManager.PublishAsync(item);
+                updated++;
+            }
+            else
+            {
+                var fresh = await _contentManager.NewAsync(ClinicConstants.ContentTypes.Service);
+                fresh.DisplayText = seed.TitleFa;
+                fresh.Content["ServicePart"] = part;
+                await _contentManager.CreateAsync(fresh, VersionOptions.Published);
+                created++;
+            }
+        }
+
+        _logger.LogInformation(
+            "Service catalog synced: {Updated} updated, {Created} created (fa/en/ar/de copy maintained)",
+            updated, created);
     }
 
     private async Task SyncDoctorRosterAsync()
@@ -198,12 +322,15 @@ public class ClinicContentSeeder : IModularTenantEvents
             FullName = "دکتر بهاره یالودبردن",
             FullNameEn = "Dr. Bahareh Yaloodbardan",
             FullNameAr = "د. بهاره يالودبردن",
+            FullNameDe = "Dr. Bahareh Yaloodbardan",
             Specialty = "فوق تخصص / دکترای حرفه‌ای دندانپزشکی (DDS)",
             SpecialtyEn = "Sub-specialist / Professional Doctorate of Dentistry (DDS)",
             SpecialtyAr = "فوق تخصص / دكتوراة مهنية في طب الأسنان (DDS)",
+            SpecialtyDe = "Subspezialistin / Doktorin der Zahnmedizin (DDS)",
             Bio = "دندانپزشک کلینیک بنفشه با ۸ سال تجربه بالینی؛ درمان‌های ترمیمی و زیبایی در مطب مشهد (بلوار فردوسی، پلاک ۲۰۳). عضویت رسمی: سازمان نظام پزشکی شماره ۱۸۰۲۴۰.",
             BioEn = "Banafsheh Dental Clinic dentist with 8 years of clinical practice; restorative and aesthetic treatments at the Mashhad clinic (Ferdowsi Blvd., No. 203). Official registration: Iranian Medical Council no. 180240.",
             BioAr = "طبيبة عيادة بنفشة لطب الأسنان بخبرة سريرية ٨ سنوات؛ علاجات ترميمية وتجميلية في عيادة مشهد (بلوار فردوسي، رقم ٢٠٣). القيد الرسمي: منظمة نظام الطب رقم ١٨٠٢٤٠.",
+            BioDe = "Zahnärztin der Banafsheh-Klinik mit 8 Jahren klinischer Erfahrung; restaurative und ästhetische Behandlungen in der Klinik in Maschhad (Ferdowsi-Boulevard, Nr. 203). Offizielle Registrierung: Iranian Medical Council Nr. 180240.",
             ExperienceYears = 8,
             PhotoUrl = "/media/doctors/dr-bahareh-yaloodbardan.png",
             Slug = "bahareh-yaloodbardan",
@@ -221,12 +348,15 @@ public class ClinicContentSeeder : IModularTenantEvents
             FullName = "دکتر بنفشه یالودبردن",
             FullNameEn = "Dr. Banafsheh Yaloodbardan",
             FullNameAr = "د. بنفشه يالودبردن",
+            FullNameDe = "Dr. Banafsheh Yaloodbardan",
             Specialty = "فوق تخصص / دکترای حرفه‌ای دندانپزشکی (DDS)",
             SpecialtyEn = "Sub-specialist / Professional Doctorate of Dentistry (DDS)",
             SpecialtyAr = "فوق تخصص / دكتوراة مهنية في طب الأسنان (DDS)",
+            SpecialtyDe = "Subspezialistin / Doktorin der Zahnmedizin (DDS)",
             Bio = "دندانپزشک کلینیک بنفشه با ۶ سال تجربه بالینی؛ درمان‌های ترمیمی و زیبایی در مطب مشهد (بلوار فردوسی، پلاک ۲۰۳). صفحه اصالت: سازمان نظام پزشکی.",
             BioEn = "Banafsheh Dental Clinic dentist with 6 years of clinical practice; restorative and aesthetic treatments at the Mashhad clinic (Ferdowsi Blvd., No. 203). Authenticity page: Iranian Medical Council.",
             BioAr = "طبيبة عيادة بنفشة لطب الأسنان بخبرة سريرية ٦ سنوات؛ علاجات ترميمية وتجميلية في عيادة مشهد (بلوار فردوسي، رقم ٢٠٣). صفحة التحقق: منظمة نظام الطب.",
+            BioDe = "Zahnärztin der Banafsheh-Klinik mit 6 Jahren klinischer Erfahrung; restaurative und ästhetische Behandlungen in der Klinik in Maschhad (Ferdowsi-Boulevard, Nr. 203). Authentizitätsseite: Iranian Medical Council.",
             ExperienceYears = 6,
             PhotoUrl = "/media/doctors/dr-banafsheh-yaloodbardan.png",
             Slug = "banafsheh-yaloodbardan",
@@ -302,12 +432,16 @@ public class ClinicContentSeeder : IModularTenantEvents
         public string FullName { get; set; } = string.Empty;
         public string FullNameEn { get; set; } = string.Empty;
         public string FullNameAr { get; set; } = string.Empty;
+        // Owner round (2026-12-30) — German joins the trilingual block.
+        public string FullNameDe { get; set; } = string.Empty;
         public string Specialty { get; set; } = string.Empty;
         public string SpecialtyEn { get; set; } = string.Empty;
         public string SpecialtyAr { get; set; } = string.Empty;
+        public string SpecialtyDe { get; set; } = string.Empty;
         public string Bio { get; set; } = string.Empty;
         public string BioEn { get; set; } = string.Empty;
         public string BioAr { get; set; } = string.Empty;
+        public string BioDe { get; set; } = string.Empty;
         public int ExperienceYears { get; set; }
         public string PhotoUrl { get; set; } = string.Empty;
         public string Slug { get; set; } = string.Empty;
@@ -330,10 +464,13 @@ public class ClinicContentSeeder : IModularTenantEvents
         PhotoUrl: seed.PhotoUrl,
         FullNameEn: seed.FullNameEn,
         FullNameAr: seed.FullNameAr,
+        FullNameDe: seed.FullNameDe,
         SpecialtyEn: seed.SpecialtyEn,
         SpecialtyAr: seed.SpecialtyAr,
+        SpecialtyDe: seed.SpecialtyDe,
         BioEn: seed.BioEn,
         BioAr: seed.BioAr,
+        BioDe: seed.BioDe,
         Order: seed.Slug == "bahareh-yaloodbardan" ? 1 : 2,
         Published: true,
         LegacySourceId: null,
