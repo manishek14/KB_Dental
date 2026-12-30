@@ -408,6 +408,11 @@ export ORCHARD_LOG="$ORCHARD_LOG"
 # Bootstrap the empty SQLite schema (idempotent; skips existing databases).
 node db/boot-db.mjs || echo "[start] WARN: db bootstrap failed (continuing)"
 
+# Owner round (2026-12-30 §8) — attach the owner's clinical portfolio video
+# as gallery sample #3 (idempotent: MediaAsset + ContentGallery pin, the
+# packaged public/media/clinic-tour.mp4 lands in the instance media dir).
+node db/attach-clinic-video.mjs || echo "[start] WARN: clinic video attach failed (continuing)"
+
 # Supervisor (MAIN process) — parents Next (foreground traffic) and the
 # Orchard backend child; see .zcode-site-assets/supervisor.mjs.
 exec node supervisor.mjs

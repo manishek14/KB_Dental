@@ -477,6 +477,10 @@ fi
 cp .zcode-site-assets/start.sh "$STAGE/start.sh"
 cp .zcode-site-assets/supervisor.mjs "$STAGE/supervisor.mjs"
 cp .zcode-site-assets/boot-db.mjs "$STAGE/db/boot-db.mjs"
+# Owner round (2026-12-30 §8): boot-time idempotent attach of the owner's
+# clinical portfolio video (gallery sample #3). The video itself ships via
+# public/media/clinic-tour.mp4 (committed build asset, copied with public/).
+cp .zcode-site-assets/attach-clinic-video.mjs "$STAGE/db/attach-clinic-video.mjs"
 
 # Regenerate db/schema.sql from the CURRENT prisma schema on EVERY stage
 # build — the cloud runtime persists its SQLite in $DATA_DIR and boot-db.mjs
