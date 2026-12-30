@@ -79,6 +79,16 @@ if [ -f publish-full/Banafsheh.Web.dll ]; then
   cd src/Banafsheh.Web
   exec dotnet ../../publish-full/Banafsheh.Web.dll
 fi
+# Single-file self-contained publish (2026-12-30): the deployment pipeline's
+# compressed bundle ships NO Banafsheh.Web.dll — the managed code is embedded
+# in the native apphost ./Banafsheh.Web (EnableCompressionInSingleFile). Run
+# the apphost directly (ContentRoot = src/Banafsheh.Web so App_Data resolves
+# exactly like the historical layout); no SDK or PATH dotnet is needed.
+if [ -f publish-production/Banafsheh.Web ] && [ ! -f publish-production/Banafsheh.Web.dll ]; then
+  chmod +x publish-production/Banafsheh.Web 2>/dev/null || true
+  cd src/Banafsheh.Web
+  exec ../../publish-production/Banafsheh.Web
+fi
 # Self-contained publish (what the deployment pipeline ships): brings its own
 # .NET runtime files (libcoreclr.so, ...) but NOT a dotnet-runtime/ folder —
 # the launcher is the native apphost ./Banafsheh.Web (embeds hostfxr).
